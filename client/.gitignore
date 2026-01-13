@@ -1,0 +1,43 @@
+# --- 1. 빌드 결과물 (Build Artifacts) ---
+# 컴파일 및 빌드 과정에서 생성되는 파일들입니다.
+/build
+app/build/
+*.apk
+*.aab
+*.dex
+*.class
+
+# --- 2. IDE 설정 (Android Studio / IntelliJ / VS Code) ---
+# 개인 작업 환경 설정이며, 팀원과 공유 시 충돌의 주범입니다.
+*.iml
+.idea/
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.vscode/
+*.ipr
+*.iws
+
+# --- 3. 로컬 환경 및 보안 (Local Settings & Secrets) ---
+# 내 컴퓨터의 경로 정보나 보안 키가 포함되어 절대 올리면 안 됩니다.
+local.properties
+.gradle/
+*.jks
+*.keystore
+google-services.json
+
+# --- 4. 안드로이드 특화 항목 (Android Specific) ---
+# 안드로이드 스튜디오의 특정 기능들이 생성하는 폴더입니다.
+/captures
+.externalNativeBuild
+.cxx
+.navigation/
+
+# --- 5. 운영체제 관련 (OS Specific) ---
+# 시스템에서 자동으로 생성하는 임시 파일들입니다.
+.DS_Store
+Thumbs.db
+Desktop.ini
