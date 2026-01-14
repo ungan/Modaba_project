@@ -50,6 +50,7 @@ application-local.yml
 application-local.properties
 application-secret.yml
 application-secret.properties
+postgres_data/
 .env
 
 # --- 4. 로그 및 임시 파일 (Logs & Temp) ---
