@@ -1,9 +1,7 @@
-version: '3.8'
-
 services:
   # 1. PostgreSQL 설정
   db:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     container_name: gd_db
     ports:
       - "5432:5432"  # 로컬포트:컨테이너포트
@@ -16,7 +14,26 @@ services:
 
   # 2. Redis 설정
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     container_name: gd-redis
     ports:
       - "6379:6379"
+
+  # 3. Spring Boot Application 설정
+  app:
+    build: .
+    container_name: gd-app
+    depends_on:
+      - db
+      - redis
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/gd_db
+      SPRING_DATASOURCE_USERNAME: ${DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+      JWT_SECRET: "your-super-secret-key-that-is-at-least-256-bits-long-for-hs256"
+      JWT_ACCESS-TOKEN-EXPIRATION-MILLISECONDS: 86400000 # 1 day
+      JWT_REFRESH-TOKEN-EXPIRATION-MILLISECONDS: 604800000 # 7 days

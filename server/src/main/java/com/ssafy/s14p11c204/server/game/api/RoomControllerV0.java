@@ -1,10 +1,12 @@
-package com.ssafy.s14p11c204.server.game.api.v0;
+package com.ssafy.s14p11c204.server.game.api;
 
+import com.ssafy.s14p11c204.server.game.dto.RoomOpenRequest;
 import com.ssafy.s14p11c204.server.game.service.RoomService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,15 +18,17 @@ import java.net.URI;
 @RestController
 @RequestMapping("/api/v0/room")
 @Tag(name = "RoomController", description = "경찰과 도둑 게임과 관련된 API")
-public class RoomController {
+public class RoomControllerV0 {
     private final RoomService roomService;
 
     @PostMapping
     @Operation(summary = "새로운 게임방을 파둡니다.")
     @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "CREATED : 새로운 방을 파는 데 성공했습니다!")
+            @ApiResponse(responseCode = "201", description = "CREATED : 새로운 방을 파는 데 성공했습니다!"),
+            @ApiResponse(responseCode = "400", description = "BAD REQUEST : 입력이 잘못됐습니다."),
     })
-    public ResponseEntity<Void> open() {
+    public ResponseEntity<Void> open(@Valid @RequestBody RoomOpenRequest request) {
+        //TODO 서비스 로직 구현 필요 & URI 설정
         URI location = ServletUriComponentsBuilder.fromCurrentRequest().build().toUri();
         return ResponseEntity.created(location).build();
     }
@@ -37,13 +41,15 @@ public class RoomController {
             @ApiResponse(responseCode = "404", description = "NOT FOUND : 그런 방이 없습니다."),
     })
     public ResponseEntity<Void> join(@PathVariable long roomId) {
+        //TODO 로직 구현 필요
         return ResponseEntity.ok().build();
     }
 
-    @DeleteMapping("/{roomId}")
-    @Operation(summary = "현재 게임 퇴장", description = "현재 참여 중인 방에서 나갑니다. 마지막 인원이면 방이 폐쇄되어야 합니다.")
+    @DeleteMapping
+    @Operation(summary = "현재 게임 퇴장",
+            description = "현재 방에서 나갑니다. 방장이 나갔다면 방장이 양도되어야 하고, 마지막 인원이면 방이 폐쇄되어야 합니다.")
     @ApiResponse(responseCode = "204", description = "NO CONTENT : 퇴장 성공!")
-    public ResponseEntity<Void> leave(@PathVariable long roomId/*,@AuthenticationPrincipal UserPrincipal user */) {
+    public ResponseEntity<Void> leave() {
         return ResponseEntity.noContent().build();
     }
 }

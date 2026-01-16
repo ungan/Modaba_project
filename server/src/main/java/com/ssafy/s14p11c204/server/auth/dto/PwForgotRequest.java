@@ -1,11 +1,9 @@
 package com.ssafy.s14p11c204.server.auth.dto;
 
-
-import com.ssafy.s14p11c204.server.global.format.EmailFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Email;
 
-public record ForgotPwRequest(
+public record PwForgotRequest(
         @Schema(description = "사용자 이메일", example = "example@example.com")
-        @EmailFormat String email
-) {
+        @Email String email) {
 }

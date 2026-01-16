@@ -1,4 +1,11 @@
 package com.ssafy.s14p11c204.server.auth.dto;
 
-public record LoginResponse() {
+import lombok.Builder;
+
+@Builder
+public record LoginResponse(
+        String refreshToken,
+        String accessToken,
+        String nickname
+) {
 }

@@ -1,9 +1,9 @@
-package com.ssafy.s14p11c204.server.auth.api.v0;
+package com.ssafy.s14p11c204.server.auth.api;
 
 import com.nimbusds.openid.connect.sdk.LogoutRequest;
 import com.ssafy.s14p11c204.server.auth.dto.*;
 import com.ssafy.s14p11c204.server.auth.service.AuthService;
-import com.ssafy.s14p11c204.server.user.api.v0.AccountController;
+import com.ssafy.s14p11c204.server.user.api.AccountControllerV0;
 import com.sun.security.auth.UserPrincipal;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -23,7 +23,7 @@ import java.net.URI;
 @RestController
 @RequestMapping("/api/v0/auth")
 @Tag(name = "AuthController", description = "가입된 사용자의 인증을 위한 API")
-public class AuthController {
+public class AuthControllerV0 {
     private final AuthService authService;
 
     @PostMapping
@@ -36,7 +36,7 @@ public class AuthController {
     public ResponseEntity<Void> signUp(@Valid @RequestBody SignupRequest signupRequest) {
 //        authService.signup(signupRequest);
         URI location = MvcUriComponentsBuilder
-                .fromMethodName(AccountController.class, "getProfile")
+                .fromMethodName(AccountControllerV0.class, "getProfile")
                 .build().toUri();
         return ResponseEntity.created(location).build();
     }
@@ -49,7 +49,7 @@ public class AuthController {
             @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 아이디가 존재하지 않거나 비밀번호가 틀렸습니다."),
     })
     public ResponseEntity<LoginResponse> logIn(@Valid @RequestBody LoginRequest loginRequest) {
-        LoginResponse loginResponse = new LoginResponse(); //authService.login(loginRequest);
+        LoginResponse loginResponse = new LoginResponse("a", "b", "c"); //authService.login(loginRequest);
         return ResponseEntity.ok(loginResponse);
     }
 
@@ -76,7 +76,7 @@ public class AuthController {
             @ApiResponse(responseCode = "202", description = "ACCEPTED : 이메일을 보냈습니다? (아니더라도 비밀)"),
             @ApiResponse(responseCode = "400", description = "BAD REQUEST : 이메일 형식이 잘못됐습니다."),
     })
-    public ResponseEntity<Void> forgotPw(@Valid @RequestBody ForgotPwRequest forgotPwRequest) {
+    public ResponseEntity<Void> forgotPw(@Valid @RequestBody PwForgotRequest request) {
         //TODO 서비스 단 로직
         return ResponseEntity.accepted().build();
     }
@@ -87,23 +87,17 @@ public class AuthController {
             @ApiResponse(responseCode = "204", description = "NO CONTENT : 비밀번호 재설정이 완료되었습니다!"),
             @ApiResponse(responseCode = "400", description = "BAD REQUEST : 비밀번호 형식이 잘못됐습니다."),
     })
-    public ResponseEntity<Void> resetPw(@Valid @RequestBody ResetPwRequest resetPwRequest) {
+    public ResponseEntity<Void> resetPw(@Valid @RequestBody PwResetRequest request) {
         //TODO 서비스 단 로직
         return ResponseEntity.noContent().build();
     }
 
-    @DeleteMapping
-    @Operation(summary = "계정 연동 해제", description = "구글 연동을 해제합니다.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "400", description = "계정에 정보가 없어서 연동 해제가 불가능합니다."),
-            @ApiResponse(responseCode = "204", description = "연동 해제가 완료되었습니다!"),
-            @ApiResponse(responseCode = "401", description = "인증되지 않은 사용자입니다."),
-    })
-    public ResponseEntity<Void> withdraw(@AuthenticationPrincipal UserPrincipal userPrincipal) {
-//        authService.withdraw(userPrincipal);
-        //TODO Service 단에서 비즈니스 로직 구현 필요
-        // 1. 구글 OAuth2 API 호출 (연동 해제 요청)
-        // 2. DB에서 유저 데이터 삭제 (memberService 호출)
-        return ResponseEntity.noContent().build();
+    @PostMapping("/reissue")
+    @Operation(summary = "Access Token을 재발급받습니다.",
+            description = "받은 Refresh Token이 정확한지 확인하고, 맞다면 현재 Refresh Token을 파기하고 새로운 Refresh Token과 Access Token을 발급해줍니다.")
+    public ResponseEntity<TokenReissueResponse> reissue(@RequestBody TokenReissueRequest request){
+        TokenReissueResponse response = new TokenReissueResponse("a", "b");
+        //TODO 서비스 로직 필요
+        return ResponseEntity.ok().body(response);
     }
 }

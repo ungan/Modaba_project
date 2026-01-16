@@ -12,8 +12,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class SwaggerConfig {
 
-    @Bean
-    GroupedOpenApi authOpenApi() {
+    @Bean GroupedOpenApi authOpenApi() {
         String[] paths = {"/api/v0/auth/**"};
         return GroupedOpenApi.builder()
                 .group("Auth API")
@@ -21,8 +20,7 @@ public class SwaggerConfig {
                 .build();
     }
 
-    @Bean
-    GroupedOpenApi accountOpenApi() {
+    @Bean GroupedOpenApi accountOpenApi() {
         String[] paths = {"/api/v0/account/**"};
         return GroupedOpenApi.builder()
                 .group("Account API")
@@ -30,8 +28,7 @@ public class SwaggerConfig {
                 .build();
     }
 
-    @Bean
-    GroupedOpenApi roomOpenApi() {
+    @Bean GroupedOpenApi roomOpenApi() {
         String[] paths = {"/api/v0/room/**"};
         return GroupedOpenApi.builder()
                 .group("Room API")
@@ -39,8 +36,7 @@ public class SwaggerConfig {
                 .build();
     }
 
-    @Bean
-    OpenAPI openAPI() {
+    @Bean OpenAPI openAPI() {
         Info info = new Info()
                 .title("경도 프로젝트 API 명세서")
                 .description("경도 프로젝트의 API 명세서입니다.")
@@ -60,5 +56,6 @@ public class SwaggerConfig {
                 .info(info)
                 .addSecurityItem(securityRequirement);
     }
+
 }
 

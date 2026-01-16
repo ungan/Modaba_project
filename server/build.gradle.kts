@@ -25,6 +25,11 @@ repositories {
 }
 
 dependencies {
+    // JWT (JSON Web Token) 관련 라이브러리 추가
+    implementation("io.jsonwebtoken:jjwt-api:0.12.5")
+    runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.5")
+    runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.5")
+
     // === Web & Documentation (웹 개발 및 문서화) ===
     // 웹 애플리케이션 개발을 위한 REST API 및 MVC 기능 제공
     implementation("org.springframework.boot:spring-boot-starter-webmvc")

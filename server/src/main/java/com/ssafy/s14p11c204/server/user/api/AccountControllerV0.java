@@ -1,13 +1,12 @@
-package com.ssafy.s14p11c204.server.user.api.v0;
+package com.ssafy.s14p11c204.server.user.api;
 
-import com.ssafy.s14p11c204.server.user.dto.AccountUpdateRequest;
+import com.ssafy.s14p11c204.server.user.dto.ProfileUpdateRequest;
 import com.ssafy.s14p11c204.server.user.service.AccountService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -16,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v0/account")
 @Tag(name = "AccountController", description = "본인 계정을 관리하기 위한 API")
-public class AccountController {
+public class AccountControllerV0 {
     private final AccountService accountService;
 
     @GetMapping
@@ -25,7 +24,7 @@ public class AccountController {
             @ApiResponse(responseCode = "200", description = "OK : 조회에 성공했습니다!"),
             @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 비로그인 상태입니다."),
     })
-    public ResponseEntity<Void> getAccount(@AuthenticationPrincipal Object userPrincipal) {
+    public ResponseEntity<Void> getProfile(@AuthenticationPrincipal Object userPrincipal) {
         // TODO: accountService.getProfile(userPrincipal.getId())
         return ResponseEntity.ok().build();
     }
@@ -38,9 +37,9 @@ public class AccountController {
             @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 비로그인 상태입니다."),
             @ApiResponse(responseCode = "409", description = "CONFLICT : 닉네임 중복이 발생했습니다."),
     })
-    public ResponseEntity<Void> updateAccount(
-            @AuthenticationPrincipal Object userPrincipal, @RequestBody AccountUpdateRequest request) {
-//        accountService.updateAccount(AccountUpdateRequest);
+    public ResponseEntity<Void> updateProfile(
+            @AuthenticationPrincipal Object userPrincipal, @RequestBody ProfileUpdateRequest request) {
+//        TODO accountService.updateProfile(ProfileUpdateRequest);
         // TODO: 닉네임 변경 등 PATCH 로직
         return ResponseEntity.ok().build();
     }
