@@ -36,6 +36,10 @@ dependencies {
     // 애플리케이션 보안 처리(인증 및 인가) 총괄 담당
     implementation("org.springframework.boot:spring-boot-starter-security")
     testImplementation("org.springframework.boot:spring-boot-starter-security-test")
+    implementation("io.jsonwebtoken:jjwt-api:0.12.3")
+    runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.3")
+    runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.3")
+    
     // 외부 소셜 서비스(OAuth2) 연동을 통한 로그인 기능 제공
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-client")
     testImplementation("org.springframework.boot:spring-boot-starter-security-oauth2-client-test")

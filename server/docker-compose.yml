@@ -1,22 +1,44 @@
-version: '3.8'
-
 services:
   # 1. PostgreSQL 설정
-  db:
+  modaba-postgres:
     image: postgres:16-alpine
-    container_name: gd_db
+    container_name: modaba-postgres
     ports:
-      - "5432:5432"  # 로컬포트:컨테이너포트
+      - "5432:5432"
     environment:
-      POSTGRES_DB: gd_db
+      POSTGRES_DB: postgres
       POSTGRES_USER: ${DB_USER:?DB_USER가 설정되지 않았습니다. .env 파일을 확인하세요.}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD가 설정되지 않았습니다. .env 파일을 확인하세요.}
     volumes:
-      - ./postgres_data:/var/lib/postgresql/data # 데이터 보존을 위한 볼륨 매핑
+      - ./postgres_data:/var/lib/postgresql/data
 
   # 2. Redis 설정
-  redis:
+  modaba-redis:
     image: redis:7-alpine
-    container_name: gd-redis
+    container_name: modaba-redis
     ports:
       - "6379:6379"
+
+  # 3. Spring 애플리케이션 설정
+  modaba-backend:
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    image: modaba-backend:latest
+    container_name: MODABA-backend
+    depends_on:
+      - modaba-postgres
+      - modaba-redis
+    environment:
+      DB_NAME: postgres
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+
+      REDIS_HOST: modaba-redis
+      REDIS_PORT: 6379
+
+      JWT_SECRET: "v288JGa6Vn5ElhOy4L3veBxDEBa34R0ezmHyFXw1fbw="
+      JWT_ACCESS_TOKEN_VALIDITY: 3600 # 1시간
+      JWT_REFRESH_TOKEN_VALIDITY: 1209600 # 14일
+    ports:
+      - "8080:8080"
