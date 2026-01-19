@@ -11,6 +11,6 @@ interface AuthApi {
     @POST("api/v0/auth/log-in")
     suspend fun login(@Body request: LoginRequest): Response<LoginResponse>
     
-    @POST("api/v0/auth/sign-up")
+    @POST("api/v0/auth")
     suspend fun signup(@Body request: SignupRequest): Response<Unit>
 }
