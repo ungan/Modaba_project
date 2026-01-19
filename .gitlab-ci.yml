@@ -4,6 +4,8 @@ stages:
 deploy-to-c204:
   stage: deploy
   image: alpine:latest
+  tags:          
+    - docker
   only:
     - develop  # develop 브랜치가 바뀔 때만 실행
   before_script:
