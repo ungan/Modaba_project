@@ -1,39 +1,46 @@
+version: '3.8'
+
 services:
   # 1. PostgreSQL 설정
-  db:
-    image: postgres:18-alpine
-    container_name: gd_db
+  modaba-postgres:
+    image: postgres:16-alpine
+    container_name: modaba-postgres
     ports:
-      - "5432:5432"  # 로컬포트:컨테이너포트
+      - "5432:5432"
     environment:
-      POSTGRES_DB: gd_db
+      POSTGRES_DB: postgres
       POSTGRES_USER: ${DB_USER:?DB_USER가 설정되지 않았습니다. .env 파일을 확인하세요.}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD가 설정되지 않았습니다. .env 파일을 확인하세요.}
     volumes:
-      - ./postgres_data:/var/lib/postgresql/data # 데이터 보존을 위한 볼륨 매핑
+      - ./postgres_data:/var/lib/postgresql/data
 
   # 2. Redis 설정
-  redis:
-    image: redis:8-alpine
-    container_name: gd-redis
+  modaba-redis:
+    image: redis:7-alpine
+    container_name: modaba-redis
     ports:
       - "6379:6379"
 
-  # 3. Spring Boot Application 설정
-  app:
-    build: .
-    container_name: gd-app
+  # 3. Spring 애플리케이션 설정
+  modaba-backend:
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    image: modaba-backend:latest
+    container_name: MODABA-backend
     depends_on:
-      - db
-      - redis
+      - modaba-postgres
+      - modaba-redis
+    environment:
+      DB_NAME: postgres
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+
+      REDIS_HOST: modaba-redis
+      REDIS_PORT: 6379
+
+      JWT_SECRET: "v288JGa6Vn5ElhOy4L3veBxDEBa34R0ezmHyFXw1fbw="
+      JWT_ACCESS_TOKEN_VALIDITY: 3600 # 1시간
+      JWT_REFRESH_TOKEN_VALIDITY: 1209600 # 14일
     ports:
       - "8080:8080"
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/gd_db
-      SPRING_DATASOURCE_USERNAME: ${DB_USER}
-      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
-      SPRING_REDIS_HOST: redis
-      SPRING_REDIS_PORT: 6379
-      JWT_SECRET: "your-super-secret-key-that-is-at-least-256-bits-long-for-hs256"
-      JWT_ACCESS-TOKEN-EXPIRATION-MILLISECONDS: 86400000 # 1 day
-      JWT_REFRESH-TOKEN-EXPIRATION-MILLISECONDS: 604800000 # 7 days
