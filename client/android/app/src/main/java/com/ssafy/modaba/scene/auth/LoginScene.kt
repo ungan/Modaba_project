@@ -15,118 +15,76 @@ import com.ssafy.modaba.data.NetworkModule
 import kotlinx.coroutines.launch
 
 @Composable
-fun LoginScene(
-    onLoginSuccess: () -> Unit,
-    onSignupClick: () -> Unit
-) {
+fun LoginScene(onLoginSuccess: () -> Unit, onSignupClick: () -> Unit) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var isLoading by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var passwordVisible by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var showPw by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Text("🎯", style = MaterialTheme.typography.displayLarge)
-        Spacer(Modifier.height(8.dp))
         Text("Modaba", style = MaterialTheme.typography.headlineLarge)
         Text("모여서 다함께 바깥활동", style = MaterialTheme.typography.bodyMedium)
         
         Spacer(Modifier.height(32.dp))
 
         OutlinedTextField(
-            value = email,
-            onValueChange = { email = it; errorMessage = null },
+            value = email, onValueChange = { email = it; error = null },
             label = { Text("이메일") },
             leadingIcon = { Icon(Icons.Default.Email, null) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            enabled = !isLoading,
-            isError = errorMessage != null
+            modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !loading
         )
         
         Spacer(Modifier.height(8.dp))
         
         OutlinedTextField(
-            value = password,
-            onValueChange = { password = it; errorMessage = null },
+            value = password, onValueChange = { password = it; error = null },
             label = { Text("비밀번호") },
             leadingIcon = { Icon(Icons.Default.Lock, null) },
             trailingIcon = {
-                IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                    Icon(
-                        if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                        null
-                    )
+                IconButton(onClick = { showPw = !showPw }) {
+                    Icon(if (showPw) Icons.Default.VisibilityOff else Icons.Default.Visibility, null)
                 }
             },
-            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            enabled = !isLoading,
-            isError = errorMessage != null
+            visualTransformation = if (showPw) VisualTransformation.None else PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !loading
         )
         
-        errorMessage?.let {
+        error?.let {
             Spacer(Modifier.height(8.dp))
-            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            Text(it, color = MaterialTheme.colorScheme.error)
         }
         
         Spacer(Modifier.height(16.dp))
         
         Button(
             onClick = {
-                if (email.isBlank() || password.isBlank()) {
-                    errorMessage = "이메일과 비밀번호를 입력해주세요"
-                    return@Button
-                }
+                if (email.isBlank() || password.isBlank()) { error = "입력값을 확인하세요"; return@Button }
                 scope.launch {
-                    isLoading = true
+                    loading = true
                     try {
-                        val response = NetworkModule.authApi.login(LoginRequest(email, password))
-                        if (response.isSuccessful) onLoginSuccess()
-                        else errorMessage = "로그인 실패 (${response.code()})"
-                    } catch (e: Exception) {
-                        errorMessage = "네트워크 오류"
-                    } finally {
-                        isLoading = false
-                    }
+                        val res = NetworkModule.authApi.login(LoginRequest(email, password))
+                        if (res.isSuccessful) onLoginSuccess() else error = "로그인 실패"
+                    } catch (e: Exception) { error = "네트워크 오류" }
+                    loading = false
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !isLoading
+            Modifier.fillMaxWidth(), enabled = !loading
         ) {
-            if (isLoading) {
-                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(8.dp))
-            }
-            Text(if (isLoading) "로그인 중..." else "로그인")
+            if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            else Text("로그인")
         }
         
-        Spacer(Modifier.height(12.dp))
-        
-        OutlinedButton(
-            onClick = onSignupClick,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !isLoading
-        ) {
-            Text("회원가입")
-        }
-        
-        Spacer(Modifier.height(24.dp))
-        HorizontalDivider()
-        Spacer(Modifier.height(24.dp))
-
-        OutlinedButton(onClick = {}, Modifier.fillMaxWidth(), enabled = !isLoading) {
-            Text("Google로 계속하기")
-        }
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = {}, Modifier.fillMaxWidth(), enabled = !isLoading) {
-            Text("Kakao로 계속하기")
+        
+        OutlinedButton(onClick = onSignupClick, Modifier.fillMaxWidth(), enabled = !loading) {
+            Text("회원가입")
         }
     }
 }

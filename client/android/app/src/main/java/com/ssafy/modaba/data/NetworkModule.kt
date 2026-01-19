@@ -10,15 +10,13 @@ import java.util.concurrent.TimeUnit
 object NetworkModule {
     private const val BASE_URL = "http://10.0.2.2:8080/"
     
-    private val okHttpClient = OkHttpClient.Builder()
+    private val client = OkHttpClient.Builder()
         .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY })
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
+        .connectTimeout(10, TimeUnit.SECONDS)
         .build()
     
     private val retrofit = Retrofit.Builder()
-        .baseUrl(BASE_URL)
-        .client(okHttpClient)
+        .baseUrl(BASE_URL).client(client)
         .addConverterFactory(GsonConverterFactory.create())
         .build()
     
