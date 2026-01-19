@@ -15,6 +15,6 @@
         </item>
     </string-array>
     <color name="ic_launcher_background">#1976D2</color>
-    <string name="app_name">경도</string>
-    <style name="Theme.Gyeongdo" parent="android:Theme.Material.Light.NoActionBar"/>
+    <string name="app_name">스마트 태그</string>
+    <style name="Theme.SmartTagGame" parent="android:Theme.Material.Light.NoActionBar"/>
 </resources>

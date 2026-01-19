@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.gyeongdo"
+    namespace = "com.ssafy.smart_tag_game"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.gyeongdo"
+        applicationId = "com.ssafy.smart_tag_game"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
@@ -53,5 +53,11 @@ dependencies {
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.ui.text.google.fonts)
+    
+    // Network
+    implementation(libs.retrofit.core)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.okhttp.logging)
+    
     debugImplementation(libs.androidx.ui.tooling)
 }

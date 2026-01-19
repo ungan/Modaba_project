@@ -1,10 +1,10 @@
 {
     "logs": [
         {
-            "outputFile": "com.example.gyeongdo.app-mergeDebugResources-2:/values-v30/values-v30.xml",
+            "outputFile": "com.ssafy.smart_tag_game.app-mergeDebugResources-2:/values-v30/values-v30.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\SSAFY\\.gradle\\caches\\8.13\\transforms\\a63f605a86ace739922a617ed702dbf3\\transformed\\jetified-material3-release\\res\\values-v30\\values-v30.xml",
+                    "source": "C:\\Users\\SSAFY\\.gradle\\caches\\9.1.0\\transforms\\7f495895d62248b1cb1f873a2a2d1437\\workspace\\transformed\\jetified-material3-release\\res\\values-v30\\values-v30.xml",
                     "from": {
                         "startLines": "2",
                         "startColumns": "4",
