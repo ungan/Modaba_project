@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Gyeongdo"
+rootProject.name = "Modaba"
 include(":app")

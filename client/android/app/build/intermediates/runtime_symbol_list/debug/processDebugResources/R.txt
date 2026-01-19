@@ -291,7 +291,7 @@ int style TextAppearance_Compat_Notification_Info 0x7f0b0006
 int style TextAppearance_Compat_Notification_Line2 0x7f0b0007
 int style TextAppearance_Compat_Notification_Time 0x7f0b0008
 int style TextAppearance_Compat_Notification_Title 0x7f0b0009
-int style Theme_SmartTagGame 0x7f0b000a
+int style Theme_Modaba 0x7f0b000a
 int style Widget_Compat_NotificationActionContainer 0x7f0b000b
 int style Widget_Compat_NotificationActionText 0x7f0b000c
 int[] styleable ActivityNavigator { 0x01010003, 0x7f020000, 0x7f020003, 0x7f020004, 0x7f020025 }

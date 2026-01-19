@@ -113,15 +113,15 @@ MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] C:\Users\SS
 	android:allowBackup
 		ADDED from C:\1418157_name\FIGMA\PJT_tested\S14P11C204\client\android\app\src\main\AndroidManifest.xml:10:9-35
 	android:theme
-		ADDED from C:\1418157_name\FIGMA\PJT_tested\S14P11C204\client\android\app\src\main\AndroidManifest.xml:15:9-50
-activity#com.ssafy.smart_tag_game.app.MainActivity
+		ADDED from C:\1418157_name\FIGMA\PJT_tested\S14P11C204\client\android\app\src\main\AndroidManifest.xml:15:9-44
+activity#com.ssafy.modaba.app.MainActivity
 ADDED from C:\1418157_name\FIGMA\PJT_tested\S14P11C204\client\android\app\src\main\AndroidManifest.xml:17:9-26:20
 	android:label
 		ADDED from C:\1418157_name\FIGMA\PJT_tested\S14P11C204\client\android\app\src\main\AndroidManifest.xml:20:13-45
 	android:exported
 		ADDED from C:\1418157_name\FIGMA\PJT_tested\S14P11C204\client\android\app\src\main\AndroidManifest.xml:19:13-36
 	android:theme
-		ADDED from C:\1418157_name\FIGMA\PJT_tested\S14P11C204\client\android\app\src\main\AndroidManifest.xml:21:13-54
+		ADDED from C:\1418157_name\FIGMA\PJT_tested\S14P11C204\client\android\app\src\main\AndroidManifest.xml:21:13-48
 	android:name
 		ADDED from C:\1418157_name\FIGMA\PJT_tested\S14P11C204\client\android\app\src\main\AndroidManifest.xml:18:13-45
 intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
@@ -288,7 +288,7 @@ ADDED from [androidx.core:core:1.15.0] C:\Users\SSAFY\.gradle\caches\9.1.0\trans
 		ADDED from [androidx.core:core:1.15.0] C:\Users\SSAFY\.gradle\caches\9.1.0\transforms\e44abbf9687216708de307fb17217c96\workspace\transformed\core-1.15.0\AndroidManifest.xml:24:9-44
 	android:name
 		ADDED from [androidx.core:core:1.15.0] C:\Users\SSAFY\.gradle\caches\9.1.0\transforms\e44abbf9687216708de307fb17217c96\workspace\transformed\core-1.15.0\AndroidManifest.xml:23:9-81
-permission#com.ssafy.smart_tag_game.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+permission#com.ssafy.modaba.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 ADDED from [androidx.core:core:1.15.0] C:\Users\SSAFY\.gradle\caches\9.1.0\transforms\e44abbf9687216708de307fb17217c96\workspace\transformed\core-1.15.0\AndroidManifest.xml:22:5-24:47
 	android:protectionLevel
 		ADDED from [androidx.core:core:1.15.0] C:\Users\SSAFY\.gradle\caches\9.1.0\transforms\e44abbf9687216708de307fb17217c96\workspace\transformed\core-1.15.0\AndroidManifest.xml:24:9-44
@@ -298,7 +298,7 @@ uses-permission#${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 ADDED from [androidx.core:core:1.15.0] C:\Users\SSAFY\.gradle\caches\9.1.0\transforms\e44abbf9687216708de307fb17217c96\workspace\transformed\core-1.15.0\AndroidManifest.xml:26:5-97
 	android:name
 		ADDED from [androidx.core:core:1.15.0] C:\Users\SSAFY\.gradle\caches\9.1.0\transforms\e44abbf9687216708de307fb17217c96\workspace\transformed\core-1.15.0\AndroidManifest.xml:26:22-94
-uses-permission#com.ssafy.smart_tag_game.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission#com.ssafy.modaba.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 ADDED from [androidx.core:core:1.15.0] C:\Users\SSAFY\.gradle\caches\9.1.0\transforms\e44abbf9687216708de307fb17217c96\workspace\transformed\core-1.15.0\AndroidManifest.xml:26:5-97
 	android:name
 		ADDED from [androidx.core:core:1.15.0] C:\Users\SSAFY\.gradle\caches\9.1.0\transforms\e44abbf9687216708de307fb17217c96\workspace\transformed\core-1.15.0\AndroidManifest.xml:26:22-94

@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.ssafy.smart_tag_game"
+    namespace = "com.ssafy.modaba"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.ssafy.smart_tag_game"
+        applicationId = "com.ssafy.modaba"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
