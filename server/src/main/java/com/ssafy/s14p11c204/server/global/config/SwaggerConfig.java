@@ -9,8 +9,7 @@ import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-@Configuration
-public class SwaggerConfig {
+@Configuration class SwaggerConfig {
 
     @Bean GroupedOpenApi authOpenApi() {
         String[] paths = {"/api/v0/auth/**"};
@@ -21,7 +20,7 @@ public class SwaggerConfig {
     }
 
     @Bean GroupedOpenApi accountOpenApi() {
-        String[] paths = {"/api/v0/account/**"};
+        String[] paths = {"/api/v0/accounts/**"};
         return GroupedOpenApi.builder()
                 .group("Account API")
                 .pathsToMatch(paths)
@@ -29,7 +28,7 @@ public class SwaggerConfig {
     }
 
     @Bean GroupedOpenApi roomOpenApi() {
-        String[] paths = {"/api/v0/room/**"};
+        String[] paths = {"/api/v0/rooms/**"};
         return GroupedOpenApi.builder()
                 .group("Room API")
                 .pathsToMatch(paths)
