@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/${DB_NAME}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  data:
+    redis:
+      host: localhost
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD} # 비밀번호 설정 추가
+
+jwt:
+  secret: ${JWT_SECRET}
+  access-token-validity-in-seconds: ${JWT_ACCESS_TOKEN_VALIDITY:3600} # 기본값은 1시간, 도커에서 실제 값 지정
+  refresh-token-validity-in-seconds: ${JWT_REFRESH_TOKEN_VALIDITY:1209600} # 기본값은 14일, 도커에서 실제 값 지정

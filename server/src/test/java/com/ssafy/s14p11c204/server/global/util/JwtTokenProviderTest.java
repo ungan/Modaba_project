@@ -1,4 +1,4 @@
-package com.ssafy.s14p11c204.server.auth;
+package com.ssafy.s14p11c204.server.global.util;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
