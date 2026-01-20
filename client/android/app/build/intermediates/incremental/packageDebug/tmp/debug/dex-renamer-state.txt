@@ -1,4 +1,4 @@
-#Mon Jan 19 15:38:17 KST 2026
+#Tue Jan 20 10:47:14 KST 2026
 base.0=C\:\\1418157_name\\FIGMA\\PJT_tested\\S14P11C204\\client\\android\\app\\build\\intermediates\\dex\\debug\\mergeExtDexDebug\\classes.dex
 base.1=C\:\\1418157_name\\FIGMA\\PJT_tested\\S14P11C204\\client\\android\\app\\build\\intermediates\\dex\\debug\\mergeProjectDexDebug\\0\\classes.dex
 base.10=C\:\\1418157_name\\FIGMA\\PJT_tested\\S14P11C204\\client\\android\\app\\build\\intermediates\\dex\\debug\\mergeProjectDexDebug\\7\\classes.dex

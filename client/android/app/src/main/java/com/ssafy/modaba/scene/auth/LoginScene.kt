@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -22,6 +23,7 @@ fun LoginScene(onLoginSuccess: () -> Unit, onSignupClick: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var showPw by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     Column(
         Modifier.fillMaxSize().padding(24.dp),
@@ -70,7 +72,18 @@ fun LoginScene(onLoginSuccess: () -> Unit, onSignupClick: () -> Unit) {
                     loading = true
                     try {
                         val res = NetworkModule.authApi.login(LoginRequest(email, password))
-                        if (res.isSuccessful) onLoginSuccess() else error = "로그인 실패"
+                        if (res.isSuccessful && res.body() != null) {
+                            val body = res.body()!!
+                            // ✅ 토큰 저장
+                            NetworkModule.getTokenManager().saveTokens(
+                                body.accessToken,
+                                body.refreshToken,
+                                body.nickname
+                            )
+                            onLoginSuccess()
+                        } else {
+                            error = "로그인 실패"
+                        }
                     } catch (e: Exception) { error = "네트워크 오류" }
                     loading = false
                 }

@@ -6,17 +6,17 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Config
+// ============ 설정 ============
 const PORT = 8080;
-const SECRET = 'modaba-secret-key-2024';
-const ACCESS_EXPIRES = '1h';
-const REFRESH_EXPIRES = '7d';
+const SECRET = 'modaba-secret-2024';
+const ACCESS_EXPIRES = '10s';    // 테스트용: 10초 후 만료
+const REFRESH_EXPIRES = '1h';
 
-// In-memory storage
+// ============ 저장소 ============
 const users = new Map();
 const refreshTokens = new Set();
 
-// JWT 생성
+// ============ 헬퍼 함수 ============
 const createTokens = (email, nickname) => {
     const accessToken = jwt.sign({ email, nickname, type: 'access' }, SECRET, { expiresIn: ACCESS_EXPIRES });
     const refreshToken = jwt.sign({ email, type: 'refresh' }, SECRET, { expiresIn: REFRESH_EXPIRES });
@@ -24,9 +24,32 @@ const createTokens = (email, nickname) => {
     return { accessToken, refreshToken, nickname };
 };
 
-// ============ AUTH API ============
+// JWT 검증 미들웨어
+const verifyToken = (req, res, next) => {
+    const authHeader = req.headers['authorization'];
+    if (!authHeader?.startsWith('Bearer ')) {
+        return res.status(401).json({ message: '토큰이 없습니다' });
+    }
 
-// 회원가입: POST /api/v0/auth
+    const token = authHeader.split(' ')[1];
+    try {
+        const decoded = jwt.verify(token, SECRET);
+        req.user = decoded;
+        console.log(`[인증됨] ${decoded.email}`);
+        next();
+    } catch (err) {
+        if (err.name === 'TokenExpiredError') {
+            console.log(`[만료됨] 토큰 만료`);
+            return res.status(401).json({ message: '토큰이 만료되었습니다' });
+        }
+        console.log(`[실패] 유효하지 않은 토큰`);
+        return res.status(401).json({ message: '유효하지 않은 토큰입니다' });
+    }
+};
+
+// ============ 인증 API (토큰 불필요) ============
+
+// 회원가입
 app.post('/api/v0/auth', (req, res) => {
     const { email, nickname, password } = req.body;
     if (!email || !nickname || !password) return res.status(400).json({ message: '필수 값 누락' });
@@ -37,7 +60,7 @@ app.post('/api/v0/auth', (req, res) => {
     res.status(201).json({ message: '가입 완료' });
 });
 
-// 로그인: POST /api/v0/auth/log-in
+// 로그인
 app.post('/api/v0/auth/log-in', (req, res) => {
     const { email, password } = req.body;
     if (!email || !password) return res.status(400).json({ message: '필수 값 누락' });
@@ -55,12 +78,11 @@ app.post('/api/v0/auth/log-in', (req, res) => {
     res.json(createTokens(email, user.nickname));
 });
 
-// 토큰 재발급: POST /api/v0/auth/reissue
+// 토큰 재발급
 app.post('/api/v0/auth/reissue', (req, res) => {
     const { refreshToken } = req.body;
-    if (!refreshToken || !refreshTokens.has(refreshToken)) {
-        return res.status(401).json({ message: '유효하지 않은 토큰' });
-    }
+    if (!refreshToken) return res.status(400).json({ message: 'Refresh 토큰 필요' });
+    if (!refreshTokens.has(refreshToken)) return res.status(401).json({ message: '유효하지 않은 토큰' });
 
     try {
         const decoded = jwt.verify(refreshToken, SECRET);
@@ -73,11 +95,12 @@ app.post('/api/v0/auth/reissue', (req, res) => {
         console.log(`[재발급] ${decoded.email}`);
         res.json({ newAccessToken, newRefreshToken });
     } catch {
+        refreshTokens.delete(refreshToken);
         res.status(401).json({ message: '토큰 만료' });
     }
 });
 
-// 비밀번호 찾기: POST /api/v0/auth/forgot-pw
+// 비밀번호 찾기
 app.post('/api/v0/auth/forgot-pw', (req, res) => {
     const { email } = req.body;
     if (!email?.includes('@')) return res.status(400).json({ message: '이메일 형식 오류' });
@@ -85,7 +108,7 @@ app.post('/api/v0/auth/forgot-pw', (req, res) => {
     res.status(202).json({ message: '메일 발송됨' });
 });
 
-// 비밀번호 초기화: PATCH /api/v0/auth/reset-pw
+// 비밀번호 초기화
 app.patch('/api/v0/auth/reset-pw', (req, res) => {
     const { token, password } = req.body;
     if (!token || !password) return res.status(400).json({ message: '필수 값 누락' });
@@ -93,20 +116,48 @@ app.patch('/api/v0/auth/reset-pw', (req, res) => {
     res.status(204).send();
 });
 
-// 로그아웃: DELETE /api/v0/auth/log-out
-app.delete('/api/v0/auth/log-out', (req, res) => {
-    console.log(`[로그아웃]`);
+// 로그아웃
+app.delete('/api/v0/auth/log-out', verifyToken, (req, res) => {
+    console.log(`[로그아웃] ${req.user.email}`);
     res.status(204).send();
 });
 
-// 헬스체크
+// ============ 보호된 API (토큰 필요) ============
+
+// 내 정보 조회
+app.get('/api/v0/user/me', verifyToken, (req, res) => {
+    res.json({
+        email: req.user.email,
+        nickname: req.user.nickname || '사용자',
+        message: '토큰 검증 성공!'
+    });
+});
+
+// 게임 목록 조회 (테스트용)
+app.get('/api/v0/games', verifyToken, (req, res) => {
+    res.json({
+        games: [
+            { id: 1, name: '술래잡기', players: 4 },
+            { id: 2, name: '숨바꼭질', players: 6 }
+        ]
+    });
+});
+
+// ============ 서버 정보 ============
 app.get('/', (req, res) => res.json({
-    name: 'Modaba Mock Server',
-    test: { email: 'test@test.com', password: 'test1234' }
+    name: 'Modaba Mock Server (JWT)',
+    testAccount: { email: 'test@test.com', password: 'test1234' },
+    accessTokenExpires: ACCESS_EXPIRES,
+    endpoints: {
+        public: ['POST /api/v0/auth', 'POST /api/v0/auth/log-in', 'POST /api/v0/auth/reissue'],
+        protected: ['GET /api/v0/user/me', 'GET /api/v0/games', 'DELETE /api/v0/auth/log-out']
+    }
 }));
 
-// 서버 시작
+// ============ 서버 시작 ============
 app.listen(PORT, () => {
-    console.log(`\n🚀 Modaba Mock Server: http://localhost:${PORT}`);
+    console.log(`\n🚀 Modaba Mock Server (JWT 검증)`);
+    console.log(`📍 http://localhost:${PORT}`);
+    console.log(`⏰ Access Token 만료: ${ACCESS_EXPIRES}`);
     console.log(`🔑 테스트: test@test.com / test1234\n`);
 });
