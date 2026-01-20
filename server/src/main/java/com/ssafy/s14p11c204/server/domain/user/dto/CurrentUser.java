@@ -1,7 +1,12 @@
 package com.ssafy.s14p11c204.server.domain.user.dto;
 
+import com.ssafy.s14p11c204.server.domain.user.User;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotNull;
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
@@ -9,13 +14,14 @@ import java.util.List;
 
 public record CurrentUser(
         long id,
-        String email,
+        @Email String email,
         String nickname,
-        @Nullable String password
+        @Nullable String password,
+        @NotNull User.Role role
 ) implements UserDetails {
     @Override
-    public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of();
+    public @NonNull Collection<? extends GrantedAuthority> getAuthorities() {
+        return List.of(new SimpleGrantedAuthority("ROLE_" + role.name())) ;
     }
 
     @Override
@@ -24,7 +30,7 @@ public record CurrentUser(
     }
 
     @Override
-    public String getUsername() {
-        return "";
+    public @NonNull String getUsername() { // 진짜 이름(별명)이 아니라 Credential의 그 이름
+        return email;
     }
 }
