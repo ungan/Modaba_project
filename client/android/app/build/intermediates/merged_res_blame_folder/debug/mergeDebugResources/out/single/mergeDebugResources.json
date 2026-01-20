@@ -1,11 +1,27 @@
 [
     {
-        "merged": "com.ssafy.modaba.app-debug-54:/drawable_ic_launcher_foreground.xml.flat",
-        "source": "com.ssafy.modaba.app-main-56:/drawable/ic_launcher_foreground.xml"
+        "merged": "C:\\Users\\SSAFY\\.gradle\\daemon\\9.1.0\\com.ssafy.modaba.app-debug-54:\\drawable-mdpi_ic_launcher_foreground.png.flat",
+        "source": "C:\\Users\\SSAFY\\.gradle\\daemon\\9.1.0\\com.ssafy.modaba.app-main-56:\\drawable-mdpi\\ic_launcher_foreground.png"
     },
     {
-        "merged": "com.ssafy.modaba.app-debug-54:/xml_network_security_config.xml.flat",
-        "source": "com.ssafy.modaba.app-main-56:/xml/network_security_config.xml"
+        "merged": "C:\\Users\\SSAFY\\.gradle\\daemon\\9.1.0\\com.ssafy.modaba.app-debug-54:\\drawable-xhdpi_ic_launcher_foreground.png.flat",
+        "source": "C:\\Users\\SSAFY\\.gradle\\daemon\\9.1.0\\com.ssafy.modaba.app-main-56:\\drawable-xhdpi\\ic_launcher_foreground.png"
+    },
+    {
+        "merged": "C:\\Users\\SSAFY\\.gradle\\daemon\\9.1.0\\com.ssafy.modaba.app-debug-54:\\mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "C:\\Users\\SSAFY\\.gradle\\daemon\\9.1.0\\com.ssafy.modaba.app-main-56:\\mipmap-anydpi-v26\\ic_launcher.xml"
+    },
+    {
+        "merged": "C:\\Users\\SSAFY\\.gradle\\daemon\\9.1.0\\com.ssafy.modaba.app-debug-54:\\drawable-xxhdpi_ic_launcher_foreground.png.flat",
+        "source": "C:\\Users\\SSAFY\\.gradle\\daemon\\9.1.0\\com.ssafy.modaba.app-main-56:\\drawable-xxhdpi\\ic_launcher_foreground.png"
+    },
+    {
+        "merged": "C:\\Users\\SSAFY\\.gradle\\daemon\\9.1.0\\com.ssafy.modaba.app-debug-54:\\xml_network_security_config.xml.flat",
+        "source": "C:\\Users\\SSAFY\\.gradle\\daemon\\9.1.0\\com.ssafy.modaba.app-main-56:\\xml\\network_security_config.xml"
+    },
+    {
+        "merged": "C:\\Users\\SSAFY\\.gradle\\daemon\\9.1.0\\com.ssafy.modaba.app-debug-54:\\mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "C:\\Users\\SSAFY\\.gradle\\daemon\\9.1.0\\com.ssafy.modaba.app-main-56:\\mipmap-anydpi-v26\\ic_launcher_round.xml"
     },
     {
         "merged": "com.ssafy.modaba.app-debug-54:/mipmap-anydpi-v26_ic_launcher.xml.flat",
@@ -14,5 +30,21 @@
     {
         "merged": "com.ssafy.modaba.app-debug-54:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
         "source": "com.ssafy.modaba.app-main-56:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+        "merged": "C:\\Users\\SSAFY\\.gradle\\daemon\\9.1.0\\com.ssafy.modaba.app-debug-54:\\drawable-xxxhdpi_ic_launcher_foreground.png.flat",
+        "source": "C:\\Users\\SSAFY\\.gradle\\daemon\\9.1.0\\com.ssafy.modaba.app-main-56:\\drawable-xxxhdpi\\ic_launcher_foreground.png"
+    },
+    {
+        "merged": "C:\\Users\\SSAFY\\.gradle\\daemon\\9.1.0\\com.ssafy.modaba.app-debug-54:\\drawable_icon.png.flat",
+        "source": "C:\\Users\\SSAFY\\.gradle\\daemon\\9.1.0\\com.ssafy.modaba.app-main-56:\\drawable\\icon.png"
+    },
+    {
+        "merged": "C:\\Users\\SSAFY\\.gradle\\daemon\\9.1.0\\com.ssafy.modaba.app-debug-54:\\drawable-hdpi_ic_launcher_foreground.png.flat",
+        "source": "C:\\Users\\SSAFY\\.gradle\\daemon\\9.1.0\\com.ssafy.modaba.app-main-56:\\drawable-hdpi\\ic_launcher_foreground.png"
+    },
+    {
+        "merged": "com.ssafy.modaba.app-debug-54:/drawable_ic_launcher_foreground_inset.xml.flat",
+        "source": "com.ssafy.modaba.app-main-56:/drawable/ic_launcher_foreground_inset.xml"
     }
 ]
