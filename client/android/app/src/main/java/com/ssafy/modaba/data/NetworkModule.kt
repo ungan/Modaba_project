@@ -12,27 +12,25 @@ object NetworkModule {
     private const val BASE_URL = "http://10.0.2.2:8080/"
     
     private lateinit var tokenManager: TokenManager
-    private lateinit var _authApi: AuthApi
-    
-    val authApi: AuthApi get() = _authApi
+    lateinit var authApi: AuthApi
+        private set
     
     fun init(context: Context) {
         tokenManager = TokenManager(context.applicationContext)
         
-        val client = OkHttpClient.Builder()
-            .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY })
-            .addInterceptor(AuthInterceptor(tokenManager))
-            .authenticator(TokenAuthenticator(tokenManager) { _authApi })
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .build()
-        
-        val retrofit = Retrofit.Builder()
+        authApi = Retrofit.Builder()
             .baseUrl(BASE_URL)
-            .client(client)
+            .client(
+                OkHttpClient.Builder()
+                    .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY })
+                    .addInterceptor(AuthInterceptor(tokenManager))
+                    .authenticator(TokenAuthenticator(tokenManager) { authApi })
+                    .connectTimeout(10, TimeUnit.SECONDS)
+                    .build()
+            )
             .addConverterFactory(GsonConverterFactory.create())
             .build()
-        
-        _authApi = retrofit.create(AuthApi::class.java)
+            .create(AuthApi::class.java)
     }
     
     fun getTokenManager(): TokenManager = tokenManager

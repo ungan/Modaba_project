@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.ssafy.modaba.app-mergeDebugResources-2:/values-en-rIN/values-en-rIN.xml",
+            "outputFile": "com.ssafy.modaba.app-mergeDebugResources-52:/values-en-rIN/values-en-rIN.xml",
             "map": [
                 {
                     "source": "C:\\Users\\SSAFY\\.gradle\\caches\\9.1.0\\transforms\\2c68555df20485571749e75617cff9c9\\workspace\\transformed\\jetified-foundation-release\\res\\values-en-rIN\\values-en-rIN.xml",

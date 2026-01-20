@@ -4,24 +4,24 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ssafy.modaba.data.NetworkModule
 import kotlinx.coroutines.launch
 
-data class GameRoom(val id: String, val name: String, val playerCount: Int, val maxPlayers: Int)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScene(onCreateRoom: () -> Unit, onRoomClick: (String) -> Unit) {
-    val rooms = listOf(
-        GameRoom("1", "즐거운 모임", 3, 8),
-        GameRoom("2", "초보만 오세요", 2, 4)
+fun HomeScene(
+    onProfileClick: () -> Unit
+) {
+    // 소모임 컨셉에 맞춘 데이터 (경찰과 도둑 게임 포함)
+    val meetings = listOf(
+        Meeting("1", "강남역 경찰과 도둑 한 판!", "경찰과 도둑", 5, 10),
+        Meeting("2", "공원에서 뛰실 분 모집", "술래잡기", 2, 6)
     )
     
     var testResult by remember { mutableStateOf<String?>(null) }
@@ -31,9 +31,14 @@ fun HomeScene(onCreateRoom: () -> Unit, onRoomClick: (String) -> Unit) {
     Scaffold(
         topBar = { 
             TopAppBar(
-                title = { Text("게임 로비") },
+                title = { Text("모임 탐색") },
                 actions = {
-                    // JWT 테스트 버튼
+                    // 프로필 이동 버튼
+                    IconButton(onClick = onProfileClick) {
+                        Icon(Icons.Default.Person, "프로필")
+                    }
+                    
+                    // 내 정보 확인 (Mock Server 연동)
                     IconButton(
                         onClick = {
                             scope.launch {
@@ -41,7 +46,7 @@ fun HomeScene(onCreateRoom: () -> Unit, onRoomClick: (String) -> Unit) {
                                 try {
                                     val res = NetworkModule.authApi.getMe()
                                     testResult = if (res.isSuccessful) {
-                                        "✅ ${res.body()?.message}"
+                                        "✅ ${res.body()?.nickname}님, 환영합니다!"
                                     } else {
                                         "❌ 실패: ${res.code()}"
                                     }
@@ -54,15 +59,10 @@ fun HomeScene(onCreateRoom: () -> Unit, onRoomClick: (String) -> Unit) {
                         enabled = !loading
                     ) {
                         if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        else Icon(Icons.Default.Refresh, "JWT 테스트")
+                        else Icon(Icons.Default.Refresh, "내 정보 확인")
                     }
                 }
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = onCreateRoom) {
-                Icon(Icons.Default.Add, "방 만들기")
-            }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -87,29 +87,46 @@ fun HomeScene(onCreateRoom: () -> Unit, onRoomClick: (String) -> Unit) {
             
             LazyColumn(
                 contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(rooms) { room ->
-                    RoomCard(room) { onRoomClick(room.id) }
+                items(meetings) { meeting ->
+                    MeetingCard(meeting)
                 }
             }
         }
     }
 }
 
+data class Meeting(
+    val id: String, 
+    val title: String, 
+    val gameType: String, 
+    val currentPlayers: Int, 
+    val maxPlayers: Int
+)
+
 @Composable
-private fun RoomCard(room: GameRoom, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(16.dp).fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Text(room.name, style = MaterialTheme.typography.titleMedium)
-                Text("${room.playerCount}/${room.maxPlayers}명", style = MaterialTheme.typography.bodySmall)
+fun MeetingCard(meeting: Meeting) {
+    Card(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(meeting.title, style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(4.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = meeting.gameType,
+                    color = MaterialTheme.colorScheme.secondary,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    text = "${meeting.currentPlayers} / ${meeting.maxPlayers} 명",
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
-            FilledTonalButton(onClick = onClick) { Text("참가") }
         }
     }
 }

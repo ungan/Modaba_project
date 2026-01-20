@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 
 class TokenManager(context: Context) {
-    private val prefs: SharedPreferences = 
+    private val prefs: SharedPreferences =
         context.getSharedPreferences("modaba_auth", Context.MODE_PRIVATE)
     
     companion object {
@@ -14,13 +14,12 @@ class TokenManager(context: Context) {
         private const val KEY_NICKNAME = "nickname"
     }
     
-    fun saveTokens(accessToken: String, refreshToken: String, nickname: String? = null) {
+    fun saveTokens(accessToken: String, refreshToken: String, nickname: String? = null) =
         prefs.edit {
             putString(KEY_ACCESS, accessToken)
             putString(KEY_REFRESH, refreshToken)
             nickname?.let { putString(KEY_NICKNAME, it) }
         }
-    }
     
     fun getAccessToken(): String? = prefs.getString(KEY_ACCESS, null)
     fun getRefreshToken(): String? = prefs.getString(KEY_REFRESH, null)

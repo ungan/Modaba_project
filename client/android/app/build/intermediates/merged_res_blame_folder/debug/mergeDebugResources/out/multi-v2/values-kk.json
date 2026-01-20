@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.ssafy.modaba.app-mergeDebugResources-2:/values-kk/values-kk.xml",
+            "outputFile": "com.ssafy.modaba.app-mergeDebugResources-52:/values-kk/values-kk.xml",
             "map": [
                 {
                     "source": "C:\\Users\\SSAFY\\.gradle\\caches\\9.1.0\\transforms\\e44abbf9687216708de307fb17217c96\\workspace\\transformed\\core-1.15.0\\res\\values-kk\\values-kk.xml",

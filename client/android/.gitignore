@@ -3,3 +3,8 @@
 .kotlin/
 build/
 java_*
+local.properties
+app/build/
+
+mock-server/node_modules/
+npm-debug.log*

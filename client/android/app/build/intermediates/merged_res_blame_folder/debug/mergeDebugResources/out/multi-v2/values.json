@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.ssafy.modaba.app-mergeDebugResources-2:/values/values.xml",
+            "outputFile": "com.ssafy.modaba.app-mergeDebugResources-52:/values/values.xml",
             "map": [
                 {
                     "source": "C:\\Users\\SSAFY\\.gradle\\caches\\9.1.0\\transforms\\2c68555df20485571749e75617cff9c9\\workspace\\transformed\\jetified-foundation-release\\res\\values\\values.xml",
@@ -21,22 +21,37 @@
                     }
                 },
                 {
-                    "source": "C:\\1418157_name\\FIGMA\\PJT_tested\\S14P11C204\\client\\android\\app\\src\\main\\res\\values\\font_certs.xml",
+                    "source": "C:\\Users\\SSAFY\\AndroidStudioProjects\\S14P11C204\\client\\android\\app\\src\\main\\res\\values\\strings.xml",
                     "from": {
-                        "startLines": "2,6,11",
-                        "startColumns": "4,4,4",
-                        "startOffsets": "57,263,1993",
-                        "endLines": "5,10,15",
-                        "endColumns": "12,19,19",
-                        "endOffsets": "257,1987,3582"
+                        "startLines": "1",
+                        "startColumns": "4",
+                        "startOffsets": "17",
+                        "endColumns": "43",
+                        "endOffsets": "56"
                     },
                     "to": {
-                        "startLines": "2,6,11",
-                        "startColumns": "4,4,4",
-                        "startOffsets": "150,352,2077",
-                        "endLines": "5,10,15",
-                        "endColumns": "12,19,19",
-                        "endOffsets": "347,2072,3662"
+                        "startLines": "117",
+                        "startColumns": "4",
+                        "startOffsets": "9786",
+                        "endColumns": "43",
+                        "endOffsets": "9825"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\SSAFY\\AndroidStudioProjects\\S14P11C204\\client\\android\\app\\src\\main\\res\\values\\ic_launcher_background.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "57",
+                        "endColumns": "56",
+                        "endOffsets": "109"
+                    },
+                    "to": {
+                        "startLines": "21",
+                        "startColumns": "4",
+                        "startOffsets": "4018",
+                        "endColumns": "56",
+                        "endOffsets": "4070"
                     }
                 },
                 {
@@ -133,6 +148,25 @@
                     }
                 },
                 {
+                    "source": "C:\\Users\\SSAFY\\AndroidStudioProjects\\S14P11C204\\client\\android\\app\\src\\main\\res\\values\\font_certs.xml",
+                    "from": {
+                        "startLines": "2,6,11",
+                        "startColumns": "4,4,4",
+                        "startOffsets": "57,263,1993",
+                        "endLines": "5,10,15",
+                        "endColumns": "12,19,19",
+                        "endOffsets": "257,1987,3582"
+                    },
+                    "to": {
+                        "startLines": "2,6,11",
+                        "startColumns": "4,4,4",
+                        "startOffsets": "150,352,2077",
+                        "endLines": "5,10,15",
+                        "endColumns": "12,19,19",
+                        "endOffsets": "347,2072,3662"
+                    }
+                },
+                {
                     "source": "C:\\Users\\SSAFY\\.gradle\\caches\\9.1.0\\transforms\\18f272ef5afc6aaa3a0d867cd4cfba1b\\workspace\\transformed\\jetified-activity-1.9.3\\res\\values\\values.xml",
                     "from": {
                         "startLines": "2,3",
@@ -147,6 +181,23 @@
                         "startOffsets": "8399,9343",
                         "endColumns": "41,59",
                         "endOffsets": "8436,9398"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\SSAFY\\AndroidStudioProjects\\S14P11C204\\client\\android\\app\\src\\main\\res\\values\\themes.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "57",
+                        "endColumns": "83",
+                        "endOffsets": "136"
+                    },
+                    "to": {
+                        "startLines": "241",
+                        "startColumns": "4",
+                        "startOffsets": "18031",
+                        "endColumns": "82",
+                        "endOffsets": "18109"
                     }
                 },
                 {
@@ -184,40 +235,6 @@
                     }
                 },
                 {
-                    "source": "C:\\1418157_name\\FIGMA\\PJT_tested\\S14P11C204\\client\\android\\app\\src\\main\\res\\values\\ic_launcher_background.xml",
-                    "from": {
-                        "startLines": "2",
-                        "startColumns": "4",
-                        "startOffsets": "57",
-                        "endColumns": "56",
-                        "endOffsets": "109"
-                    },
-                    "to": {
-                        "startLines": "21",
-                        "startColumns": "4",
-                        "startOffsets": "4018",
-                        "endColumns": "56",
-                        "endOffsets": "4070"
-                    }
-                },
-                {
-                    "source": "C:\\1418157_name\\FIGMA\\PJT_tested\\S14P11C204\\client\\android\\app\\src\\main\\res\\values\\strings.xml",
-                    "from": {
-                        "startLines": "1",
-                        "startColumns": "4",
-                        "startOffsets": "17",
-                        "endColumns": "43",
-                        "endOffsets": "56"
-                    },
-                    "to": {
-                        "startLines": "117",
-                        "startColumns": "4",
-                        "startOffsets": "9786",
-                        "endColumns": "43",
-                        "endOffsets": "9825"
-                    }
-                },
-                {
                     "source": "C:\\Users\\SSAFY\\.gradle\\caches\\9.1.0\\transforms\\8295ef1a350a570e8d83dbb122704019\\workspace\\transformed\\jetified-ui-graphics-release\\res\\values\\values.xml",
                     "from": {
                         "startLines": "2",
@@ -249,23 +266,6 @@
                         "startOffsets": "9300",
                         "endColumns": "42",
                         "endOffsets": "9338"
-                    }
-                },
-                {
-                    "source": "C:\\1418157_name\\FIGMA\\PJT_tested\\S14P11C204\\client\\android\\app\\src\\main\\res\\values\\themes.xml",
-                    "from": {
-                        "startLines": "2",
-                        "startColumns": "4",
-                        "startOffsets": "57",
-                        "endColumns": "83",
-                        "endOffsets": "136"
-                    },
-                    "to": {
-                        "startLines": "241",
-                        "startColumns": "4",
-                        "startOffsets": "18031",
-                        "endColumns": "82",
-                        "endOffsets": "18109"
                     }
                 },
                 {

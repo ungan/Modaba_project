@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.ssafy.modaba.app-mergeDebugResources-2:/values-da/values-da.xml",
+            "outputFile": "com.ssafy.modaba.app-mergeDebugResources-52:/values-da/values-da.xml",
             "map": [
                 {
                     "source": "C:\\Users\\SSAFY\\.gradle\\caches\\9.1.0\\transforms\\9176e89a13667be5ac3bf5234b4c7276\\workspace\\transformed\\jetified-ui-release\\res\\values-da\\values-da.xml",
