@@ -10,7 +10,7 @@ description = "server"
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(25)
+        languageVersion = JavaLanguageVersion.of(21)
     }
 }
 
@@ -25,25 +25,22 @@ repositories {
 }
 
 dependencies {
-    // JWT (JSON Web Token) 관련 라이브러리 추가
-    implementation("io.jsonwebtoken:jjwt-api:0.12.5")
-    runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.5")
-    runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.5")
-
     // === Web & Documentation (웹 개발 및 문서화) ===
     // 웹 애플리케이션 개발을 위한 REST API 및 MVC 기능 제공
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
-// Source: https://mvnrepository.com/artifact/org.springdoc/springdoc-openapi-starter-webmvc-ui
+    // Source: https://mvnrepository.com/artifact/org.springdoc/springdoc-openapi-starter-webmvc-ui
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.1")
 
     // === Security & Authentication (보안 및 인증) ===
     // 애플리케이션 보안 처리(인증 및 인가) 총괄 담당
     implementation("org.springframework.boot:spring-boot-starter-security")
     testImplementation("org.springframework.boot:spring-boot-starter-security-test")
-    implementation("io.jsonwebtoken:jjwt-api:0.12.3")
-    runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.3")
-    runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.3")
+
+    // JWT (JSON Web Token) 관련 라이브러리 추가
+    implementation("io.jsonwebtoken:jjwt-api:0.12.6")
+    runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.6")
+    runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.6")
     
     // 외부 소셜 서비스(OAuth2) 연동을 통한 로그인 기능 제공
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-client")
