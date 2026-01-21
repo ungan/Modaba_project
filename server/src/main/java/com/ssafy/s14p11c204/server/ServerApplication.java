@@ -2,11 +2,13 @@ package com.ssafy.s14p11c204.server;
 
 import io.github.cdimascio.dotenv.Dotenv; // 라이브러리 import
 
+import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import io.github.cdimascio.dotenv.Dotenv; // 라이브러리 import
 
 @SpringBootApplication
+@MapperScan("com.ssafy.s14p11c204.server.domain.user.Repositories")
 public class ServerApplication {
     // 클래스가 로딩될 때 딱 한 번 실행되는 static 블록
     // main 메서드보다 먼저 실행되어 환경 변수를 채워줍니다.

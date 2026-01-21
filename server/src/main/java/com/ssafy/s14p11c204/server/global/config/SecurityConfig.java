@@ -24,7 +24,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-public class SecurityConfig { // 클래스 접근 제어자를 public으로 설정하는 것이 일반적입니다.
+public class SecurityConfig {
 
     private final JwtTokenProvider jwtTokenProvider;
     private final UserDetailsService userDetailsService;
@@ -47,22 +47,17 @@ public class SecurityConfig { // 클래스 접근 제어자를 public으로 설�
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                // Auth 관련 경로
+                                "/",
                                 "/api/auth/login",
                                 "/api/auth/signup",
                                 "/api/auth/refresh",
                                 "/api/v0/auth/**",
-
-                                // Swagger 및 문서 관련
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/swagger-resources/**",
-
-                                // 기타 기본 경로
-                                "/",
                                 "/error/**"
-                        ).permitAll() // 👈 여기서 requestMatchers의 괄호를 닫았습니다.
+                        ).permitAll()
                         .anyRequest().authenticated())
                 .authenticationProvider(authenticationProvider)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
@@ -73,7 +68,6 @@ public class SecurityConfig { // 클래스 접근 제어자를 public으로 설�
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-
         configuration.addAllowedOriginPattern("*");
         configuration.addAllowedHeader("*");
         configuration.addAllowedMethod("*");
@@ -86,8 +80,8 @@ public class SecurityConfig { // 클래스 접근 제어자를 public으로 설�
 
     @Bean
     public AuthenticationProvider authenticationProvider(PasswordEncoder passwordEncoder) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-        provider.setUserDetailsService(userDetailsService);
+        // 에러 해결: 생성자에 userDetailsService 주입
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder);
         return provider;
     }
