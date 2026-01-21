@@ -1,7 +1,7 @@
 package com.ssafy.s14p11c204.server.global.util;
 
 import com.ssafy.s14p11c204.server.domain.user.dto.CurrentUser;
-import com.ssafy.s14p11c204.server.domain.user.dto.DefaultUsers;
+import com.ssafy.s14p11c204.server.domain.user.DefaultUsers;
 import com.ssafy.s14p11c204.server.global.properties.JwtProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

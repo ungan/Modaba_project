@@ -3,9 +3,8 @@ package com.ssafy.s14p11c204.server.domain.social.api;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.s14p11c204.server.domain.social.Friendship;
 import com.ssafy.s14p11c204.server.domain.social.service.FriendService;
-import com.ssafy.s14p11c204.server.domain.user.User;
 import com.ssafy.s14p11c204.server.domain.user.dto.CurrentUser;
-import com.ssafy.s14p11c204.server.domain.user.dto.DefaultUsers;
+import com.ssafy.s14p11c204.server.domain.user.DefaultUsers;
 import com.ssafy.s14p11c204.server.domain.user.dto.ProfileSimpleResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -19,7 +18,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;

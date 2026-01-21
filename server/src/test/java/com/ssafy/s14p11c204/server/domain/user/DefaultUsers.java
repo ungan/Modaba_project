@@ -1,6 +1,6 @@
-package com.ssafy.s14p11c204.server.domain.user.dto;
+package com.ssafy.s14p11c204.server.domain.user;
 
-import com.ssafy.s14p11c204.server.domain.user.User;
+import com.ssafy.s14p11c204.server.domain.user.dto.CurrentUser;
 
 public class DefaultUsers {
     public static final CurrentUser USER = CurrentUser.builder()
