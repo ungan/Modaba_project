@@ -1,7 +1,9 @@
 package com.ssafy.s14p11c204.server.global.config;
 
+import com.ssafy.s14p11c204.server.global.properties.PathProperties;
 import com.ssafy.s14p11c204.server.global.util.JwtAuthenticationFilter;
 import com.ssafy.s14p11c204.server.global.util.JwtTokenProvider;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -21,19 +23,14 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+@RequiredArgsConstructor
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
-
     private final JwtTokenProvider jwtTokenProvider;
     private final UserDetailsService userDetailsService;
-
-    public SecurityConfig(JwtTokenProvider jwtTokenProvider,
-                          UserDetailsService userDetailsService) {
-        this.jwtTokenProvider = jwtTokenProvider;
-        this.userDetailsService = userDetailsService;
-    }
+    private final PathProperties pathProperties;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
@@ -46,17 +43,10 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // 로그인 생성 전까지만 잠시 사용
+                        .requestMatchers("/api/v0/rooms/**").permitAll()
                         .requestMatchers(
-                                "/",
-                                "/api/auth/login",
-                                "/api/auth/signup",
-                                "/api/auth/refresh",
-                                "/api/v0/auth/**",
-                                "/v3/api-docs/**",
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/swagger-resources/**",
-                                "/error/**"
+                                pathProperties.publicPaths().toArray(String[]::new)
                         ).permitAll()
                         .anyRequest().authenticated())
                 .authenticationProvider(authenticationProvider)

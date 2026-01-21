@@ -84,11 +84,6 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
     // JUnit 5 환경에서 테스트 컨테이너를 제어하기 위한 의존성
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
-
-    // 수동 제어용 라이브러리
-    implementation("io.github.cdimascio:dotenv-java:3.1.0")
-    // .env 파일을 시스템 환경 변수로 로드하기 위한 라이브러리
-    implementation("io.github.cdimascio:dotenv-java:3.1.0")
 }
 
 tasks.withType<Test> {

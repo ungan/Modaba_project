@@ -1,20 +1,21 @@
 package com.ssafy.s14p11c204.server.domain.user.api;
 
-import com.nimbusds.openid.connect.sdk.LogoutRequest;
-import com.ssafy.s14p11c204.server.domain.user.service.AuthService;
-import com.ssafy.s14p11c204.server.global.util.JwtTokenProvider;
 import com.ssafy.s14p11c204.server.domain.user.dto.*;
+import com.ssafy.s14p11c204.server.domain.user.service.AuthService;
+import com.ssafy.s14p11c204.server.domain.user.dto.*;
+import com.ssafy.s14p11c204.server.global.util.JwtTokenProvider;
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+
+import java.util.Map;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 @RequiredArgsConstructor
@@ -31,31 +32,35 @@ class AuthControllerV0 {
             @ApiResponse(responseCode = "409", description = "CONFLICT : 이미 가입된 이메일입니다."),
             @ApiResponse(responseCode = "400", description = "BAD REQUEST : 잘못된 데이터가 들어왔습니다."),
     })
-    ResponseEntity<Void> signUp(@Valid @RequestBody SignupRequest signupRequest) {
+    ResponseEntity<?> signUp(@Valid @RequestBody SignupRequest signupRequest) {
         authService.signup(signupRequest);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("message", "회원가입 완료"));
     }
 
-    @PostMapping("/log-in")
-    public ResponseEntity<LoginResponse> login(LoginRequest loginRequest) {
+    @PostMapping(value = "/log-in", consumes = "application/json")
+    ResponseEntity<LoginResponse> login(@RequestBody LoginRequest loginRequest) {
         LoginResponse loginResponse = authService.login(loginRequest);
         return ResponseEntity.ok(loginResponse);
     }
 
-    @DeleteMapping("/log-out")
+    @PostMapping("/log-out")
     @Operation(summary = "로그아웃", description = "서버의 리프레시 토큰을 삭제하고 인증을 해제합니다.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "NO CONTENT : 로그아웃이 완료되었습니다!"),
-    // 이미 로그아웃된 상태면 그냥 로그아웃된 셈 치고 401 에러를 뱉지 않습니다.
+            @ApiResponse(responseCode = "400", description = "BAD REQUEST : 잘못된 요청입니다.")
     })
-    ResponseEntity<Void> logOut(@RequestHeader("Authorization") String bearerToken, // 헤더에서 토큰 추출
-            @Valid @RequestBody LogoutRequest logoutRequest // 리프레시 토큰은 바디로 받기
+    public ResponseEntity<Void> logOut(
+            @RequestHeader("Authorization") String bearerToken,
+            @Valid @RequestBody LogoutRequest logoutRequest // Body에서 RefreshToken 추출
     ) {
-        String accessToken = bearerToken.substring(7);
-        // authService.logout(accessToken, logoutRequest);
-        // TODO Service 단에서 비즈니스 로직 구현 필요
-        // 1. Redis에서 Refresh Token 삭제 로직
-        // 2. Access Token 블랙리스트 처리 (선택)
+        if (bearerToken != null && bearerToken.startsWith("Bearer ")) {
+            String accessToken = bearerToken.substring(7);
+            String refreshToken = logoutRequest.getRefreshToken();
+
+            // Service에 두 토큰을 모두 넘겨 redist에서 토큰 삭제
+            authService.logout(accessToken, refreshToken);
+        }
+
         return ResponseEntity.noContent().build();
     }
 
