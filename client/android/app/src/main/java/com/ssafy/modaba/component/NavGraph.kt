@@ -10,6 +10,7 @@ import com.ssafy.modaba.scene.auth.SignupScene
 import com.ssafy.modaba.scene.home.HomeScene
 import com.ssafy.modaba.scene.home.FriendListScene
 import com.ssafy.modaba.data.NetworkModule
+import com.ssafy.modaba.scene.nfc.NfcTestScene
 import com.ssafy.modaba.scene.profile.ProfileScene
 
 @Composable
@@ -42,11 +43,15 @@ fun NavGraph(
         
         composable(Screen.Home.route) {
             HomeScene(
-                onProfileClick = { navController.navigate(Screen.Profile.route) }
+                onProfileClick = { navController.navigate(Screen.Profile.route) },
+                onNfcTestClick = { navController.navigate(Screen.NfcTest.route) }
             )
         }
 
         composable(Screen.Friends.route) { FriendListScene() }
+        composable(Screen.NfcTest.route) {
+            NfcTestScene(onBack = { navController.popBackStack() })
+        }
         composable(Screen.Profile.route) {
             ProfileScene(
                 onBack = { navController.popBackStack() },

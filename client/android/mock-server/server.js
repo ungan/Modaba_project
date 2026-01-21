@@ -15,6 +15,12 @@ const REFRESH_EXPIRES = '1h';
 // ============ 저장소 ============
 const users = new Map();
 const refreshTokens = new Set();
+const gameState = {
+    started: false,
+    hostEmail: null,
+    members: new Set(),
+    readyUsers: new Set()
+};
 
 // ============ 헬퍼 함수 ============
 const createTokens = (email, nickname) => {
@@ -22,6 +28,12 @@ const createTokens = (email, nickname) => {
     const refreshToken = jwt.sign({ email, type: 'refresh' }, SECRET, { expiresIn: REFRESH_EXPIRES });
     refreshTokens.add(refreshToken);
     return { accessToken, refreshToken, nickname };
+};
+
+const parseBooleanQuery = (value) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return null;
 };
 
 // JWT 검증 미들웨어
@@ -68,6 +80,8 @@ app.post('/api/v0/auth/log-in', (req, res) => {
     // 테스트 계정
     if (email === 'test@test.com' && password === 'test1234') {
         console.log(`[로그인] ${email} (테스트)`);
+        if (!gameState.hostEmail) gameState.hostEmail = email;
+        gameState.members.add(email);
         return res.json(createTokens(email, '테스트유저'));
     }
 
@@ -75,6 +89,8 @@ app.post('/api/v0/auth/log-in', (req, res) => {
     if (!user || user.password !== password) return res.status(401).json({ message: '인증 실패' });
 
     console.log(`[로그인] ${email}`);
+    if (!gameState.hostEmail) gameState.hostEmail = email;
+    gameState.members.add(email);
     res.json(createTokens(email, user.nickname));
 });
 
@@ -143,6 +159,64 @@ app.get('/api/v0/games', verifyToken, (req, res) => {
     });
 });
 
+app.patch('/api/v0/games', verifyToken, (req, res) => {
+    if (gameState.started) {
+        return res.status(400).json({ message: 'Game already started' });
+    }
+
+    const isReady = parseBooleanQuery(req.query.isReady);
+    if (isReady === null) {
+        return res.status(400).json({ message: 'isReady query param required' });
+    }
+
+    if (!gameState.members.has(req.user.email)) {
+        return res.status(403).json({ message: 'Not a room member' });
+    }
+
+    if (isReady) {
+        gameState.readyUsers.add(req.user.email);
+    } else {
+        gameState.readyUsers.delete(req.user.email);
+    }
+
+    res.status(204).send();
+});
+
+app.post('/api/v0/games', verifyToken, (req, res) => {
+    if (gameState.started) {
+        return res.status(400).json({ message: 'Game already started' });
+    }
+
+    if (!gameState.hostEmail) {
+        gameState.hostEmail = req.user.email;
+        gameState.members.add(req.user.email);
+    }
+
+    if (req.user.email !== gameState.hostEmail) {
+        return res.status(403).json({ message: 'Not the host' });
+    }
+
+    if (gameState.members.size === 0 || gameState.readyUsers.size < gameState.members.size) {
+        return res.status(409).json({ message: 'Not everyone is ready' });
+    }
+
+    gameState.started = true;
+    res.status(201).send();
+});
+
+app.patch('/api/v0/games/tagging', verifyToken, (req, res) => {
+    const nfc = req.body?.nfc;
+    if (typeof nfc !== 'string' || nfc.trim() === '') {
+        return res.status(400).json({ message: 'nfc is required' });
+    }
+
+    if (!nfc.startsWith('THIEF-')) {
+        return res.status(404).json({ message: 'Player not found' });
+    }
+
+    res.status(204).send();
+});
+
 // ============ 서버 정보 ============
 app.get('/', (req, res) => res.json({
     name: 'Modaba Mock Server (JWT)',
@@ -150,7 +224,14 @@ app.get('/', (req, res) => res.json({
     accessTokenExpires: ACCESS_EXPIRES,
     endpoints: {
         public: ['POST /api/v0/auth', 'POST /api/v0/auth/log-in', 'POST /api/v0/auth/reissue'],
-        protected: ['GET /api/v0/user/me', 'GET /api/v0/games', 'DELETE /api/v0/auth/log-out']
+        protected: [
+            'GET /api/v0/user/me',
+            'GET /api/v0/games',
+            'PATCH /api/v0/games',
+            'POST /api/v0/games',
+            'PATCH /api/v0/games/tagging',
+            'DELETE /api/v0/auth/log-out'
+        ]
     }
 }));
 

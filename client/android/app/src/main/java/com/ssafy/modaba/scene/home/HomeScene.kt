@@ -16,7 +16,8 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScene(
-    onProfileClick: () -> Unit
+    onProfileClick: () -> Unit,
+    onNfcTestClick: () -> Unit
 ) {
     // 소모임 컨셉에 맞춘 데이터 (경찰과 도둑 게임 포함)
     val meetings = listOf(
@@ -90,7 +91,17 @@ fun HomeScene(
                     )
                 }
             }
-            
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(onClick = onNfcTestClick) {
+                    Text("NFC 테스트")
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+
             TabRow(selectedTabIndex = selectedTab) {
                 tabTitles.forEachIndexed { index, title ->
                     Tab(

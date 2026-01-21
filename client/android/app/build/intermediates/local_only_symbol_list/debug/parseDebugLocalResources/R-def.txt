@@ -10,5 +10,8 @@ drawable icon
 mipmap ic_launcher
 mipmap ic_launcher_round
 string app_name
+string nfc_hce_aid_group_desc
+string nfc_hce_service_desc
 style Theme.Modaba
 xml network_security_config
+xml nfc_apdu_service

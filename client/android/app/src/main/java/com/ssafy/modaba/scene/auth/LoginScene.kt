@@ -103,7 +103,8 @@ fun LoginScene(onLoginSuccess: () -> Unit, onSignupClick: () -> Unit) {
             onClick = {
                 email = testEmail
                 password = testPassword
-                doLogin(testEmail, testPassword)
+                error = null
+                onLoginSuccess()
             },
             enabled = !loading,
             isOutlined = true
