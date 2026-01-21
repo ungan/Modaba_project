@@ -35,9 +35,9 @@ public class SecurityConfig {
         this.userDetailsService = userDetailsService;
     }
 
-@Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, 
-        AuthenticationProvider authenticationProvider) throws Exception { 
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+            AuthenticationProvider authenticationProvider) throws Exception {
 
         JwtAuthenticationFilter jwtAuthenticationFilter = new JwtAuthenticationFilter(jwtTokenProvider);
 
@@ -47,12 +47,18 @@ public class SecurityConfig {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                "/api/auth/login",
-                                "/api/auth/signup",
-                                "/api/auth/refresh")
+                                "/",
+                                "/api/v0/auth",
+                                "/api/v0/auth/log-in",
+                                "/api/v0/auth/forgot-pw",
+                                "/api/v0/auth/reset-pw",
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/error/**")
                         .permitAll()
                         .anyRequest().authenticated())
-                .authenticationProvider(authenticationProvider) 
+                .authenticationProvider(authenticationProvider)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
@@ -63,21 +69,21 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        
-        configuration.addAllowedOriginPattern("*"); 
-        configuration.addAllowedHeader("*");        
-        configuration.addAllowedMethod("*");       
-        configuration.setAllowCredentials(true);   
+
+        configuration.addAllowedOriginPattern("*");
+        configuration.addAllowedHeader("*");
+        configuration.addAllowedMethod("*");
+        configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
     }
 
-@Bean
+    @Bean
     public AuthenticationProvider authenticationProvider(PasswordEncoder passwordEncoder) {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
-        
+
         provider.setPasswordEncoder(passwordEncoder);
         return provider;
     }

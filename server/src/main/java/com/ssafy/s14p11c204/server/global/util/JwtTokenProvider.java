@@ -11,6 +11,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Component;
 
+import com.ssafy.s14p11c204.server.domain.user.dto.CurrentUser;
+
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
@@ -43,18 +45,23 @@ public class JwtTokenProvider {
         this.secretKey = Keys.hmacShaKeyFor(secretKeyPlain.getBytes(StandardCharsets.UTF_8));
     }
 
-
-    public String createAccessToken(String userId, String userEmail, String nickName) {
-        return createToken(userEmail, accessTokenValidityInSeconds, 
+    public String createAccessToken(UserDetails userDetails) {
+        CurrentUser currentUser = (CurrentUser) userDetails;
+        String userName = currentUser.getUsername();
+        long userId = currentUser.id();
+        String nickName = currentUser.nickname();
+        return createToken(userName, accessTokenValidityInSeconds,
                 Map.of(
-                    "type", "access",
-                    "userId", userId,       // 이메일 추가
-                    "nickname", nickName      // 닉네임 추가
+                        "type", "access",
+                        "userId", userId,
+                        "nickname", nickName // 닉네임 추가
                 ));
     }
 
-    public String createRefreshToken(String userEmail) {
-        return createToken(userEmail, refreshTokenValidityInSeconds, Map.of("type", "refresh"));
+    public String createRefreshToken(UserDetails userDetails) {
+
+        String userName = ((CurrentUser) userDetails).getUsername();
+        return createToken(userName, refreshTokenValidityInSeconds, Map.of("type", "refresh"));
     }
 
     private String createToken(String userEmail, long validityInSeconds, Map<String, Object> additionalClaims) {

@@ -15,6 +15,9 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.ssafy.s14p11c204.server.domain.user.User.Role;
+import com.ssafy.s14p11c204.server.domain.user.dto.CurrentUser;
+
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
@@ -48,23 +51,24 @@ class JwtTokenProviderTest {
         jwtTokenProvider.init();
     }
 
-@Test
+    @Test
     @DisplayName("Access Token 생성 및 유효성 검증 성공")
     void createAndValidateAccessToken() {
         // given
-        String userId = "01230413";
+        long userId = 101230413;
         String userEmail = "testUser@ssafy.com";
         String nickName = "testNickname";
-
+        String password = "1234";
+        UserDetails userDetails = new CurrentUser(userId, userEmail, nickName, password, Role.USER);
         // when
-        String token = jwtTokenProvider.createAccessToken(userId, userEmail, nickName);
+        String token = jwtTokenProvider.createAccessToken(userDetails);
 
         // then
         assertThat(token).isNotNull();
         assertThat(jwtTokenProvider.validateToken(token)).isTrue();
-        
-        assertThat(jwtTokenProvider.getUsername(token)).isEqualTo(userEmail); 
-        
+
+        assertThat(jwtTokenProvider.getUsername(token)).isEqualTo(userEmail);
+
         assertThat(jwtTokenProvider.isAccessToken(token)).isTrue();
         assertThat(jwtTokenProvider.isRefreshToken(token)).isFalse();
     }
@@ -73,10 +77,13 @@ class JwtTokenProviderTest {
     @DisplayName("Refresh Token 생성 및 타입 확인")
     void createRefreshToken() {
         // given
+        long userId = 101230413;
         String userEmail = "testUser@ssafy.com";
+        String nickName = "testNickname";
+        String password = "1234";
+        UserDetails userDetails = new CurrentUser(userId, userEmail, nickName, password, Role.USER);
 
-        // when
-        String token = jwtTokenProvider.createRefreshToken(userEmail);
+        String token = jwtTokenProvider.createRefreshToken(userDetails);
 
         // then
         assertThat(token).isNotNull();
@@ -88,14 +95,14 @@ class JwtTokenProviderTest {
     @DisplayName("토큰에서 Authentication 객체 조회 성공")
     void getAuthenticationSuccess() {
         // given
-        String userId = "01230413";
+        long userId = 101230413;
         String userEmail = "testUser@ssafy.com";
         String nickName = "testNickname";
-        String token = jwtTokenProvider.createAccessToken(userId, userEmail, nickName);
+        String password = "1234";
+        UserDetails userDetails = new CurrentUser(userId, userEmail, nickName, password, Role.USER);
 
-        UserDetails userDetails = new User(userEmail, "password", Collections.emptyList());
-        
         given(userDetailsService.loadUserByUsername(userEmail)).willReturn(userDetails);
+        String token = jwtTokenProvider.createAccessToken(userDetails);
 
         // when
         Authentication authentication = jwtTokenProvider.getAuthentication(token);
@@ -103,8 +110,8 @@ class JwtTokenProviderTest {
         // then
         assertThat(authentication).isNotNull();
         assertThat(authentication.getPrincipal()).isEqualTo(userDetails);
-        
-        assertThat(authentication.getName()).isEqualTo(userEmail); 
+
+        assertThat(authentication.getName()).isEqualTo(userEmail);
     }
 
     @Test
@@ -138,7 +145,7 @@ class JwtTokenProviderTest {
         // 다른 비밀키로 서명된 토큰 생성
         String otherKey = "different_secret_key_for_test_must_be_long_enough";
         SecretKey key = Keys.hmacShaKeyFor(otherKey.getBytes(StandardCharsets.UTF_8));
-        
+
         String invalidToken = Jwts.builder()
                 .subject("hacker")
                 .signWith(key, Jwts.SIG.HS256)
