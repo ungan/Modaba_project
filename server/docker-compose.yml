@@ -3,16 +3,20 @@ version: '3.8'
 services:
   # 1. PostgreSQL 설정
   modaba-postgres:
-    image: postgres:16-alpine
+    image: postgres:17-alpine
     container_name: modaba-postgres
     ports:
       - "5432:5432"
     environment:
       POSTGRES_DB: postgres
+      # .env 파일 필수 체크 로직 유지
       POSTGRES_USER: ${DB_USER:?DB_USER가 설정되지 않았습니다. .env 파일을 확인하세요.}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD가 설정되지 않았습니다. .env 파일을 확인하세요.}
     volumes:
+      # 로컬에 데이터 보존
       - ./postgres_data:/var/lib/postgresql/data
+    # (선택 사항) 컨테이너 재시작 정책 추가
+    restart: always
 
   # 2. Redis 설정
   modaba-redis:

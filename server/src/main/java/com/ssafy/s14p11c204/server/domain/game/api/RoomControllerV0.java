@@ -17,7 +17,7 @@ import java.net.URI;
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/v0/rooms")
-@Tag(name = "RoomController", description = "경찰과 도둑 게임과 관련된 API")
+@Tag(name = "RoomController", description = "경찰과 도둑 방과 관련된 API")
 public class RoomControllerV0 {
     private final RoomService roomService;
 

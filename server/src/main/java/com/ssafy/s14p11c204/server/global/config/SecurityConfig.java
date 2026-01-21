@@ -24,20 +24,24 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-public class SecurityConfig {
+class SecurityConfig {
 
     private final JwtTokenProvider jwtTokenProvider;
     private final UserDetailsService userDetailsService;
 
     public SecurityConfig(JwtTokenProvider jwtTokenProvider,
-            UserDetailsService userDetailsService) {
+                          UserDetailsService userDetailsService) {
         this.jwtTokenProvider = jwtTokenProvider;
         this.userDetailsService = userDetailsService;
     }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
+<<<<<<< server/src/main/java/com/ssafy/s14p11c204/server/global/config/SecurityConfig.java
+                                                   AuthenticationProvider authenticationProvider) throws Exception {
+=======
             AuthenticationProvider authenticationProvider) throws Exception {
+>>>>>>> server/src/main/java/com/ssafy/s14p11c204/server/global/config/SecurityConfig.java
 
         JwtAuthenticationFilter jwtAuthenticationFilter = new JwtAuthenticationFilter(jwtTokenProvider);
 
@@ -47,15 +51,21 @@ public class SecurityConfig {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                "/",
-                                "/api/v0/auth",
-                                "/api/v0/auth/log-in",
-                                "/api/v0/auth/forgot-pw",
-                                "/api/v0/auth/reset-pw",
-                                "/v3/api-docs/**",
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/error/**")
+                            // Auth 관련 경로
+                            "/api/auth/login",
+                            "/api/auth/signup",
+                            "/api/auth/refresh",
+                            "/api/v0/auth/**",  // log-in, forgot-pw, reset-pw 등을 포함하는 와일드카드 권장
+
+                            // Swagger 및 문서 관련
+                            "/v3/api-docs/**",
+                            "/swagger-ui/**",
+                            "/swagger-ui.html",
+                            "/swagger-resources/**",
+
+                            // 기타 기본 경로
+                            "/",
+                            "/error/**"
                         .permitAll()
                         .anyRequest().authenticated())
                 .authenticationProvider(authenticationProvider)
