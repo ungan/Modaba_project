@@ -46,6 +46,8 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // 로그인 생성 전까지만 잠시 사용
+                        .requestMatchers("/api/v0/rooms/**").permitAll()
                         .requestMatchers(
                                 "/",
                                 "/api/auth/login",
