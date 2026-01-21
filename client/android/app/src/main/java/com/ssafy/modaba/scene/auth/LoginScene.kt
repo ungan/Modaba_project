@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.ssafy.modaba.BuildConfig
 import com.ssafy.modaba.component.CustomButton
 import com.ssafy.modaba.component.InputField
 import com.ssafy.modaba.component.ModabaLogo
@@ -24,6 +25,8 @@ fun LoginScene(onLoginSuccess: () -> Unit, onSignupClick: () -> Unit) {
     val scope = rememberCoroutineScope()
     val testEmail = "test@test.com"
     val testPassword = "test1234"
+    val isDebug = BuildConfig.DEBUG
+    var mockEnabled by remember { mutableStateOf(NetworkModule.isMockEnabled()) }
 
     fun doLogin(targetEmail: String, targetPassword: String) {
         if (targetEmail.isBlank() || targetPassword.isBlank()) {
@@ -60,6 +63,35 @@ fun LoginScene(onLoginSuccess: () -> Unit, onSignupClick: () -> Unit) {
         verticalArrangement = Arrangement.Center
     ) {
         ModabaLogo()
+
+        if (isDebug) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Mock API", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "Return fake responses (debug only)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = mockEnabled,
+                        onCheckedChange = { enabled ->
+                            mockEnabled = enabled
+                            NetworkModule.setMockEnabled(enabled)
+                        }
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
 
         Spacer(Modifier.height(32.dp))
 
@@ -104,7 +136,11 @@ fun LoginScene(onLoginSuccess: () -> Unit, onSignupClick: () -> Unit) {
                 email = testEmail
                 password = testPassword
                 error = null
-                onLoginSuccess()
+                if (isDebug && !mockEnabled) {
+                    mockEnabled = true
+                    NetworkModule.setMockEnabled(true)
+                }
+                doLogin(testEmail, testPassword)
             },
             enabled = !loading,
             isOutlined = true
