@@ -20,11 +20,11 @@ fun HomeScene(
 ) {
     // 소모임 컨셉에 맞춘 데이터 (경찰과 도둑 게임 포함)
     val meetings = listOf(
-        Meeting("1", "강남역 경찰과 도둑 한 판!", "경찰과 도둑", 5, 10),
-        Meeting("2", "공원에서 뛰실 분 모집", "스터디", 2, 6)
+        Meeting("1", "강남역 경찰과 도둑 한 판!", "경찰과 도둑", "3/10(일) 14:00", 5, 10),
+        Meeting("2", "공원에서 뛰실 분 모집", "스터디", "3/12(화) 19:30", 2, 6)
     )
     val myMeetings = listOf(
-        Meeting("3", "주말 보드게임 모임", "보드게임", 4, 6)
+        Meeting("3", "주말 보드게임 모임", "보드게임", "3/16(토) 13:00", 4, 6)
     )
     val tabTitles = listOf("참가 가능한 모임", "참가 중인 모임")
     var selectedTab by remember { mutableStateOf(0) }
@@ -118,6 +118,7 @@ data class Meeting(
     val id: String, 
     val title: String, 
     val gameType: String, 
+    val dateTime: String,
     val currentPlayers: Int, 
     val maxPlayers: Int
 )
@@ -130,6 +131,12 @@ fun MeetingCard(meeting: Meeting) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(meeting.title, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(4.dp))
+            Text(
+                text = "일시: ${meeting.dateTime}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
