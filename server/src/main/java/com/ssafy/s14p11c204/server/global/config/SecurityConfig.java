@@ -35,24 +35,31 @@ public class SecurityConfig {
         this.userDetailsService = userDetailsService;
     }
 
-@Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, 
-        AuthenticationProvider authenticationProvider) throws Exception { 
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   AuthenticationProvider authenticationProvider) throws Exception {
 
         JwtAuthenticationFilter jwtAuthenticationFilter = new JwtAuthenticationFilter(jwtTokenProvider);
 
         http
                 .csrf(csrf -> csrf.disable())
-                .cors(cors -> cors.configurationSource(corsConfigurationSource())) // ✨ CORS 설정 추가
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
+                                // 1. 기존 인증 관련 허용 URL
                                 "/api/auth/login",
                                 "/api/auth/signup",
-                                "/api/auth/refresh")
+                                "/api/auth/refresh",
+
+                                // 2. [추가] Swagger(API 문서) 관련 URL 허용
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html"
+                        )
                         .permitAll()
                         .anyRequest().authenticated())
-                .authenticationProvider(authenticationProvider) 
+                .authenticationProvider(authenticationProvider)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
