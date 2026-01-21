@@ -397,7 +397,7 @@ class BleScanService : Service() {
         private const val NOTIFICATION_ID = 2001
         private const val ACTION_STOP = "com.ssafy.modaba.ble.ACTION_STOP"
         private const val ACTION_REFRESH = "com.ssafy.modaba.ble.ACTION_REFRESH"
-        private const val TARGET_RSSI_THRESHOLD = -10
+        private const val TARGET_RSSI_THRESHOLD = -30
         private const val TARGET_HOLD_MS = 500L
 
         fun start(context: Context) {

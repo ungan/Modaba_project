@@ -53,7 +53,7 @@ import com.ssafy.modaba.ble.BLE_ID_MAX_LENGTH
 import com.ssafy.modaba.ble.sanitizeBleId
 
 private const val NEAR_RSSI_THRESHOLD = -50
-private const val TARGET_RSSI_THRESHOLD = -10
+private const val TARGET_RSSI_THRESHOLD = -30
 private const val TARGET_HOLD_MS = 500L
 
 @OptIn(ExperimentalMaterial3Api::class)
