@@ -1,17 +1,28 @@
 package com.ssafy.s14p11c204.server.domain.user;
 
+import lombok.AllArgsConstructor;
 import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 @Builder
-public record User(
-        Long id,
-        String email,
-        String nickname,
-        String password,
-        Role role) {
+@ToString(exclude = "password")
+public class User {
+
+    private Long id;
+    private String email;
+    private String nickname;
+    private String password;
+    private Role role;
+
     public enum Role {
         USER,
-        ADMIN,
-        OWNER,
+        ADMIN
     }
 }

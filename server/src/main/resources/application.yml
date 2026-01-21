@@ -20,3 +20,6 @@ spring:
   paths:
     public-paths: ${SECURITY_PUBLIC_PATHS:/api/v0/auth/**}
     protected-paths: ${SECURITY_PROTECTED_PATHS:/api/v0/**}
+
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
