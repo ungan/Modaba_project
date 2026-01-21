@@ -1,3 +1,4 @@
+#application-test.yml도 같은 구조로 기본값 설정하는 거 잊지 마세요!!!!!
 server:
   port: ${SERVER_PORT:8080}
 
@@ -14,5 +15,5 @@ spring:
       port: ${REDIS_PORT:10002}
   jwt:
     secret: ${JWT_SECRET}
-    access-token-validity-in-seconds: ${JWT_ACCESS_TOKEN_VALIDITY:3600}
-    refresh-token-validity-in-seconds: ${JWT_REFRESH_TOKEN_VALIDITY:1209600}
+    access-token-validity-in-seconds: ${JWT_ACCESS_TOKEN_VALIDITY_IN_SECONDS:3600}
+    refresh-token-validity-in-seconds: ${JWT_REFRESH_TOKEN_VALIDITY_IN_SECONDS:1209600}

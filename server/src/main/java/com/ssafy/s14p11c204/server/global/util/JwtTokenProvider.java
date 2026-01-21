@@ -3,8 +3,6 @@ package com.ssafy.s14p11c204.server.global.util;
 import com.ssafy.s14p11c204.server.global.properties.JwtProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -14,8 +12,7 @@ import org.springframework.stereotype.Component;
 
 import com.ssafy.s14p11c204.server.domain.user.dto.CurrentUser;
 
-import javax.crypto.SecretKey;
-import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Date;
 import java.util.Map;
 
@@ -25,18 +22,12 @@ public class JwtTokenProvider {
     private final UserDetailsService userDetailsService;
     private final JwtProperties jwtProperties;
 
-    private SecretKey secretKey;
-    @PostConstruct
-    protected void init() {
-        this.secretKey = Keys.hmacShaKeyFor(jwtProperties.secret().getBytes(StandardCharsets.UTF_8));
-    }
-
     public String createAccessToken(UserDetails userDetails) {
         CurrentUser currentUser = (CurrentUser) userDetails;
         String userName = currentUser.getUsername();
         long userId = currentUser.id();
         String nickName = currentUser.nickname();
-        return createToken(userName, jwtProperties.accessTokenValidityInSeconds(),
+        return createToken(userName, jwtProperties.getAccessTokenValidityInSeconds(),
                 Map.of(
                         "type", "access",
                         "userId", userId,
@@ -46,20 +37,20 @@ public class JwtTokenProvider {
 
     public String createRefreshToken(UserDetails userDetails) {
 
-        String userName = ((CurrentUser) userDetails).getUsername();
-        return createToken(userName, jwtProperties.refreshTokenValidityInSeconds(), Map.of("type", "refresh"));
+        String userName = userDetails.getUsername();
+        return createToken(userName, jwtProperties.getRefreshTokenValidityInSeconds(), Map.of("type", "refresh"));
     }
 
-    private String createToken(String userEmail, long validityInSeconds, Map<String, Object> additionalClaims) {
+    private String createToken(String userEmail, Duration validityInSeconds, Map<String, Object> additionalClaims) {
         Date now = new Date();
-        Date validity = new Date(now.getTime() + validityInSeconds * 1000);
+        Date validity = new Date(now.getTime() + validityInSeconds.toMillis());
 
         return Jwts.builder()
                 .subject(userEmail)
                 .issuedAt(now)
                 .expiration(validity)
                 .claims(additionalClaims)
-                .signWith(secretKey, Jwts.SIG.HS256)
+                .signWith(jwtProperties.getSecretKey(), Jwts.SIG.HS256)
                 .compact();
     }
 
@@ -101,7 +92,7 @@ public class JwtTokenProvider {
 
     private Claims parseClaims(String token) {
         return Jwts.parser()
-                .verifyWith(this.secretKey)
+                .verifyWith(jwtProperties.getSecretKey())
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();

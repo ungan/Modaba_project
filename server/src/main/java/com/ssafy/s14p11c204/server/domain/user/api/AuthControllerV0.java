@@ -2,7 +2,6 @@ package com.ssafy.s14p11c204.server.domain.user.api;
 
 import com.nimbusds.openid.connect.sdk.LogoutRequest;
 import com.ssafy.s14p11c204.server.domain.user.service.AuthService;
-import com.ssafy.s14p11c204.server.global.util.JwtTokenProvider;
 import com.ssafy.s14p11c204.server.domain.user.dto.*;
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
@@ -11,10 +10,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 @RequiredArgsConstructor

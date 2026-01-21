@@ -12,10 +12,7 @@ import com.ssafy.s14p11c204.server.domain.user.dto.TokenReissueRequest;
 import com.ssafy.s14p11c204.server.domain.user.dto.TokenReissueResponse;
 import com.ssafy.s14p11c204.server.global.util.JwtTokenProvider;
 
-import java.util.List;
-
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
