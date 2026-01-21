@@ -1,6 +1,7 @@
 package com.ssafy.s14p11c204.server.domain.user.dto;
 
 import com.ssafy.s14p11c204.server.domain.user.User;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
