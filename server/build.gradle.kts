@@ -27,10 +27,15 @@ repositories {
 dependencies {
     // === Web & Documentation (웹 개발 및 문서화) ===
     // 웹 애플리케이션 개발을 위한 REST API 및 MVC 기능 제공
-    implementation("org.springframework.boot:spring-boot-starter-webmvc")
-    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    // Source: https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-starter-web
+    implementation("org.springframework.boot:spring-boot-starter-web")
+    // Source: https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-starter-test
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation("org.springframework.boot:spring-boot-webmvc-test")
     // Source: https://mvnrepository.com/artifact/org.springdoc/springdoc-openapi-starter-webmvc-ui
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.1")
+    // Source: https://mvnrepository.com/artifact/io.swagger.core.v3/swagger-annotations
+    implementation("io.swagger.core.v3:swagger-annotations:2.2.41")
 
     // === Security & Authentication (보안 및 인증) ===
     // 애플리케이션 보안 처리(인증 및 인가) 총괄 담당
@@ -41,7 +46,7 @@ dependencies {
     implementation("io.jsonwebtoken:jjwt-api:0.12.6")
     runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.6")
     runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.6")
-    
+
     // 외부 소셜 서비스(OAuth2) 연동을 통한 로그인 기능 제공
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-client")
     testImplementation("org.springframework.boot:spring-boot-starter-security-oauth2-client-test")
@@ -88,4 +93,9 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+}
+
+
+tasks.withType<JavaCompile> {
+    options.compilerArgs.add("-parameters")
 }

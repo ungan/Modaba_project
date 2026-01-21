@@ -9,9 +9,11 @@ import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-@Configuration class SwaggerConfig {
+@Configuration
+class SwaggerConfig {
 
-    @Bean GroupedOpenApi authOpenApi() {
+    @Bean
+    GroupedOpenApi authOpenApi() {
         String[] paths = {"/api/v0/auth/**"};
         return GroupedOpenApi.builder()
                 .group("Auth API")
@@ -19,7 +21,8 @@ import org.springframework.context.annotation.Configuration;
                 .build();
     }
 
-    @Bean GroupedOpenApi accountOpenApi() {
+    @Bean
+    GroupedOpenApi accountOpenApi() {
         String[] paths = {"/api/v0/accounts/**"};
         return GroupedOpenApi.builder()
                 .group("Account API")
@@ -27,7 +30,8 @@ import org.springframework.context.annotation.Configuration;
                 .build();
     }
 
-    @Bean GroupedOpenApi roomOpenApi() {
+    @Bean
+    GroupedOpenApi roomOpenApi() {
         String[] paths = {"/api/v0/rooms/**"};
         return GroupedOpenApi.builder()
                 .group("Room API")
@@ -35,7 +39,26 @@ import org.springframework.context.annotation.Configuration;
                 .build();
     }
 
-    @Bean OpenAPI openAPI() {
+    @Bean
+    GroupedOpenApi gameOpenApi() {
+        String[] paths = {"/api/v0/games/**"};
+        return GroupedOpenApi.builder()
+                .group("Game API")
+                .pathsToMatch(paths)
+                .build();
+    }
+
+    @Bean
+    GroupedOpenApi friendOpenApi() {
+        String[] paths = {"/api/v0/friends/**"};
+        return GroupedOpenApi.builder()
+                .group("Friend API")
+                .pathsToMatch(paths)
+                .build();
+    }
+
+    @Bean
+    OpenAPI openAPI() {
         Info info = new Info()
                 .title("경도 프로젝트 API 명세서")
                 .description("경도 프로젝트의 API 명세서입니다.")

@@ -2,21 +2,26 @@ package com.ssafy.s14p11c204.server.domain.user.api;
 
 import com.nimbusds.openid.connect.sdk.LogoutRequest;
 import com.ssafy.s14p11c204.server.domain.user.service.AuthService;
+import com.ssafy.s14p11c204.server.global.util.JwtTokenProvider;
 import com.ssafy.s14p11c204.server.domain.user.dto.*;
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.parameters.RequestBody;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 @RequiredArgsConstructor
 @RequestMapping("/api/v0/auth")
 @Tag(name = "AuthController", description = "가입된 사용자의 인증을 위한 API")
-@RestController class AuthControllerV0 {
+@RestController
+class AuthControllerV0 {
     private final AuthService authService;
 
     @PostMapping
@@ -27,18 +32,13 @@ import org.springframework.web.bind.annotation.*;
             @ApiResponse(responseCode = "400", description = "BAD REQUEST : 잘못된 데이터가 들어왔습니다."),
     })
     ResponseEntity<Void> signUp(@Valid @RequestBody SignupRequest signupRequest) {
+        authService.signup(signupRequest);
         return ResponseEntity.ok().build();
     }
 
     @PostMapping("/log-in")
-    @Operation(summary = "로그인")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "OK : 로그인에 성공했습니다!"),
-            @ApiResponse(responseCode = "400", description = "BAD REQUEST : 값이 누락되어 왔습니다."),
-            @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 아이디가 존재하지 않거나 비밀번호가 틀렸습니다."),
-    })
-    ResponseEntity<LoginResponse> logIn(@Valid @RequestBody LoginRequest loginRequest) {
-        LoginResponse loginResponse = new LoginResponse("a", "b", "c"); //authService.login(loginRequest);
+    public ResponseEntity<LoginResponse> login(LoginRequest loginRequest) {
+        LoginResponse loginResponse = authService.login(loginRequest);
         return ResponseEntity.ok(loginResponse);
     }
 
@@ -46,14 +46,14 @@ import org.springframework.web.bind.annotation.*;
     @Operation(summary = "로그아웃", description = "서버의 리프레시 토큰을 삭제하고 인증을 해제합니다.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "NO CONTENT : 로그아웃이 완료되었습니다!"),
-            //이미 로그아웃된 상태면 그냥 로그아웃된 셈 치고 401 에러를 뱉지 않습니다.
+    // 이미 로그아웃된 상태면 그냥 로그아웃된 셈 치고 401 에러를 뱉지 않습니다.
     })
     ResponseEntity<Void> logOut(@RequestHeader("Authorization") String bearerToken, // 헤더에서 토큰 추출
-                                       @Valid @RequestBody LogoutRequest logoutRequest // 리프레시 토큰은 바디로 받기
+            @Valid @RequestBody LogoutRequest logoutRequest // 리프레시 토큰은 바디로 받기
     ) {
         String accessToken = bearerToken.substring(7);
-//        authService.logout(accessToken, logoutRequest);
-        //TODO Service 단에서 비즈니스 로직 구현 필요
+        // authService.logout(accessToken, logoutRequest);
+        // TODO Service 단에서 비즈니스 로직 구현 필요
         // 1. Redis에서 Refresh Token 삭제 로직
         // 2. Access Token 블랙리스트 처리 (선택)
         return ResponseEntity.noContent().build();
@@ -66,7 +66,7 @@ import org.springframework.web.bind.annotation.*;
             @ApiResponse(responseCode = "400", description = "BAD REQUEST : 이메일 형식이 잘못됐습니다."),
     })
     ResponseEntity<Void> forgotPw(@Valid @RequestBody PwForgotRequest request) {
-        //TODO 서비스 단 로직
+        // TODO 서비스 단 로직
         return ResponseEntity.accepted().build();
     }
 
@@ -77,16 +77,15 @@ import org.springframework.web.bind.annotation.*;
             @ApiResponse(responseCode = "400", description = "BAD REQUEST : 비밀번호 형식이 잘못됐습니다."),
     })
     ResponseEntity<Void> resetPw(@Valid @RequestBody PwResetRequest request) {
-        //TODO 서비스 단 로직
+        // TODO 서비스 단 로직
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/reissue")
-    @Operation(summary = "Access Token을 재발급받습니다.",
-            description = "받은 Refresh Token이 정확한지 확인하고, 맞다면 현재 Refresh Token을 파기하고 새로운 Refresh Token과 Access Token을 발급해줍니다.")
-    ResponseEntity<TokenReissueResponse> reissue(@RequestBody TokenReissueRequest request){
+    @Operation(summary = "Access Token을 재발급받습니다.", description = "받은 Refresh Token이 정확한지 확인하고, 맞다면 현재 Refresh Token을 파기하고 새로운 Refresh Token과 Access Token을 발급해줍니다.")
+    ResponseEntity<TokenReissueResponse> reissue(@RequestBody TokenReissueRequest request) {
         TokenReissueResponse response = new TokenReissueResponse("a", "b");
-        //TODO 서비스 로직 필요
+        // TODO 서비스 로직 필요
         return ResponseEntity.ok().body(response);
     }
 }
