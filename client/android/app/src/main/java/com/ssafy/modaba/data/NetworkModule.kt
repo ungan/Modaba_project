@@ -4,8 +4,14 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.ssafy.modaba.BuildConfig
+import com.ssafy.modaba.data.api.AccountApi
 import com.ssafy.modaba.data.api.AuthApi
-import com.ssafy.modaba.data.api.MockAuthApi
+import com.ssafy.modaba.data.api.FriendApi
+import com.ssafy.modaba.data.api.GameApi
+import com.ssafy.modaba.data.api.mock.MockAccountApi
+import com.ssafy.modaba.data.api.mock.MockAuthApi
+import com.ssafy.modaba.data.api.mock.MockFriendApi
+import com.ssafy.modaba.data.api.mock.MockGameApi
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -13,25 +19,50 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
 object NetworkModule {
-    private const val BASE_URL = "http://10.0.2.2:8080/"
+    private const val BASE_URL = "https://c204.duckdns.org"
     private const val PREFS_NAME = "modaba_network"
     private const val KEY_USE_MOCK = "use_mock_api"
-    
+
     private lateinit var tokenManager: TokenManager
     private lateinit var prefs: SharedPreferences
+
     private lateinit var realAuthApi: AuthApi
+    private lateinit var realAccountApi: AccountApi
+    private lateinit var realFriendApi: FriendApi
+    private lateinit var realGameApi: GameApi
+
     private lateinit var mockAuthApi: AuthApi
+    private lateinit var mockAccountApi: AccountApi
+    private lateinit var mockFriendApi: FriendApi
+    private lateinit var mockGameApi: GameApi
+
     lateinit var authApi: AuthApi
         private set
-    
+    lateinit var accountApi: AccountApi
+        private set
+    lateinit var friendApi: FriendApi
+        private set
+    lateinit var gameApi: GameApi
+        private set
+
     fun init(context: Context) {
         tokenManager = TokenManager(context.applicationContext)
         prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        realAuthApi = buildRealAuthApi()
+
+        val retrofit = buildRetrofit()
+        realAuthApi = retrofit.create(AuthApi::class.java)
+        realAccountApi = retrofit.create(AccountApi::class.java)
+        realFriendApi = retrofit.create(FriendApi::class.java)
+        realGameApi = retrofit.create(GameApi::class.java)
+
         mockAuthApi = MockAuthApi(tokenManager)
-        authApi = if (isMockEnabled()) mockAuthApi else realAuthApi
+        mockAccountApi = MockAccountApi(tokenManager)
+        mockFriendApi = MockFriendApi(tokenManager)
+        mockGameApi = MockGameApi(tokenManager)
+
+        applyMockSetting(isMockEnabled())
     }
-    
+
     fun getTokenManager(): TokenManager = tokenManager
 
     fun isMockEnabled(): Boolean = BuildConfig.DEBUG && prefs.getBoolean(KEY_USE_MOCK, false)
@@ -39,10 +70,17 @@ object NetworkModule {
     fun setMockEnabled(enabled: Boolean) {
         if (!BuildConfig.DEBUG) return
         prefs.edit { putBoolean(KEY_USE_MOCK, enabled) }
-        authApi = if (enabled) mockAuthApi else realAuthApi
+        applyMockSetting(enabled)
     }
 
-    private fun buildRealAuthApi(): AuthApi {
+    private fun applyMockSetting(enabled: Boolean) {
+        authApi = if (enabled) mockAuthApi else realAuthApi
+        accountApi = if (enabled) mockAccountApi else realAccountApi
+        friendApi = if (enabled) mockFriendApi else realFriendApi
+        gameApi = if (enabled) mockGameApi else realGameApi
+    }
+
+    private fun buildRetrofit(): Retrofit {
         return Retrofit.Builder()
             .baseUrl(BASE_URL)
             .client(
@@ -55,6 +93,5 @@ object NetworkModule {
             )
             .addConverterFactory(GsonConverterFactory.create())
             .build()
-            .create(AuthApi::class.java)
     }
 }

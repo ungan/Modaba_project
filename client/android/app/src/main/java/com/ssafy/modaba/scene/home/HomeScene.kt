@@ -17,6 +17,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun HomeScene(
     onProfileClick: () -> Unit,
+    onFriendsClick: () -> Unit,
+    onBleTestClick: () -> Unit,
     onNfcTestClick: () -> Unit
 ) {
     // 소모임 컨셉에 맞춘 데이터 (경찰과 도둑 게임 포함)
@@ -51,14 +53,14 @@ fun HomeScene(
                             scope.launch {
                                 loading = true
                                 try {
-                                    val res = NetworkModule.authApi.getMe()
+                                    val res = NetworkModule.accountApi.getProfile()
                                     testResult = if (res.isSuccessful) {
-                                        "✅ ${res.body()?.nickname}님, 환영합니다!"
+                                        "OK: profile loaded"
                                     } else {
-                                        "❌ 실패: ${res.code()}"
+                                        "FAIL: ${res.code()}"
                                     }
                                 } catch (e: Exception) {
-                                    testResult = "❌ 오류: ${e.message}"
+                                    testResult = "ERROR: ${e.message}"
                                 }
                                 loading = false
                             }
@@ -78,7 +80,7 @@ fun HomeScene(
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (it.startsWith("✅")) 
+                        containerColor = if (it.startsWith("OK")) 
                             MaterialTheme.colorScheme.primaryContainer 
                         else 
                             MaterialTheme.colorScheme.errorContainer
@@ -96,6 +98,14 @@ fun HomeScene(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.End
             ) {
+                TextButton(onClick = onFriendsClick) {
+                    Text("친구")
+                }
+                Spacer(Modifier.width(8.dp))
+                TextButton(onClick = onBleTestClick) {
+                    Text("BLE 테스트")
+                }
+                Spacer(Modifier.width(8.dp))
                 TextButton(onClick = onNfcTestClick) {
                     Text("NFC 테스트")
                 }

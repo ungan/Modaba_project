@@ -8,8 +8,9 @@ import androidx.navigation.compose.composable
 import com.ssafy.modaba.scene.auth.LoginScene
 import com.ssafy.modaba.scene.auth.SignupScene
 import com.ssafy.modaba.scene.home.HomeScene
-import com.ssafy.modaba.scene.home.FriendListScene
 import com.ssafy.modaba.data.NetworkModule
+import com.ssafy.modaba.scene.friend.FriendScene
+import com.ssafy.modaba.scene.ble.BleTestScene
 import com.ssafy.modaba.scene.nfc.NfcTestScene
 import com.ssafy.modaba.scene.profile.ProfileScene
 
@@ -44,11 +45,20 @@ fun NavGraph(
         composable(Screen.Home.route) {
             HomeScene(
                 onProfileClick = { navController.navigate(Screen.Profile.route) },
+                onFriendsClick = { navController.navigate(Screen.Friends.route) },
+                onBleTestClick = { navController.navigate(Screen.BleTest.route) },
                 onNfcTestClick = { navController.navigate(Screen.NfcTest.route) }
             )
         }
 
-        composable(Screen.Friends.route) { FriendListScene() }
+        composable(Screen.Friends.route) {
+            FriendScene(onBack = { navController.popBackStack() })
+        }
+
+        composable(Screen.BleTest.route) {
+            BleTestScene(onBack = { navController.popBackStack() })
+        }
+
         composable(Screen.NfcTest.route) {
             NfcTestScene(onBack = { navController.popBackStack() })
         }

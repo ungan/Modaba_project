@@ -7,4 +7,5 @@ sealed class Screen(val route: String) {
     data object Friends : Screen("friends")
     data object Profile : Screen("profile")
     data object NfcTest : Screen("nfc_test")
+    data object BleTest : Screen("ble_test")
 }

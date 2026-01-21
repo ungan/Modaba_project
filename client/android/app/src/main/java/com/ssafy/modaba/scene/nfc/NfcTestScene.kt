@@ -23,16 +23,19 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -41,7 +44,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.ssafy.modaba.nfc.NfcApduUtils
+import com.ssafy.modaba.nfc.NfcBackgroundManager
+import com.ssafy.modaba.nfc.NfcTagStore
 import com.ssafy.modaba.nfc.NfcTestIdStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private enum class NfcMode {
     TAG,
@@ -79,6 +86,8 @@ fun NfcTestScene(onBack: () -> Unit) {
     var selectedRole by remember { mutableStateOf(NfcRole.POLICE) }
     var lastTaggedId by remember { mutableStateOf<String?>(null) }
     var statusMessage by remember { mutableStateOf("Ready to scan") }
+    var backgroundEnabled by remember { mutableStateOf(NfcBackgroundManager.isEnabled(context)) }
+    val pendingTag by NfcTagStore.tag.collectAsState()
 
     val readerCallback = remember {
         NfcAdapter.ReaderCallback { tag ->
@@ -91,6 +100,18 @@ fun NfcTestScene(onBack: () -> Unit) {
     }
 
     val isTagMode = selectedRole.mode == NfcMode.TAG
+
+    LaunchedEffect(pendingTag, isTagMode) {
+        val tag = pendingTag ?: return@LaunchedEffect
+        if (isTagMode) {
+            val result = withContext(Dispatchers.IO) { readThiefId(tag) }
+            statusMessage = result.message
+            lastTaggedId = result.thiefId
+        } else {
+            statusMessage = "Background tag ignored (card mode)"
+        }
+        NfcTagStore.clear()
+    }
 
     DisposableEffect(lifecycleOwner, isTagMode, nfcAdapter, activity) {
         if (activity == null || nfcAdapter == null) {
@@ -171,6 +192,32 @@ fun NfcTestScene(onBack: () -> Unit) {
                             Text(role.label)
                         }
                     }
+                }
+            }
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text("Background tagging", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Opens the app when a tag is scanned.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = backgroundEnabled,
+                        onCheckedChange = { enabled ->
+                            backgroundEnabled = enabled
+                            NfcBackgroundManager.setEnabled(context, enabled)
+                        }
+                    )
                 }
             }
 
