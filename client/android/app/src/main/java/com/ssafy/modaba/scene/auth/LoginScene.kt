@@ -22,6 +22,37 @@ fun LoginScene(onLoginSuccess: () -> Unit, onSignupClick: () -> Unit) {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val testEmail = "test@test.com"
+    val testPassword = "test1234"
+
+    fun doLogin(targetEmail: String, targetPassword: String) {
+        if (targetEmail.isBlank() || targetPassword.isBlank()) {
+            error = "입력값을 확인하세요"
+            return
+        }
+        scope.launch {
+            loading = true
+            error = null
+            try {
+                val res = NetworkModule.authApi.login(LoginRequest(targetEmail, targetPassword))
+                if (res.isSuccessful && res.body() != null) {
+                    val body = res.body()!!
+                    // ✅ 토큰 저장
+                    NetworkModule.getTokenManager().saveTokens(
+                        body.accessToken,
+                        body.refreshToken,
+                        body.nickname
+                    )
+                    onLoginSuccess()
+                } else {
+                    error = "로그인 실패"
+                }
+            } catch (e: Exception) {
+                error = "네트워크 오류"
+            }
+            loading = false
+        }
+    }
 
     Column(
         Modifier.fillMaxSize().padding(24.dp),
@@ -60,35 +91,22 @@ fun LoginScene(onLoginSuccess: () -> Unit, onSignupClick: () -> Unit) {
 
         CustomButton(
             text = "로그인",
-            onClick = {
-                if (email.isBlank() || password.isBlank()) {
-                    error = "입력값을 확인하세요"
-                } else {
-                    scope.launch {
-                        loading = true
-                        try {
-                            val res = NetworkModule.authApi.login(LoginRequest(email, password))
-                            if (res.isSuccessful && res.body() != null) {
-                                val body = res.body()!!
-                                // ✅ 토큰 저장
-                                NetworkModule.getTokenManager().saveTokens(
-                                    body.accessToken,
-                                    body.refreshToken,
-                                    body.nickname
-                                )
-                                onLoginSuccess()
-                            } else {
-                                error = "로그인 실패"
-                            }
-                        } catch (e: Exception) {
-                            error = "네트워크 오류"
-                        }
-                        loading = false
-                    }
-                }
-            },
+            onClick = { doLogin(email, password) },
             enabled = !loading,
             loading = loading
+        )
+
+        Spacer(Modifier.height(8.dp))
+
+        CustomButton(
+            text = "임시 테스트 로그인",
+            onClick = {
+                email = testEmail
+                password = testPassword
+                doLogin(testEmail, testPassword)
+            },
+            enabled = !loading,
+            isOutlined = true
         )
 
         Spacer(Modifier.height(8.dp))

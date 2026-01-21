@@ -21,8 +21,14 @@ fun HomeScene(
     // 소모임 컨셉에 맞춘 데이터 (경찰과 도둑 게임 포함)
     val meetings = listOf(
         Meeting("1", "강남역 경찰과 도둑 한 판!", "경찰과 도둑", 5, 10),
-        Meeting("2", "공원에서 뛰실 분 모집", "술래잡기", 2, 6)
+        Meeting("2", "공원에서 뛰실 분 모집", "스터디", 2, 6)
     )
+    val myMeetings = listOf(
+        Meeting("3", "주말 보드게임 모임", "보드게임", 4, 6)
+    )
+    val tabTitles = listOf("참가 가능한 모임", "참가 중인 모임")
+    var selectedTab by remember { mutableStateOf(0) }
+    val activeMeetings = if (selectedTab == 0) meetings else myMeetings
     
     var testResult by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
@@ -85,11 +91,22 @@ fun HomeScene(
                 }
             }
             
+            TabRow(selectedTabIndex = selectedTab) {
+                tabTitles.forEachIndexed { index, title ->
+                    Tab(
+                        selected = selectedTab == index,
+                        onClick = { selectedTab = index },
+                        text = { Text(title) }
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
             LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(meetings) { meeting ->
+                items(activeMeetings, key = { it.id }) { meeting ->
                     MeetingCard(meeting)
                 }
             }
