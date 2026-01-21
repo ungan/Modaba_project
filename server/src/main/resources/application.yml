@@ -1,20 +1,18 @@
 server:
-  port: 8081
+  port: ${SERVER_PORT:8080}
 
 spring:
-  application: 
+  application:
     name: server
   datasource:
-    url: jdbc:postgresql://localhost:10001/postgres?currentSchema=public
-    username: c204
-    password: ssafy#204
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
   data:
     redis:
-      host: localhost
-      port: 10002
-
-
-jwt:
-  secret: c4a3b2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3
-  access-token-validity-in-seconds: ${JWT_ACCESS_TOKEN_VALIDITY:3600}
-  refresh-token-validity-in-seconds: ${JWT_REFRESH_TOKEN_VALIDITY:1209600}
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:10002}
+  jwt:
+    secret: ${JWT_SECRET}
+    access-token-validity-in-seconds: ${JWT_ACCESS_TOKEN_VALIDITY:3600}
+    refresh-token-validity-in-seconds: ${JWT_REFRESH_TOKEN_VALIDITY:1209600}

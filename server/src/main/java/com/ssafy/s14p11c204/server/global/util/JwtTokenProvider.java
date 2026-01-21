@@ -1,10 +1,11 @@
 package com.ssafy.s14p11c204.server.global.util;
 
+import com.ssafy.s14p11c204.server.global.properties.JwtProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
-import org.springframework.beans.factory.annotation.Value;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -18,31 +19,16 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.Map;
 
+@RequiredArgsConstructor
 @Component
 public class JwtTokenProvider {
-
-    @Value("${jwt.secret}")
-    private String secretKeyPlain;
-
-    // access token 유효시간(초)
-    @Value("${jwt.access-token-validity-in-seconds}")
-    private long accessTokenValidityInSeconds;
-
-    // refresh token 유효시간(초)
-    @Value("${jwt.refresh-token-validity-in-seconds}")
-    private long refreshTokenValidityInSeconds;
+    private final UserDetailsService userDetailsService;
+    private final JwtProperties jwtProperties;
 
     private SecretKey secretKey;
-
-    private final UserDetailsService userDetailsService;
-
-    public JwtTokenProvider(UserDetailsService userDetailsService) {
-        this.userDetailsService = userDetailsService;
-    }
-
     @PostConstruct
     protected void init() {
-        this.secretKey = Keys.hmacShaKeyFor(secretKeyPlain.getBytes(StandardCharsets.UTF_8));
+        this.secretKey = Keys.hmacShaKeyFor(jwtProperties.secret().getBytes(StandardCharsets.UTF_8));
     }
 
     public String createAccessToken(UserDetails userDetails) {
@@ -50,7 +36,7 @@ public class JwtTokenProvider {
         String userName = currentUser.getUsername();
         long userId = currentUser.id();
         String nickName = currentUser.nickname();
-        return createToken(userName, accessTokenValidityInSeconds,
+        return createToken(userName, jwtProperties.accessTokenValidityInSeconds(),
                 Map.of(
                         "type", "access",
                         "userId", userId,
@@ -61,7 +47,7 @@ public class JwtTokenProvider {
     public String createRefreshToken(UserDetails userDetails) {
 
         String userName = ((CurrentUser) userDetails).getUsername();
-        return createToken(userName, refreshTokenValidityInSeconds, Map.of("type", "refresh"));
+        return createToken(userName, jwtProperties.refreshTokenValidityInSeconds(), Map.of("type", "refresh"));
     }
 
     private String createToken(String userEmail, long validityInSeconds, Map<String, Object> additionalClaims) {
