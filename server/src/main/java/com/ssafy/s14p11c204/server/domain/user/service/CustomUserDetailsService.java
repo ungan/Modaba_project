@@ -24,10 +24,10 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         // 2. CurrentUser(UserDetails) 변환
         return new CurrentUser(
-                user.id(),
-                user.email(),
-                user.nickname(),
-                user.password(),
+                user.getId(),
+                user.getEmail(),
+                user.getNickname(),
+                user.getPassword(),
                 User.Role.USER);
     }
 }
