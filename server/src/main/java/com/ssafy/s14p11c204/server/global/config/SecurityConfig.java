@@ -24,60 +24,70 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-public class SecurityConfig {
+public class SecurityConfig { // 클래스 접근 제어자를 public으로 설정하는 것이 일반적입니다.
 
     private final JwtTokenProvider jwtTokenProvider;
     private final UserDetailsService userDetailsService;
 
     public SecurityConfig(JwtTokenProvider jwtTokenProvider,
-            UserDetailsService userDetailsService) {
+                          UserDetailsService userDetailsService) {
         this.jwtTokenProvider = jwtTokenProvider;
         this.userDetailsService = userDetailsService;
     }
 
-@Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, 
-        AuthenticationProvider authenticationProvider) throws Exception { 
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   AuthenticationProvider authenticationProvider) throws Exception {
 
         JwtAuthenticationFilter jwtAuthenticationFilter = new JwtAuthenticationFilter(jwtTokenProvider);
 
         http
                 .csrf(csrf -> csrf.disable())
-                .cors(cors -> cors.configurationSource(corsConfigurationSource())) // ✨ CORS 설정 추가
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
+                                // Auth 관련 경로
                                 "/api/auth/login",
                                 "/api/auth/signup",
-                                "/api/auth/refresh")
-                        .permitAll()
+                                "/api/auth/refresh",
+                                "/api/v0/auth/**",
+
+                                // Swagger 및 문서 관련
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/swagger-resources/**",
+
+                                // 기타 기본 경로
+                                "/",
+                                "/error/**"
+                        ).permitAll() // 👈 여기서 requestMatchers의 괄호를 닫았습니다.
                         .anyRequest().authenticated())
-                .authenticationProvider(authenticationProvider) 
+                .authenticationProvider(authenticationProvider)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
 
-    // ✨ CORS 허용 설정 Bean 추가
-    // 안드로이드 앱에는 필요 없지만 테스트를 위해 사용할 경우 필요
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        
-        configuration.addAllowedOriginPattern("*"); 
-        configuration.addAllowedHeader("*");        
-        configuration.addAllowedMethod("*");       
-        configuration.setAllowCredentials(true);   
+
+        configuration.addAllowedOriginPattern("*");
+        configuration.addAllowedHeader("*");
+        configuration.addAllowedMethod("*");
+        configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
     }
 
-@Bean
+    @Bean
     public AuthenticationProvider authenticationProvider(PasswordEncoder passwordEncoder) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
-        
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
+        provider.setUserDetailsService(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder);
         return provider;
     }
@@ -87,7 +97,6 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    // 로그인 시 AuthenticationManager를 사용해 ID/PW 검증 → 성공하면 JwtTokenProvider로 토큰 발급
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration)
             throws Exception {

@@ -1,19 +1,25 @@
 package com.ssafy.s14p11c204.server.domain.social.api;
 
+import com.ssafy.s14p11c204.server.domain.social.Friendship;
+import com.ssafy.s14p11c204.server.domain.user.dto.CurrentUser;
 import com.ssafy.s14p11c204.server.domain.user.dto.ProfileSimpleResponse;
-import com.ssafy.s14p11c204.server.domain.user.service.FriendService;
+import com.ssafy.s14p11c204.server.domain.social.service.FriendService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RequiredArgsConstructor
+@RestController
 @RequestMapping("/api/v0/friends")
-@RestController class FriendControllerV0 {
+class FriendControllerV0 {
     private final FriendService friendService;
 
     @PostMapping("/{userId}")
@@ -22,9 +28,13 @@ import java.util.List;
             @ApiResponse(responseCode = "202", description = "ACCEPTED : 신청은 일단 보냈습니다!"),
             @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 비로그인 상태입니다."),
             @ApiResponse(responseCode = "404", description = "NOT FOUND : 그런 사용자가 없습니다."),
+            @ApiResponse(responseCode = "409", description = "CONFLICT : 이미 요청이 보내졌거나 본인입니다."),
     })
-    ResponseEntity<Void> requestFriend(@PathVariable Long userId){
-        //TODO 내부 로직은 채워넣어야 합니다!
+    ResponseEntity<Void> sendRequest(
+            @AuthenticationPrincipal CurrentUser currentUser,
+            @PathVariable @Positive long userId
+    ) {
+        friendService.sendRequest(currentUser.id(), userId);
         return ResponseEntity.accepted().build();
     }
 
@@ -34,8 +44,54 @@ import java.util.List;
             @ApiResponse(responseCode = "200", description = "OK : 조회에 성공했습니다!"),
             @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 비로그인 상태입니다."),
     })
-    ResponseEntity<List<ProfileSimpleResponse>> showFriends(){
-        //TODO 내부 로직은 채워넣어야 합니다!
-        return ResponseEntity.ok().body(List.of());
+    ResponseEntity<List<ProfileSimpleResponse>> showFriends(
+            @AuthenticationPrincipal CurrentUser currentUser
+    ) {
+        List<ProfileSimpleResponse> friendList = friendService.showFriends(currentUser.id());
+        return ResponseEntity.ok().body(friendList);
+    }
+
+    @GetMapping("/pending")
+    @Operation(summary = "친구 신청 조회", description = "친구 신청을 한 사람들을 봅니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "OK : 조회에 성공했습니다!"),
+            @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 비로그인 상태입니다."),
+    })
+    ResponseEntity<List<ProfileSimpleResponse>> showPending(
+            @AuthenticationPrincipal CurrentUser currentUser
+    ) {
+        List<ProfileSimpleResponse> friendList = friendService.showPending(currentUser.id());
+        return ResponseEntity.ok().body(friendList);
+    }
+
+    @PatchMapping("/{userId}")
+    @Operation(summary = "친구 신청 응답", description = "현재 응답 온 특정 친구 관계에 응답합니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "NO CONTENT : 응답에 성공했습니다!"),
+            @ApiResponse(responseCode = "400", description = "BAD REQUEST : 응답 내용이 이상합니다."),
+            @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 비로그인 상태입니다."),
+            @ApiResponse(responseCode = "404", description = "NOT FOUND : 해당 사용자 혹은 해당 사용자에게서 온 신청이 없습니다."),
+    })
+    ResponseEntity<Void> respondRequest(
+            @AuthenticationPrincipal CurrentUser currentUser,
+            @PathVariable long userId,
+            @NotNull Friendship.Status status
+    ) {
+        friendService.respondRequest(currentUser.id(), userId, status);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/{userId}")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "NO CONTENT : 친구 삭제에 성공했습니다!"),
+            @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 비로그인 상태입니다."),
+            @ApiResponse(responseCode = "404", description = "NOT FOUND : 해당 사용자가 없거나 이미 친구가 아닙니다."),
+    })
+    ResponseEntity<Void> cutTies(
+            @AuthenticationPrincipal CurrentUser currentUser,
+            @PathVariable @Positive long userId
+    ){
+        friendService.cutTies(currentUser.id(), userId);
+        return ResponseEntity.noContent().build();
     }
 }
