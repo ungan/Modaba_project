@@ -8,11 +8,11 @@
         INSERT INTO rooms (
             title, type, max_user, appointment_time,
             place_name, target_lat, target_lng,
-            host_id, status, created_at
+            host_id, status, region_id, created_at
         ) VALUES (
             #{dto.title}, #{dto.roomType}::room_type, #{dto.maxUser}, #{dto.appointmentTime},
             #{dto.placeName}, #{dto.targetLat}, #{dto.targetLng},
-            #{hostId}, #{status}::room_status, NOW()
+            #{hostId}, #{status}::room_status, #{dto.regionId}, NOW()
         )
     </insert>
 
@@ -67,7 +67,8 @@
             title,
             type as roomType,
             max_user as maxUser,
-            status
+            status,
+            region_id as regionId
         FROM Rooms
         WHERE room_id = #{roomId}
     </select>
@@ -99,9 +100,12 @@
             r.status,
             r.appointment_time as appointmentTime,
             r.place_name as placeName,
-            (SELECT COUNT(*) FROM Room_Participants rp WHERE rp.room_id = r.room_id) as currentUserCount
+            r.region_id as regionId,
+            CONCAT(reg.city, ' ', reg.district, ' ', reg.neighborhood) as regionName,
+            0 as currentUserCount
         FROM Rooms r
         JOIN Room_Participants rp ON r.room_id = rp.room_id
+        LEFT JOIN Regions reg ON r.region_id = reg.region_id
         WHERE rp.user_id = #{userId}
         ORDER BY r.created_at DESC
     </select>
@@ -116,11 +120,43 @@
             r.status,
             r.appointment_time as appointmentTime,
             r.place_name as placeName,
-            (SELECT COUNT(*) FROM Room_Participants rp WHERE rp.room_id = r.room_id) as currentUserCount
+            r.region_id as regionId,
+            CONCAT(reg.city, ' ', reg.district, ' ', reg.neighborhood) as regionName,
+            0 as currentUserCount
         FROM Rooms r
+        LEFT JOIN Regions reg ON r.region_id = reg.region_id
         WHERE r.room_id NOT IN (
-            SELECT room_id FROM Room_Participants WHERE user_id = #{userId}
+            SELECT sub_rp.room_id FROM Room_Participants sub_rp WHERE sub_rp.user_id = #{userId}
         )
+        ORDER BY r.created_at DESC
+    </select>
+
+    <!-- 지역별 방 검색 (동적 쿼리) -->
+    <select id="findRoomsByRegion" resultType="com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto">
+        SELECT
+            r.room_id as roomId,
+            r.title,
+            r.type as roomType,
+            r.max_user as maxUser,
+            r.status,
+            r.appointment_time as appointmentTime,
+            r.place_name as placeName,
+            r.region_id as regionId,
+            CONCAT(reg.city, ' ', reg.district, ' ', reg.neighborhood) as regionName,
+            0 as currentUserCount
+        FROM Rooms r
+        JOIN Regions reg ON r.region_id = reg.region_id
+        <where>
+            <if test="city != null and city != ''">
+                AND reg.city = #{city}
+            </if>
+            <if test="district != null and district != ''">
+                AND reg.district = #{district}
+            </if>
+            <if test="neighborhood != null and neighborhood != ''">
+                AND reg.neighborhood = #{neighborhood}
+            </if>
+        </where>
         ORDER BY r.created_at DESC
     </select>
 

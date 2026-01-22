@@ -45,6 +45,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // 로그인 생성 전까지만 잠시 사용
                         .requestMatchers("/api/v0/rooms/**").permitAll()
+                        .requestMatchers("/api/v0/regions/**").permitAll()
+                        .requestMatchers("/ws-stomp/**").permitAll() // WebSocket 허용
+                        .requestMatchers("/ws-stomp/**").permitAll()
                         .requestMatchers(
                                 pathProperties.publicPaths().toArray(String[]::new)
                         ).permitAll()

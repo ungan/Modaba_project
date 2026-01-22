@@ -58,6 +58,15 @@ class SwaggerConfig {
     }
 
     @Bean
+    GroupedOpenApi regionOpenApi() {
+        String[] paths = {"/api/v0/regions/**"};
+        return GroupedOpenApi.builder()
+                .group("Region API")
+                .pathsToMatch(paths)
+                .build();
+    }
+
+    @Bean
     OpenAPI openAPI() {
         Info info = new Info()
                 .title("경도 프로젝트 API 명세서")
@@ -80,4 +89,3 @@ class SwaggerConfig {
     }
 
 }
-

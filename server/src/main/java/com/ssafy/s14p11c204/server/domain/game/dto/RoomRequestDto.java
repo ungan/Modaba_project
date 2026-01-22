@@ -15,4 +15,5 @@ public class RoomRequestDto {
     private Double targetLat;
     private Double targetLng;
     private String status; // 방 상태 (WAITING, PLAYING 등)
+    private Integer regionId; // 지역 ID 추가
 }
