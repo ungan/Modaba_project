@@ -1,5 +1,5 @@
-# 1) Java 25 런타임이 포함된 베이스 이미지 사용
-FROM eclipse-temurin:25-jre-alpine
+# 1) Java 21
+FROM eclipse-temurin:21-jre-alpine
 
 # 2) 컨테이너 내 작업 디렉토리
 WORKDIR /app
