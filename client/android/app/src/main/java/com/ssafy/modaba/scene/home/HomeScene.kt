@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
@@ -19,7 +20,7 @@ fun HomeScene(
     onProfileClick: () -> Unit,
     onFriendsClick: () -> Unit,
     onBleTestClick: () -> Unit,
-    onNfcTestClick: () -> Unit
+    onGpsTestClick: () -> Unit
 ) {
     // 소모임 컨셉에 맞춘 데이터 (경찰과 도둑 게임 포함)
     val meetings = listOf(
@@ -42,33 +43,11 @@ fun HomeScene(
             TopAppBar(
                 title = { Text("모임 탐색") },
                 actions = {
-                    // 프로필 이동 버튼
+                    IconButton(onClick = onFriendsClick) {
+                        Icon(Icons.Default.People, "친구")
+                    }
                     IconButton(onClick = onProfileClick) {
                         Icon(Icons.Default.Person, "프로필")
-                    }
-                    
-                    // 내 정보 확인 (Mock Server 연동)
-                    IconButton(
-                        onClick = {
-                            scope.launch {
-                                loading = true
-                                try {
-                                    val res = NetworkModule.accountApi.getProfile()
-                                    testResult = if (res.isSuccessful) {
-                                        "OK: profile loaded"
-                                    } else {
-                                        "FAIL: ${res.code()}"
-                                    }
-                                } catch (e: Exception) {
-                                    testResult = "ERROR: ${e.message}"
-                                }
-                                loading = false
-                            }
-                        },
-                        enabled = !loading
-                    ) {
-                        if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        else Icon(Icons.Default.Refresh, "내 정보 확인")
                     }
                 }
             )
@@ -98,16 +77,40 @@ fun HomeScene(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.End
             ) {
-                TextButton(onClick = onFriendsClick) {
-                    Text("친구")
-                }
-                Spacer(Modifier.width(8.dp))
                 TextButton(onClick = onBleTestClick) {
                     Text("BLE 테스트")
                 }
                 Spacer(Modifier.width(8.dp))
-                TextButton(onClick = onNfcTestClick) {
-                    Text("NFC 테스트")
+                TextButton(onClick = onGpsTestClick) {
+                    Text("GPS 테스트")
+                }
+                Spacer(Modifier.width(8.dp))
+                TextButton(
+                    onClick = {
+                        scope.launch {
+                            loading = true
+                            try {
+                                val res = NetworkModule.accountApi.getProfile()
+                                testResult = if (res.isSuccessful) {
+                                    "OK: profile loaded"
+                                } else {
+                                    "FAIL: ${res.code()}"
+                                }
+                            } catch (e: Exception) {
+                                testResult = "ERROR: ${e.message}"
+                            }
+                            loading = false
+                        }
+                    },
+                    enabled = !loading
+                ) {
+                    if (loading) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Default.Refresh, contentDescription = null)
+                    }
+                    Spacer(Modifier.width(4.dp))
+                    Text("내 정보 확인")
                 }
             }
             Spacer(Modifier.height(8.dp))

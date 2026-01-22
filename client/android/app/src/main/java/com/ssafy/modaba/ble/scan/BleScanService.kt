@@ -1,6 +1,5 @@
-package com.ssafy.modaba.ble
+package com.ssafy.modaba.ble.scan
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
@@ -12,23 +11,22 @@ import android.bluetooth.BluetoothManager
 import android.bluetooth.le.AdvertiseCallback
 import android.bluetooth.le.AdvertiseData
 import android.bluetooth.le.AdvertiseSettings
-import android.bluetooth.le.ScanCallback
-import android.bluetooth.le.ScanResult
+import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
-import android.os.SystemClock
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.ssafy.modaba.R
 import com.ssafy.modaba.app.MainActivity
+import com.ssafy.modaba.ble.BlePermissions
+import com.ssafy.modaba.ble.id.BLE_ID_SERVICE_UUID
+import com.ssafy.modaba.ble.id.BleIdStore
+import com.ssafy.modaba.ble.id.encodeBleId
+import com.ssafy.modaba.ble.id.sanitizeBleId
 
 class BleScanService : Service() {
     private val bluetoothAdapter: BluetoothAdapter? by lazy {
@@ -40,6 +38,9 @@ class BleScanService : Service() {
     private val scanSettings = ScanSettings.Builder()
         .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
         .build()
+    private val scanFilters = listOf(
+        ScanFilter.Builder().setServiceUuid(BLE_ID_SERVICE_UUID).build()
+    )
     private val advertiseSettings = AdvertiseSettings.Builder()
         .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
         .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
@@ -50,52 +51,7 @@ class BleScanService : Service() {
     private var isAdvertising = false
     private var pendingAdvertiseId: String? = null
     private var currentAdvertiseId: String? = null
-    private var targetHoldStartMs: Long? = null
-    private var targetTagged = false
-    private var currentTargetId: String? = null
-
-    private val scanCallback = object : ScanCallback() {
-        override fun onScanResult(callbackType: Int, result: ScanResult) {
-            val device = result.device ?: return
-            val address = try {
-                device.address
-            } catch (_: SecurityException) {
-                return
-            }
-            val name = try {
-                device.name
-            } catch (_: SecurityException) {
-                null
-            }
-            val targetId = BleScanStore.targetId.value
-            if (targetId != currentTargetId.orEmpty()) {
-                currentTargetId = targetId.ifBlank { null }
-                targetHoldStartMs = null
-                targetTagged = false
-                BleScanStore.setTargetTagged(false)
-                BleScanStore.setTargetRssi(null)
-            }
-            val advertisedId = extractAdvertisedId(result)
-            BleScanStore.updateDevice(
-                BleDevice(
-                    address = address,
-                    name = name,
-                    advertisedId = advertisedId,
-                    rssi = result.rssi,
-                    lastSeen = System.currentTimeMillis()
-                )
-            )
-            if (targetId.isNotBlank() && advertisedId == targetId) {
-                handleTargetRssi(result.rssi)
-            }
-        }
-
-        override fun onScanFailed(errorCode: Int) {
-            BleScanStore.setMessage("스캔 실패: $errorCode")
-            stopScanning()
-            stopSelf()
-        }
-    }
+    private val scanPendingIntent by lazy { createScanPendingIntent() }
 
     private val advertiseCallback = object : AdvertiseCallback() {
         override fun onStartSuccess(settingsInEffect: AdvertiseSettings?) {
@@ -127,15 +83,11 @@ class BleScanService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_REFRESH -> {
-                if (isScanning) {
-                    startAdvertising()
-                } else {
-                    stopAdvertising()
-                }
+                if (isScanning) startAdvertising() else stopAdvertising()
                 return START_STICKY
             }
             else -> {
-                if (!hasPermissions()) {
+                if (!BlePermissions.hasRequired(this)) {
                     BleScanStore.setMessage("스캔 권한이 필요합니다.")
                     stopSelf()
                     return START_NOT_STICKY
@@ -156,34 +108,16 @@ class BleScanService : Service() {
 
     private fun startScanning() {
         if (isScanning) return
-        targetHoldStartMs = null
-        targetTagged = false
-        BleScanStore.setTargetTagged(false)
-        val adapter = bluetoothAdapter
-        if (!hasPermissions()) {
-            BleScanStore.setMessage("스캔 권한이 필요합니다.")
-            stopSelf()
-            return
-        }
-        if (adapter == null) {
-            BleScanStore.setMessage("블루투스를 지원하지 않습니다.")
-            stopSelf()
-            return
-        }
-        if (!adapter.isEnabled) {
-            BleScanStore.setMessage("블루투스가 꺼져 있습니다.")
-            stopSelf()
-            return
-        }
-        if (scanner == null) {
-            BleScanStore.setMessage("BLE 스캐너를 사용할 수 없습니다.")
-            stopSelf()
+        BleScanProcessor.reset()
+        val scanError = validateScanState()
+        if (scanError != null) {
+            failStartScan(scanError)
             return
         }
 
         try {
             acquireWakeLock()
-            scanner?.startScan(null, scanSettings, scanCallback)
+            scanner?.startScan(scanFilters, scanSettings, scanPendingIntent)
             isScanning = true
             BleScanStore.setScanning(true)
             BleScanStore.setMessage(null)
@@ -197,16 +131,14 @@ class BleScanService : Service() {
     private fun stopScanning() {
         if (isScanning) {
             try {
-                scanner?.stopScan(scanCallback)
+                scanner?.stopScan(scanPendingIntent)
             } catch (_: Exception) {
                 // Ignore stop failures.
             }
             isScanning = false
         }
         BleScanStore.setScanning(false)
-        targetHoldStartMs = null
-        targetTagged = false
-        BleScanStore.setTargetTagged(false)
+        BleScanProcessor.reset()
         stopAdvertising()
         releaseWakeLock()
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -232,37 +164,39 @@ class BleScanService : Service() {
         wakeLock = null
     }
 
-    private fun extractAdvertisedId(result: ScanResult): String? {
-        val record = result.scanRecord ?: return null
-        val data = record.getServiceData(BLE_ID_SERVICE_UUID) ?: return null
-        return data.toString(Charsets.UTF_8).trim().takeIf { it.isNotBlank() }
+    private fun validateScanState(): String? {
+        if (!BlePermissions.hasRequired(this)) return "스캔 권한이 필요합니다."
+        val adapter = bluetoothAdapter ?: return "블루투스를 지원하지 않습니다."
+        if (!adapter.isEnabled) return "블루투스가 꺼져 있습니다."
+        if (scanner == null) return "BLE 스캐너를 사용할 수 없습니다."
+        return null
+    }
+
+    private fun failStartScan(message: String) {
+        BleScanStore.setMessage(message)
+        stopSelf()
+    }
+
+    private fun createScanPendingIntent(): PendingIntent {
+        val intent = Intent(this, BleScanReceiver::class.java)
+            .setAction(BleScanReceiver.ACTION_BLE_SCAN)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+            if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+        return PendingIntent.getBroadcast(
+            this,
+            0,
+            intent,
+            flags
+        )
     }
 
     private fun startAdvertising() {
-        val adapter = bluetoothAdapter
-        if (adapter == null) {
-            BleScanStore.setMessage("블루투스를 지원하지 않습니다.")
-            stopAdvertising()
-            return
-        }
-        if (!adapter.isEnabled) {
-            BleScanStore.setMessage("블루투스가 꺼져 있습니다.")
-            stopAdvertising()
-            return
-        }
-        val advertiserInstance = advertiser
-        if (advertiserInstance == null) {
-            BleScanStore.setMessage("BLE 광고를 지원하지 않습니다.")
-            stopAdvertising()
-            return
-        }
+        val adapter = bluetoothAdapter ?: return failAdvertise("블루투스를 지원하지 않습니다.")
+        if (!adapter.isEnabled) return failAdvertise("블루투스가 꺼져 있습니다.")
+        val advertiserInstance = advertiser ?: return failAdvertise("BLE 광고를 지원하지 않습니다.")
         val myId = BleScanStore.myId.value
         val sanitizedId = sanitizeBleId(myId)
-        if (sanitizedId.isBlank()) {
-            BleScanStore.setMessage("내 ID를 설정하세요.")
-            stopAdvertising()
-            return
-        }
+        if (sanitizedId.isBlank()) return failAdvertise("내 ID를 설정하세요.")
         if (isAdvertising && sanitizedId == currentAdvertiseId) return
 
         stopAdvertising()
@@ -276,7 +210,7 @@ class BleScanService : Service() {
         try {
             advertiserInstance.startAdvertising(advertiseSettings, advertiseData, advertiseCallback)
         } catch (_: SecurityException) {
-            BleScanStore.setMessage("광고 권한이 필요합니다.")
+            failAdvertise("광고 권한이 필요합니다.")
         }
     }
 
@@ -292,65 +226,9 @@ class BleScanService : Service() {
         BleScanStore.setAdvertising(false)
     }
 
-    private fun handleTargetRssi(rssi: Int) {
-        BleScanStore.setTargetRssi(rssi)
-        val meetsThreshold = rssi >= TARGET_RSSI_THRESHOLD
-        val now = SystemClock.elapsedRealtime()
-        if (meetsThreshold) {
-            if (targetHoldStartMs == null) {
-                targetHoldStartMs = now
-            }
-            val heldFor = now - (targetHoldStartMs ?: now)
-            if (heldFor >= TARGET_HOLD_MS && !targetTagged) {
-                targetTagged = true
-                BleScanStore.setTargetTagged(true)
-                BleScanStore.setMessage("상대가 태깅되었습니다.")
-                vibrateTagged()
-            }
-        } else {
-            targetHoldStartMs = null
-            if (targetTagged) {
-                targetTagged = false
-                BleScanStore.setTargetTagged(false)
-            }
-        }
-    }
-
-    private fun vibrateTagged() {
-        val vibrator = if (Build.VERSION.SDK_INT >= 31) {
-            val manager = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
-            manager.defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-        }
-        if (!vibrator.hasVibrator()) return
-        if (Build.VERSION.SDK_INT >= 26) {
-            vibrator.vibrate(VibrationEffect.createOneShot(200, VibrationEffect.DEFAULT_AMPLITUDE))
-        } else {
-            @Suppress("DEPRECATION")
-            vibrator.vibrate(200)
-        }
-    }
-
-    private fun hasPermissions(): Boolean {
-        val permissions = when {
-            Build.VERSION.SDK_INT >= 33 -> listOf(
-                Manifest.permission.BLUETOOTH_SCAN,
-                Manifest.permission.BLUETOOTH_CONNECT,
-                Manifest.permission.BLUETOOTH_ADVERTISE,
-                Manifest.permission.POST_NOTIFICATIONS
-            )
-            Build.VERSION.SDK_INT >= 31 -> listOf(
-                Manifest.permission.BLUETOOTH_SCAN,
-                Manifest.permission.BLUETOOTH_CONNECT,
-                Manifest.permission.BLUETOOTH_ADVERTISE
-            )
-            else -> listOf(Manifest.permission.ACCESS_FINE_LOCATION)
-        }
-        return permissions.all { permission ->
-            ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
-        }
+    private fun failAdvertise(message: String) {
+        BleScanStore.setMessage(message)
+        stopAdvertising()
     }
 
     private fun buildNotification(): Notification {
@@ -395,10 +273,8 @@ class BleScanService : Service() {
     companion object {
         private const val CHANNEL_ID = "ble_scan"
         private const val NOTIFICATION_ID = 2001
-        private const val ACTION_STOP = "com.ssafy.modaba.ble.ACTION_STOP"
-        private const val ACTION_REFRESH = "com.ssafy.modaba.ble.ACTION_REFRESH"
-        private const val TARGET_RSSI_THRESHOLD = -30
-        private const val TARGET_HOLD_MS = 500L
+        private const val ACTION_STOP = "com.ssafy.modaba.ble.scan.ACTION_STOP"
+        private const val ACTION_REFRESH = "com.ssafy.modaba.ble.scan.ACTION_REFRESH"
 
         fun start(context: Context) {
             val intent = Intent(context, BleScanService::class.java)

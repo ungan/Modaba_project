@@ -11,7 +11,7 @@ import com.ssafy.modaba.scene.home.HomeScene
 import com.ssafy.modaba.data.NetworkModule
 import com.ssafy.modaba.scene.friend.FriendScene
 import com.ssafy.modaba.scene.ble.BleTestScene
-import com.ssafy.modaba.scene.nfc.NfcTestScene
+import com.ssafy.modaba.scene.gps.GpsTestScene
 import com.ssafy.modaba.scene.profile.ProfileScene
 
 @Composable
@@ -47,7 +47,7 @@ fun NavGraph(
                 onProfileClick = { navController.navigate(Screen.Profile.route) },
                 onFriendsClick = { navController.navigate(Screen.Friends.route) },
                 onBleTestClick = { navController.navigate(Screen.BleTest.route) },
-                onNfcTestClick = { navController.navigate(Screen.NfcTest.route) }
+                onGpsTestClick = { navController.navigate(Screen.GpsTest.route) }
             )
         }
 
@@ -59,9 +59,10 @@ fun NavGraph(
             BleTestScene(onBack = { navController.popBackStack() })
         }
 
-        composable(Screen.NfcTest.route) {
-            NfcTestScene(onBack = { navController.popBackStack() })
+        composable(Screen.GpsTest.route) {
+            GpsTestScene(onBack = { navController.popBackStack() })
         }
+
         composable(Screen.Profile.route) {
             ProfileScene(
                 onBack = { navController.popBackStack() },

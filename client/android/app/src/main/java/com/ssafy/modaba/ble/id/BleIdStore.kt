@@ -1,4 +1,4 @@
-package com.ssafy.modaba.ble
+package com.ssafy.modaba.ble.id
 
 import android.content.Context
 import kotlin.random.Random

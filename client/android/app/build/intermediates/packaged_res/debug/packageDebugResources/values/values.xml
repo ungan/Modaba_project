@@ -16,7 +16,6 @@
     </string-array>
     <color name="ic_launcher_background">#FFFFFF</color>
     <string name="app_name">Modaba</string>
-    <string name="nfc_hce_aid_group_desc">Modaba NFC test AID</string>
-    <string name="nfc_hce_service_desc">Modaba NFC test card</string>
+    <string name="google_maps_key">YOUR_API_KEY</string>
     <style name="Theme.Modaba" parent="android:Theme.Material.Light.NoActionBar"/>
 </resources>

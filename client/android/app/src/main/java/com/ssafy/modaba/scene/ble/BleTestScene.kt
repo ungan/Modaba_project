@@ -1,11 +1,11 @@
 package com.ssafy.modaba.scene.ble
 
-import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
-import android.os.Build
+import android.net.Uri
+import android.os.PowerManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -43,18 +43,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
-import android.content.pm.PackageManager
-import com.ssafy.modaba.ble.BleDevice
-import com.ssafy.modaba.ble.BleIdStore
-import com.ssafy.modaba.ble.BleScanService
-import com.ssafy.modaba.ble.BleScanStore
-import com.ssafy.modaba.ble.BLE_ID_MAX_LENGTH
-import com.ssafy.modaba.ble.sanitizeBleId
-
-private const val NEAR_RSSI_THRESHOLD = -50
-private const val TARGET_RSSI_THRESHOLD = -30
-private const val TARGET_HOLD_MS = 500L
+import com.ssafy.modaba.ble.BlePermissions
+import com.ssafy.modaba.ble.id.BLE_ID_MAX_LENGTH
+import com.ssafy.modaba.ble.id.BleIdStore
+import com.ssafy.modaba.ble.id.sanitizeBleId
+import com.ssafy.modaba.ble.scan.BleDevice
+import com.ssafy.modaba.ble.scan.BleScanService
+import com.ssafy.modaba.ble.scan.BleScanStore
+import com.ssafy.modaba.ble.scan.NEAR_RSSI_THRESHOLD
+import com.ssafy.modaba.ble.scan.TARGET_HOLD_MS
+import com.ssafy.modaba.ble.scan.TARGET_RSSI_THRESHOLD
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,25 +64,10 @@ fun BleTestScene(onBack: () -> Unit) {
     val bluetoothAdapter = bluetoothManager.adapter
     val scannerAvailable = remember(bluetoothAdapter) { bluetoothAdapter?.bluetoothLeScanner != null }
 
-    val requiredPermissions = remember {
-        when {
-            Build.VERSION.SDK_INT >= 33 -> listOf(
-                Manifest.permission.BLUETOOTH_SCAN,
-                Manifest.permission.BLUETOOTH_CONNECT,
-                Manifest.permission.BLUETOOTH_ADVERTISE,
-                Manifest.permission.POST_NOTIFICATIONS
-            )
-            Build.VERSION.SDK_INT >= 31 -> listOf(
-                Manifest.permission.BLUETOOTH_SCAN,
-                Manifest.permission.BLUETOOTH_CONNECT,
-                Manifest.permission.BLUETOOTH_ADVERTISE
-            )
-            else -> listOf(Manifest.permission.ACCESS_FINE_LOCATION)
-        }
-    }
+    val requiredPermissions = remember { BlePermissions.requiredPermissions() }
 
     var permissionsGranted by remember {
-        mutableStateOf(hasPermissions(context, requiredPermissions))
+        mutableStateOf(BlePermissions.hasRequired(context))
     }
     val isScanning by BleScanStore.isScanning.collectAsState()
     val isAdvertising by BleScanStore.isAdvertising.collectAsState()
@@ -240,6 +223,30 @@ fun BleTestScene(onBack: () -> Unit) {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+                    val packageName = context.packageName
+                    val isIgnoringBattery = powerManager.isIgnoringBatteryOptimizations(packageName)
+                    Text(
+                        text = if (isIgnoringBattery) {
+                            "배터리 최적화 제외됨"
+                        } else {
+                            "배터리 최적화 적용 중"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    TextButton(
+                        onClick = {
+                            val intent = Intent(
+                                android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+                            ).apply {
+                                data = Uri.parse("package:$packageName")
+                            }
+                            context.startActivity(intent)
+                        }
+                    ) {
+                        Text("배터리 최적화 제외 요청")
+                    }
                 }
             }
 
@@ -373,11 +380,5 @@ private fun DeviceRow(device: BleDevice) {
             Text("RSSI: ${device.rssi} dBm", style = MaterialTheme.typography.bodySmall)
             Text(tagState, style = MaterialTheme.typography.bodySmall)
         }
-    }
-}
-
-private fun hasPermissions(context: Context, permissions: List<String>): Boolean {
-    return permissions.all { perm ->
-        ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED
     }
 }

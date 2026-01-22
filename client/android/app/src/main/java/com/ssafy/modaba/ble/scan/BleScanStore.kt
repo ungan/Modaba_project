@@ -1,5 +1,6 @@
-package com.ssafy.modaba.ble
+package com.ssafy.modaba.ble.scan
 
+import com.ssafy.modaba.ble.id.sanitizeBleId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -37,9 +38,7 @@ object BleScanStore {
     val isAdvertising: StateFlow<Boolean> = _isAdvertising
 
     fun updateDevice(device: BleDevice) {
-        _devices.value = _devices.value.toMutableMap().apply {
-            put(device.address, device)
-        }
+        _devices.value = _devices.value + (device.address to device)
     }
 
     fun clearDevices() {

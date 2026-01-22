@@ -1,5 +1,4 @@
 <resources>
     <string name="app_name">Modaba</string>
-    <string name="nfc_hce_service_desc">Modaba NFC test card</string>
-    <string name="nfc_hce_aid_group_desc">Modaba NFC test AID</string>
+    <string name="google_maps_key">YOUR_API_KEY</string>
 </resources>
