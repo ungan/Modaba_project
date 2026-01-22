@@ -17,11 +17,4 @@ public class DefaultUsers {
             .password("Ap455!")
             .role(User.Role.ADMIN)
             .build();
-    public static final CurrentUser OWNER = CurrentUser.builder()
-            .id(1L)
-            .email("testO@test.com")
-            .nickname("dummyO")
-            .password("Op455!")
-            .role(User.Role.OWNER)
-            .build();
 }

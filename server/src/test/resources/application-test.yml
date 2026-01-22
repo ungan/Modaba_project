@@ -2,6 +2,9 @@ server:
   port: 8080
 
 spring:
+  test:
+    database:
+      replace: none
   application:
     name: server
   datasource:

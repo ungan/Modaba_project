@@ -4,11 +4,11 @@ services:
     image: postgres:17-alpine
     container_name: modaba-postgres
     ports:
-      - "5432:5432"
+      - "10001:5432"
     environment:
       POSTGRES_DB: postgres
       # .env 파일 필수 체크 로직 유지
-      POSTGRES_USER: ${DB_USER:?DB_USER가 설정되지 않았습니다. .env 파일을 확인하세요.}
+      POSTGRES_USER: ${DB_USERNAME:?DB_USERNAME이 설정되지 않았습니다. .env 파일을 확인하세요.}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD가 설정되지 않았습니다. .env 파일을 확인하세요.}
     volumes:
       # 로컬에 데이터 보존
@@ -25,6 +25,8 @@ services:
 
   # 3. Spring 애플리케이션 설정
   modaba-backend:
+    env_file:
+      - .env
     build:
       context: ./
       dockerfile: Dockerfile
@@ -34,8 +36,9 @@ services:
       - modaba-postgres
       - modaba-redis
     environment:
+      DB_URL: jdbc:postgresql://modaba-postgres:5432/postgres # .env(로컬)랑 공유되지 않는 DB URL!!!
       DB_NAME: postgres
-      DB_USER: ${DB_USER}
+      DB_USER: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
 
       REDIS_HOST: modaba-redis
@@ -45,4 +48,4 @@ services:
       JWT_ACCESS_TOKEN_VALIDITY: 3600 # 1시간
       JWT_REFRESH_TOKEN_VALIDITY: 1209600 # 14일
     ports:
-      - "8080:8080"
+      - "8081:8081"
