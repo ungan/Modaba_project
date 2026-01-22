@@ -8,9 +8,8 @@ composeBom = "2024.12.01"
 navigationCompose = "2.8.5"
 retrofit = "2.11.0"
 okhttp = "4.12.0"
-playServicesMaps = "18.2.0"
 playServicesLocation = "21.3.0"
-mapsCompose = "4.3.3"
+kakaoMaps = "2.13.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -28,9 +27,8 @@ androidx-ui-text-google-fonts = { group = "androidx.compose.ui", name = "ui-text
 retrofit-core = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
 retrofit-converter-gson = { group = "com.squareup.retrofit2", name = "converter-gson", version.ref = "retrofit" }
 okhttp-logging = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
-google-play-services-maps = { group = "com.google.android.gms", name = "play-services-maps", version.ref = "playServicesMaps" }
 google-play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
-google-maps-compose = { group = "com.google.maps.android", name = "maps-compose", version.ref = "mapsCompose" }
+kakao-maps = { group = "com.kakao.maps.open", name = "android", version.ref = "kakaoMaps" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

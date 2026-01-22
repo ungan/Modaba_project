@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">Modaba</string>
-    <string name="google_maps_key">YOUR_API_KEY</string>
+    <string name="kakao_app_key">1787ea60d41f235a7b1fecffba9aef9b</string>
 </resources>
