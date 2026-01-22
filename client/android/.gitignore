@@ -2,6 +2,6 @@
 .idea/
 .kotlin/
 build/
+app/build/
 java_*
 local.properties
-.app/build/
