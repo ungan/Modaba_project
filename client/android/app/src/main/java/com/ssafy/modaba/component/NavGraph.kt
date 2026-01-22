@@ -13,6 +13,8 @@ import com.ssafy.modaba.scene.friend.FriendScene
 import com.ssafy.modaba.scene.ble.BleTestScene
 import com.ssafy.modaba.scene.gps.GpsTestScene
 import com.ssafy.modaba.scene.profile.ProfileScene
+import com.ssafy.modaba.scene.room.CreateRoomScene
+import com.ssafy.modaba.scene.room.RoomSearchScene
 
 @Composable
 fun NavGraph(
@@ -47,7 +49,9 @@ fun NavGraph(
                 onProfileClick = { navController.navigate(Screen.Profile.route) },
                 onFriendsClick = { navController.navigate(Screen.Friends.route) },
                 onBleTestClick = { navController.navigate(Screen.BleTest.route) },
-                onGpsTestClick = { navController.navigate(Screen.GpsTest.route) }
+                onGpsTestClick = { navController.navigate(Screen.GpsTest.route) },
+                onCreateRoomClick = { navController.navigate(Screen.CreateRoom.route) },
+                onRoomSearchClick = { navController.navigate(Screen.RoomSearch.route) }
             )
         }
 
@@ -72,6 +76,19 @@ fun NavGraph(
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
                 }
+            )
+        }
+
+        composable(Screen.CreateRoom.route) {
+            CreateRoomScene(
+                onBack = { navController.popBackStack() },
+                onCreateSuccess = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.RoomSearch.route) {
+            RoomSearchScene(
+                onBack = { navController.popBackStack() }
             )
         }
 

@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -20,7 +22,9 @@ fun HomeScene(
     onProfileClick: () -> Unit,
     onFriendsClick: () -> Unit,
     onBleTestClick: () -> Unit,
-    onGpsTestClick: () -> Unit
+    onGpsTestClick: () -> Unit,
+    onCreateRoomClick: () -> Unit,
+    onRoomSearchClick: () -> Unit
 ) {
     // 소모임 컨셉에 맞춘 데이터 (경찰과 도둑 게임 포함)
     val meetings = listOf(
@@ -43,6 +47,9 @@ fun HomeScene(
             TopAppBar(
                 title = { Text("모임 탐색") },
                 actions = {
+                    IconButton(onClick = onRoomSearchClick) {
+                        Icon(Icons.Default.Search, "방 검색")
+                    }
                     IconButton(onClick = onFriendsClick) {
                         Icon(Icons.Default.People, "친구")
                     }
@@ -51,6 +58,11 @@ fun HomeScene(
                     }
                 }
             )
+        },
+        floatingActionButton = {
+            FloatingActionButton(onClick = onCreateRoomClick) {
+                Icon(Icons.Default.Add, "방 만들기")
+            }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
