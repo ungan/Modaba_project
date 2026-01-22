@@ -20,6 +20,7 @@ public class User {
     private String nickname;
     private String password;
     private Role role;
+    private String imageLink;
 
     public enum Role {
         USER,

@@ -2,15 +2,22 @@ server:
   port: 8080
 
 spring:
+  sql:
+    init:
+      # 항상 초기화 스크립트를 실행하도록 설정
+      mode: always
+      schema-locations: classpath:database/schema.sql
+      data-locations: classpath:database/data.sql
+      # 혹시 테이블이 이미 있을 때 에러 나는 걸 방지
+      continue-on-error: false
   test:
     database:
       replace: none
   application:
     name: server
   datasource:
-    url: jdbc:postgresql://localhost:10001/postgres?currentSchema=public
-    username: dummy
-    password: dummy
+    username: test
+    password: test
   data:
     redis:
       host: localhost

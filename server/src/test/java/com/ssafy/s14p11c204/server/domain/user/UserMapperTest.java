@@ -1,23 +1,16 @@
 //package com.ssafy.s14p11c204.server.domain.user;
 //import com.ssafy.s14p11c204.server.domain.user.Repositories.UserMapper;
 //
+//import com.ssafy.s14p11c204.server.global.util.IntegrationTestUtil;
 //import org.junit.jupiter.api.DisplayName;
 //import org.junit.jupiter.api.Test;
-//import org.mybatis.spring.boot.test.autoconfigure.MybatisTest;
 //import org.springframework.beans.factory.annotation.Autowired;
-//import org.springframework.test.context.ActiveProfiles;
-//import org.springframework.transaction.annotation.Transactional;
-//import org.testcontainers.junit.jupiter.Testcontainers;
 //
 //import java.util.Optional;
 //
 //import static org.assertj.core.api.Assertions.assertThat;
 //
-//@MybatisTest
-//@ActiveProfiles("test")
-//@Testcontainers
-//@Transactional // 테스트 완료 후 데이터를 롤백하여 DB 상태를 유지합니다.
-//class UserMapperTest {
+//class UserMapperTest implements IntegrationTestUtil {
 //
 //    @Autowired
 //    private UserMapper userMapper;

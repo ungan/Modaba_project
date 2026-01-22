@@ -47,7 +47,7 @@ class FriendControllerV0 {
     ResponseEntity<List<ProfileSimpleResponse>> showFriends(
             @AuthenticationPrincipal CurrentUser currentUser
     ) {
-        List<ProfileSimpleResponse> friendList = friendService.showFriends(currentUser.id());
+        List<ProfileSimpleResponse> friendList = friendService.showRelations(currentUser.id(), Friendship.Status.ACCEPTED);
         return ResponseEntity.ok().body(friendList);
     }
 
@@ -60,8 +60,21 @@ class FriendControllerV0 {
     ResponseEntity<List<ProfileSimpleResponse>> showPending(
             @AuthenticationPrincipal CurrentUser currentUser
     ) {
-        List<ProfileSimpleResponse> friendList = friendService.showPending(currentUser.id());
-        return ResponseEntity.ok().body(friendList);
+        List<ProfileSimpleResponse> pendingList = friendService.showRelations(currentUser.id(), Friendship.Status.PENDING);
+        return ResponseEntity.ok().body(pendingList);
+    }
+
+    @GetMapping("/blocked")
+    @Operation(summary = "차단자 조회", description = "현재 자신이 차단한 사람을 봅니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "OK : 조회에 성공했습니다!"),
+            @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 비로그인 상태입니다."),
+    })
+    ResponseEntity<List<ProfileSimpleResponse>> showBlocked(
+            @AuthenticationPrincipal CurrentUser currentUser
+    ) {
+        List<ProfileSimpleResponse> blockedList = friendService.showRelations(currentUser.id(), Friendship.Status.REJECTED);
+        return ResponseEntity.ok().body(blockedList);
     }
 
     @PatchMapping("/{userId}")
@@ -77,21 +90,52 @@ class FriendControllerV0 {
             @PathVariable long userId,
             @NotNull Friendship.Status status
     ) {
-        friendService.respondRequest(currentUser.id(), userId, status);
+        friendService.updateRelation(currentUser.id(), userId, status);
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{userId}")
+    @Operation(summary = "친구 삭제 & 차단 해제", description = "현재 친구 관계를 삭제합니다.")
     @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "NO CONTENT : 친구 삭제에 성공했습니다!"),
+            @ApiResponse(responseCode = "204", description = "NO CONTENT : 친구 관계 변동에 성공했습니다!"),
             @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 비로그인 상태입니다."),
             @ApiResponse(responseCode = "404", description = "NOT FOUND : 해당 사용자가 없거나 이미 친구가 아닙니다."),
     })
-    ResponseEntity<Void> cutTies(
+    ResponseEntity<Void> unfriend(
             @AuthenticationPrincipal CurrentUser currentUser,
             @PathVariable @Positive long userId
-    ){
-        friendService.cutTies(currentUser.id(), userId);
+    ) {
+        friendService.updateRelation(currentUser.id(), userId, Friendship.Status.PENDING);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/block/{userId}")
+    @Operation(summary = "친구 차단", description = "특정 id를 갖고 있는 사람을 차단합니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "NO CONTENT : 친구 관계 변동에 성공했습니다!"),
+            @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 비로그인 상태입니다."),
+            @ApiResponse(responseCode = "404", description = "NOT FOUND : 해당 사용자가 없거나 이미 친구가 아닙니다."),
+    })
+    ResponseEntity<Void> block(
+            @AuthenticationPrincipal CurrentUser currentUser,
+            @PathVariable @Positive long userId
+    ) {
+        friendService.updateRelation(currentUser.id(), userId, Friendship.Status.REJECTED);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/block/{userId}")
+    @Operation(summary = "양방향 친구 차단 해제", description = "특정 id를 갖고 있는 사람을 차단 해제합니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "NO CONTENT : 친구 관계 변동에 성공했습니다!"),
+            @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 비로그인 상태입니다."),
+            @ApiResponse(responseCode = "404", description = "NOT FOUND : 해당 사용자가 없거나 이미 친구가 아닙니다."),
+    })
+    ResponseEntity<Void> unblock(
+            @AuthenticationPrincipal CurrentUser currentUser,
+            @PathVariable @Positive long userId
+    ) {
+        friendService.updateRelation(currentUser.id(), userId, Friendship.Status.PENDING);
         return ResponseEntity.noContent().build();
     }
 }

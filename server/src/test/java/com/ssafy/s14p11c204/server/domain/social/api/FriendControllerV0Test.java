@@ -66,7 +66,7 @@ class FriendControllerV0Test {
                     new ProfileSimpleResponse(2L, "친구1", "image1"),
                     new ProfileSimpleResponse(3L, "친구2", "image2")
             );
-            given(friendService.showFriends(user.id())).willReturn(expectedList);
+            given(friendService.showRelations(user.id(), Friendship.Status.ACCEPTED)).willReturn(expectedList);
 
             // When
             MvcResult result = mockMvc.perform(get("/api/v0/friends")
@@ -98,7 +98,7 @@ class FriendControllerV0Test {
                     // Then
                     .andExpect(status().isNoContent());
 
-            verify(friendService).respondRequest(user.id(), targetId, status);
+            verify(friendService).updateRelation(user.id(), targetId, status);
         }
     }
 

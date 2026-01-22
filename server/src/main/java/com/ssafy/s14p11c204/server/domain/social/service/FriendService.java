@@ -8,13 +8,9 @@ import jakarta.validation.constraints.Positive;
 import java.util.List;
 
 public interface FriendService {
-    void sendRequest(long id, Long targetUserId);
+    void sendRequest(long id, long targetUserId);
 
-    List<ProfileSimpleResponse> showFriends(long id);
+    List<ProfileSimpleResponse> showRelations(long id, Friendship.@NotNull Status status);
 
-    void respondRequest(long id, long userId, Friendship.@NotNull Status status);
-
-    void cutTies(long id, @Positive long userId);
-
-    List<ProfileSimpleResponse> showPending(long id);
+    void updateRelation(long id, long userId, Friendship.@NotNull Status status);
 }

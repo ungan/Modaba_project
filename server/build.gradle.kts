@@ -76,6 +76,7 @@ dependencies {
     // === Testcontainers (독립적 테스트 인프라) ===
     // JUnit 5, AssertJ, Mockito 등 테스트에 필요한 핵심 라이브러리 모음
     testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testRuntimeOnly("com.h2database:h2")
     // unit test 지원
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     // 테스트 시 도커 컨테이너를 활용해 실제와 동일한 PostgreSQL 환경 구축
