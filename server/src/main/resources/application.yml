@@ -3,6 +3,9 @@ server:
   port: ${SERVER_PORT:8080}
 
 spring:
+  config:
+    import:
+      - file:.env[.properties]
   application:
     name: server
   datasource:
