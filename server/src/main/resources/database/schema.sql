@@ -30,3 +30,12 @@ CREATE TABLE IF NOT EXISTS friendship
     FOREIGN KEY (from_user_id) REFERENCES users(user_id) ON DELETE CASCADE,
     FOREIGN KEY (to_user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS chat_logs (
+                                         log_id SERIAL PRIMARY KEY,
+                                         room_id INT NOT NULL,
+                                         sender_id INT NOT NULL,
+                                         message TEXT,
+                                         type VARCHAR(20),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );

@@ -1,5 +1,6 @@
 package com.ssafy.s14p11c204.server.domain.game.service;
 
+import com.ssafy.s14p11c204.server.domain.game.dto.RoomListResponseDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomRequestDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto;
 
@@ -12,6 +13,8 @@ public interface RoomService {
     void createTestUser(String email, String nickname);
     Integer findUserIdByEmail(String email);
     
+    RoomListResponseDto findAllRooms(Integer userId);
     List<RoomResponseDto> findMyRooms(Integer userId);
     List<RoomResponseDto> findAvailableRooms(Integer userId);
+    List<RoomResponseDto> findRoomsByRegion(String city, String district, String neighborhood);
 }

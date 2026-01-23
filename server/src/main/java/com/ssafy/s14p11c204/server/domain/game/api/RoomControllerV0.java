@@ -1,5 +1,6 @@
 package com.ssafy.s14p11c204.server.domain.game.api;
 
+import com.ssafy.s14p11c204.server.domain.game.dto.RoomListResponseDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomRequestDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto;
 import com.ssafy.s14p11c204.server.domain.game.service.RoomService;
@@ -54,6 +55,16 @@ public class RoomControllerV0 {
     @ApiResponse(responseCode = "200", description = "OK : 조회 성공")
     public ResponseEntity<List<RoomResponseDto>> findAvailableRooms(@RequestParam Integer userId) {
         return ResponseEntity.ok(roomService.findAvailableRooms(userId));
+    }
+
+    @GetMapping("/search")
+    @Operation(summary = "지역별 게임방 검색", description = "선택한 지역(시/도, 시/군/구, 읍/면/동)에 생성된 방 목록을 조회합니다.")
+    @ApiResponse(responseCode = "200", description = "OK : 조회 성공")
+    public ResponseEntity<List<RoomResponseDto>> searchRooms(
+            @RequestParam String city,
+            @RequestParam(required = false) String district,
+            @RequestParam(required = false) String neighborhood) {
+        return ResponseEntity.ok(roomService.findRoomsByRegion(city, district, neighborhood));
     }
 
     @PostMapping("/{roomId}")

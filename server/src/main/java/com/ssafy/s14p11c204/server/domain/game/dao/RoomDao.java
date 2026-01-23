@@ -72,4 +72,8 @@ public class RoomDao {
     public List<RoomResponseDto> findAvailableRooms(Integer userId) {
         return roomMapper.findAvailableRooms(userId);
     }
+
+    public List<RoomResponseDto> findRoomsByRegion(String city, String district, String neighborhood) {
+        return roomMapper.findRoomsByRegion(city, district, neighborhood);
+    }
 }

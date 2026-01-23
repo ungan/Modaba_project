@@ -1,6 +1,7 @@
 package com.ssafy.s14p11c204.server.domain.game.service;
 
 import com.ssafy.s14p11c204.server.domain.game.dao.RoomDao;
+import com.ssafy.s14p11c204.server.domain.game.dto.RoomListResponseDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomRequestDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto;
 import lombok.RequiredArgsConstructor;
@@ -97,6 +98,14 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     @Transactional(readOnly = true)
+    public RoomListResponseDto findAllRooms(Integer userId) {
+        List<RoomResponseDto> myRooms = roomDao.findMyRooms(userId);
+        List<RoomResponseDto> availableRooms = roomDao.findAvailableRooms(userId);
+        return new RoomListResponseDto(myRooms, availableRooms);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<RoomResponseDto> findMyRooms(Integer userId) {
         return roomDao.findMyRooms(userId);
     }
@@ -105,5 +114,11 @@ public class RoomServiceImpl implements RoomService {
     @Transactional(readOnly = true)
     public List<RoomResponseDto> findAvailableRooms(Integer userId) {
         return roomDao.findAvailableRooms(userId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RoomResponseDto> findRoomsByRegion(String city, String district, String neighborhood) {
+        return roomDao.findRoomsByRegion(city, district, neighborhood);
     }
 }

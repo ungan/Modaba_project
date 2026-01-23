@@ -53,4 +53,7 @@ public interface RoomMapper {
 
     // 참여하지 않은 방 목록 조회
     List<RoomResponseDto> findAvailableRooms(@Param("userId") Integer userId);
+
+    // 지역별 방 검색 (동적 쿼리)
+    List<RoomResponseDto> findRoomsByRegion(@Param("city") String city, @Param("district") String district, @Param("neighborhood") String neighborhood);
 }

@@ -66,6 +66,9 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-validation")
     testImplementation("org.springframework.boot:spring-boot-starter-validation-test")
 
+    // === WebSocket (실시간 통신) ===
+    implementation("org.springframework.boot:spring-boot-starter-websocket")
+
     // === Development & Utility (개발 편의 및 유틸리티) ===
     // Lombok: 컴파일 시 Getter/Setter 등 반복 코드를 자동 생성
     compileOnly("org.projectlombok:lombok")

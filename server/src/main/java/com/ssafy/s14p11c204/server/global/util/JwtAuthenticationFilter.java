@@ -25,7 +25,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
 
+        String path = request.getRequestURI(); // path 변수 선언 추가
         String token = resolveToken(request);
+
+        // 웹소켓 연결(Handshake) 요청은 JWT 검사를 하지 않고 통과시킴
+        if (path.startsWith("/ws-stomp")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
 
         if (token != null && jwtTokenProvider.validateToken(token)) {
             Authentication authentication = jwtTokenProvider.getAuthentication(token);
