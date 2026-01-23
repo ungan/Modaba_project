@@ -6,6 +6,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 @Mapper
 public interface FriendMapper {
@@ -20,7 +21,7 @@ public interface FriendMapper {
     /**
      * 나와 상대의 관계 조회
      */
-    Friendship showRelation(long id, long userId);
+    Optional<Friendship> showRelation(long id, long userId);
 
     /**
      * 나에게 온 친구 신청 목록 조회

@@ -19,19 +19,21 @@ class FriendServiceImpl implements FriendService {
 
     @Override
     public void sendRequest(long id, long userId) {
-        Friendship friendship = this.showRelation(userId, id);
-        if (friendship == null) {
-            updateRelation(id, userId, Friendship.Status.PENDING);
-        } else switch (friendship.status()) {
-            case PENDING -> this.updateRelation(id, userId, Friendship.Status.ACCEPTED);
-            case ACCEPTED -> friendMapper.upsert(id, userId, Friendship.Status.ACCEPTED);
-            // case REJECTED : do nothing
-        }
+        friendMapper.showRelation(userId, id).ifPresentOrElse(
+                relation -> {
+                    switch (relation.status()) {
+                        case PENDING -> this.updateRelation(id, userId, Friendship.Status.ACCEPTED);
+                        case ACCEPTED -> friendMapper.upsert(id, userId, Friendship.Status.ACCEPTED);
+                        // case REJECTED : do nothing
+                    }
+                },
+                () -> friendMapper.upsert(id, userId, Friendship.Status.PENDING)
+        );
     }
 
     @Transactional(readOnly = true)
     public Friendship showRelation(long id, long userId) {
-        return friendMapper.showRelation(id, userId);
+        return friendMapper.showRelation(id, userId).orElseThrow(() -> new IllegalArgumentException("해당 친구 관계가 없습니다."));
     }
 
     @Override

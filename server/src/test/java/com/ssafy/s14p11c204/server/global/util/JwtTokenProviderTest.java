@@ -1,7 +1,7 @@
 package com.ssafy.s14p11c204.server.global.util;
 
 import com.ssafy.s14p11c204.server.domain.user.dto.CurrentUser;
-import com.ssafy.s14p11c204.server.domain.user.DefaultUsers;
+
 import com.ssafy.s14p11c204.server.global.properties.JwtProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetailsService;
 
+import static com.ssafy.s14p11c204.server.domain.user.DefaultUsers.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.BDDMockito.given;
 
@@ -46,7 +47,7 @@ class JwtTokenProviderTest {
         @DisplayName("Access Token 생성 및 파싱 성공")
         void createAndParseAccessTokenSuccess() {
             // Given
-            CurrentUser user = DefaultUsers.USER;
+            CurrentUser user = URSULA;
 
             // When
             String token = jwtTokenProvider.createAccessToken(user);
@@ -62,7 +63,7 @@ class JwtTokenProviderTest {
         @DisplayName("Refresh Token 생성 및 타입 확인 성공")
         void createRefreshTokenSuccess() {
             // Given
-            CurrentUser user = DefaultUsers.USER;
+            CurrentUser user = URSULA;
 
             // When
             String token = jwtTokenProvider.createRefreshToken(user);
@@ -77,7 +78,7 @@ class JwtTokenProviderTest {
         @DisplayName("Authentication 객체 조회 성공")
         void getAuthenticationSuccess() {
             // Given
-            CurrentUser user = DefaultUsers.USER;
+            CurrentUser user = URSULA;
             String token = jwtTokenProvider.createAccessToken(user);
             given(userDetailsService.loadUserByUsername(user.getUsername())).willReturn(user);
 
@@ -105,7 +106,7 @@ class JwtTokenProviderTest {
                     Duration.ZERO
             );
             JwtTokenProvider expiredProvider = new JwtTokenProvider(userDetailsService, expiredProps);
-            String token = expiredProvider.createAccessToken(DefaultUsers.USER);
+            String token = expiredProvider.createAccessToken(URSULA);
 
             // When
             boolean isValid = expiredProvider.validateToken(token);
@@ -131,7 +132,7 @@ class JwtTokenProviderTest {
         @DisplayName("토큰 타입 불일치 확인 (Access를 Refresh로 체크)")
         void tokenTypeMismatch() {
             // Given
-            String accessToken = jwtTokenProvider.createAccessToken(DefaultUsers.USER);
+            String accessToken = jwtTokenProvider.createAccessToken(URSULA);
 
             // When & Then
             assertFalse(jwtTokenProvider.isRefreshToken(accessToken));

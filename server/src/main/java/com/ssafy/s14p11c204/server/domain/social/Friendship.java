@@ -1,5 +1,7 @@
 package com.ssafy.s14p11c204.server.domain.social;
 
+import lombok.Builder;
+
 import java.time.LocalDateTime;
 
 /**
@@ -11,6 +13,7 @@ import java.time.LocalDateTime;
  * @param createdAt 신청 일시
  * @param updatedAt 상태 변경 일시 (스팸 방지 및 GC 기준점)
  */
+@Builder
 public record Friendship(
         Long id,
         Long fromUserId,
