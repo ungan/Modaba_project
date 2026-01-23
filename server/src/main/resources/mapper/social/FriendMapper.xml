@@ -4,19 +4,16 @@
 
 <mapper namespace="com.ssafy.s14p11c204.server.domain.social.mapper.FriendMapper">
 
-    <!-- Friendship 테이블과 FriendShip 객체 매핑(당장은 안 쓰임) -->
     <resultMap id="FriendshipResultMap" type="com.ssafy.s14p11c204.server.domain.social.Friendship">
         <constructor>
-            <idArg name="id" column="friendship_id" javaType="Long"/>
-            <arg name="fromUserId" column="from_user_id" javaType="Long"/>
-            <arg name="toUserId" column="to_user_id" javaType="Long"/>
+            <arg name="requesterId" column="requester_id" javaType="Long"/>
+            <arg name="receiverId" column="receiver_id" javaType="Long"/>
             <arg name="status" column="status" javaType="com.ssafy.s14p11c204.server.domain.social.Friendship$Status"/>
             <arg name="createdAt" column="created_at" javaType="java.time.LocalDateTime"/>
             <arg name="updatedAt" column="updated_at" javaType="java.time.LocalDateTime"/>
         </constructor>
     </resultMap>
 
-    <!-- ProfileSimpleResult DTO 매핑-->
     <resultMap id="ProfileSimpleResultMap" type="com.ssafy.s14p11c204.server.domain.user.dto.ProfileSimpleResponse">
         <constructor>
             <idArg name="id" javaType="Long" column="user_id"/>
@@ -26,57 +23,67 @@
     </resultMap>
 
     <insert id="upsert">
-        INSERT INTO friendship (from_user_id, to_user_id, status, created_at, updated_at)
-        VALUES (#{fromUserId}, #{toUserId}, #{status}, NOW(), NOW()) ON CONFLICT (from_user_id, to_user_id)
-        DO
-        UPDATE SET status = #{status}, updated_at = NOW()
+        INSERT INTO friendships (requester_id, receiver_id, status, created_at, updated_at)
+        VALUES (
+                   #{requesterId},
+                   #{receiverId},
+                   #{status}::friendship_status,
+                   NOW(),
+                   NOW()
+               )
+            ON CONFLICT (requester_id, receiver_id)
+        DO UPDATE SET
+            status = #{status}::friendship_status,
+                           updated_at = NOW()
     </insert>
 
     <select id="showRelation" resultMap="FriendshipResultMap">
-        SELECT friendship_id,
-               from_user_id,
-               to_user_id,
+        SELECT requester_id,
+               receiver_id,
                status,
                created_at,
                updated_at
-        FROM friendship
-        WHERE from_user_id = #{id}
-          AND to_user_id = #{userId}
+        FROM friendships
+        WHERE requester_id = #{requesterId}
+          AND receiver_id = #{receiverId}
     </select>
 
     <select id="findPending" resultMap="ProfileSimpleResultMap">
         SELECT u.user_id, u.nickname, u.profile_image_url
-        FROM friendship f
-                 JOIN users u ON f.from_user_id = u.user_id
-        WHERE f.to_user_id = #{myId}
+        FROM friendships f
+                 JOIN users u ON f.requester_id = u.user_id
+        WHERE f.receiver_id = #{myId}       -- 나(receiver)에게 온 요청
           AND f.status = 'PENDING'
-          AND NOT EXISTS (SELECT 1
-                          FROM friendship f2
-                          WHERE f2.from_user_id = #{myId}
-                            AND f2.to_user_id = f.from_user_id
-                            AND f2.status = 'REJECTED')
+          AND NOT EXISTS (                  -- 맞차단 필터링
+            SELECT 1
+            FROM friendships f2
+            WHERE f2.requester_id = #{myId}         -- 내가(requester)
+              AND f2.receiver_id = f.requester_id   -- 상대방(receiver)을
+              AND f2.status = 'REJECTED'            -- 차단했는지 확인
+        )
     </select>
 
     <select id="findFriends" resultMap="ProfileSimpleResultMap">
         SELECT u.user_id, u.nickname, u.profile_image_url
-        FROM friendship f
-                 JOIN users u ON f.to_user_id = u.user_id
-        WHERE f.from_user_id = #{myId}
+        FROM friendships f
+                 JOIN users u ON f.receiver_id = u.user_id
+        WHERE f.requester_id = #{myId}
           AND f.status = 'ACCEPTED'
     </select>
 
     <select id="findBlocked" resultMap="ProfileSimpleResultMap">
         SELECT u.user_id, u.nickname, u.profile_image_url
-        FROM friendship f
-                 JOIN users u ON f.to_user_id = u.user_id
-        WHERE f.from_user_id = #{myId}
+        FROM friendships f
+                 JOIN users u ON f.receiver_id = u.user_id
+        WHERE f.requester_id = #{myId}
           AND f.status = 'REJECTED'
     </select>
 
     <delete id="delete">
         DELETE
-        FROM friendship
-        WHERE from_user_id = #{fromUserId}
-          AND to_user_id = #{toUserId}
+        FROM friendships
+        WHERE requester_id = #{requesterId}
+          AND receiver_id = #{receiverId}
     </delete>
+
 </mapper>

@@ -1,33 +1,34 @@
--- ==========================================
--- 1. ENUM 타입 생성 (PostgreSQL 대응용 함수형 생성)
--- ==========================================
-DO $$
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'provider_type') THEN
+-- 1. provider_type
+DROP TYPE IF EXISTS provider_type CASCADE;
 CREATE TYPE provider_type AS ENUM ('LOCAL', 'KAKAO', 'GOOGLE');
-END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'friendship_status') THEN
-CREATE TYPE friendship_status AS ENUM ('PENDING', 'ACCEPTED');
-END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'room_type') THEN
+
+-- 기존 타입 삭제
+DROP TYPE IF EXISTS friendship_status CASCADE;
+CREATE TYPE friendship_status AS ENUM ('PENDING', 'ACCEPTED', 'REJECTED');
+
+-- 3. room_type
+DROP TYPE IF EXISTS room_type CASCADE;
 CREATE TYPE room_type AS ENUM ('APPOINTMENT', 'KYUNGDO', 'FOCUS');
-END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'room_status') THEN
+
+-- 4. room_status
+DROP TYPE IF EXISTS room_status CASCADE;
 CREATE TYPE room_status AS ENUM ('WAITING', 'PLAYING', 'SCHEDULED', 'FINISHED');
-END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'participant_status') THEN
+
+-- 5. participant_status
+DROP TYPE IF EXISTS participant_status CASCADE;
 CREATE TYPE participant_status AS ENUM ('준비', '이동', '도착');
-END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'action_type') THEN
+
+-- 6. action_type
+DROP TYPE IF EXISTS action_type CASCADE;
 CREATE TYPE action_type AS ENUM ('ARREST', 'ESCAPE');
-END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'item_type_enum') THEN
+
+-- 7. item_type_enum
+DROP TYPE IF EXISTS item_type_enum CASCADE;
 CREATE TYPE item_type_enum AS ENUM ('CHARACTER', 'BADGE');
-END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'role_type') THEN
+
+-- 8. role_type
+DROP TYPE IF EXISTS role_type CASCADE;
 CREATE TYPE role_type AS ENUM ('USER', 'ADMIN');
-END IF;
-END $$;
 
 -- ==========================================
 -- 2. 테이블 생성 (IF NOT EXISTS 활용)
@@ -59,11 +60,12 @@ CREATE TABLE IF NOT EXISTS Users (
     );
 
 -- 3. Friendships
-CREATE TABLE IF NOT EXISTS Friendships (
+CREATE TABLE IF NOT EXISTS friendships (
                                            requester_id INT NOT NULL,
                                            receiver_id INT NOT NULL,
                                            status friendship_status DEFAULT 'PENDING',
                                            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                                           updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                                            PRIMARY KEY (requester_id, receiver_id),
     FOREIGN KEY (requester_id) REFERENCES Users(user_id) ON DELETE CASCADE,
     FOREIGN KEY (receiver_id) REFERENCES Users(user_id) ON DELETE CASCADE

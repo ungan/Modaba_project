@@ -36,9 +36,8 @@ class FriendServiceTest {
     static class Fixtures {
         // Heidi가 Frank에게 보낸 요청 (Frank 입장에서 조회 시)
         static final Friendship HEIDI_SENT_REQUEST = Friendship.builder()
-                .id(502L)
-                .fromUserId(HEIDI.id()) // 보낸 사람: Heidi
-                .toUserId(FRANK.id())   // 받는 사람: Frank
+                .requesterId(HEIDI.id()) // 보낸 사람: Heidi
+                .receiverId(FRANK.id())   // 받는 사람: Frank
                 .status(Friendship.Status.PENDING)
                 .build();
     }
