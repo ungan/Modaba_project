@@ -1,51 +1,99 @@
+name: modaba-project
+
 services:
-  # 1. PostgreSQL 설정
+  # --- 1. PostgreSQL 컨테이너 ---
   modaba-postgres:
     image: postgres:17-alpine
     container_name: modaba-postgres
-    ports:
-      - "10001:5432"
-    environment:
-      POSTGRES_DB: postgres
-      # .env 파일 필수 체크 로직 유지
-      POSTGRES_USER: ${DB_USERNAME:?DB_USERNAME이 설정되지 않았습니다. .env 파일을 확인하세요.}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD가 설정되지 않았습니다. .env 파일을 확인하세요.}
-    volumes:
-      # 로컬에 데이터 보존
-      - ./postgres_data:/var/lib/postgresql/data
-    # (선택 사항) 컨테이너 재시작 정책 추가
     restart: always
+    ports:
+      - "${POSTGRES_EXTERNAL_PORT}:5432"
+    environment:
+      TZ: ${TIMEZONE}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./postgres_data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - modaba-net
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  # 2. Redis 설정
+  # --- 2. Redis 컨테이너 ---
   modaba-redis:
     image: redis:7-alpine
     container_name: modaba-redis
+    restart: always
+    command: redis-server --appendonly yes
     ports:
-      - "6379:6379"
+      - "${REDIS_EXTERNAL_PORT}:6379"
+    environment:
+      TZ: ${TIMEZONE}
+    volumes:
+      - ./redis_data:/data
+    networks:
+      - modaba-net
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
 
-  # 3. Spring 애플리케이션 설정
+ # --- 4. Nginx Proxy Manager  ---
+  nginx-proxy-manager:
+    image: 'jc21/nginx-proxy-manager:latest'
+    container_name: nginx-proxy-manager
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '81:81'
+      - '443:443'
+    volumes:
+      - ./npm_data:/data
+      - ./npm_letsencrypt:/etc/letsencrypt
+      - ./.env:/app/.env
+    networks:
+      - modaba-net
+
+  # --- 3. Spring Boot 백엔드 컨테이너 ---
   modaba-backend:
-    env_file:
-      - .env
     build:
       context: ./
       dockerfile: Dockerfile
     image: modaba-backend:latest
-    container_name: MODABA-backend
+    container_name: modaba-backend
+    restart: on-failure
     depends_on:
-      - modaba-postgres
-      - modaba-redis
+      modaba-postgres:
+        condition: service_healthy
+      modaba-redis:
+        condition: service_healthy
+    
     environment:
-      DB_URL: jdbc:postgresql://modaba-postgres:5432/postgres # .env(로컬)랑 공유되지 않는 DB URL!!!
-      DB_NAME: postgres
-      DB_USER: ${DB_USERNAME}
-      DB_PASSWORD: ${DB_PASSWORD}
-
-      REDIS_HOST: modaba-redis
-      REDIS_PORT: 6379
-
-      JWT_SECRET: "v288JGa6Vn5ElhOy4L3veBxDEBa34R0ezmHyFXw1fbw="
-      JWT_ACCESS_TOKEN_VALIDITY: 3600 # 1시간
-      JWT_REFRESH_TOKEN_VALIDITY: 1209600 # 14일
+      TZ: ${TIMEZONE}
+      SERVER_PORT: ${BACKEND_INTERNAL_PORT}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://modaba-postgres:5432/${POSTGRES_DB}?currentSchema=public
+      SPRING_DATASOURCE_PORT: 5432
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_DATA_REDIS_HOST: modaba-redis
+      SPRING_DATA_REDIS_PORT: 6379
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ACCESS_TOKEN_VALIDITY: ${JWT_ACCESS_TOKEN_VALIDITY}
+      JWT_REFRESH_TOKEN_VALIDITY: ${JWT_REFRESH_TOKEN_VALIDITY}
     ports:
-      - "8081:8081"
+      - "${BACKEND_EXTERNAL_PORT}:${BACKEND_INTERNAL_PORT}"
+    networks:
+      - modaba-net
+
+ 
+
+# --- 네트워크 정의 ---
+networks:
+  modaba-net:
+    driver: bridge
