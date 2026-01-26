@@ -4,27 +4,28 @@ name: modaba-project
 services:
   # 1. PostgreSQL 설정
   modaba-postgres:
-    image: postgres:16-alpine
-    container_name: modaba-postgres
-    restart: always  # 컨테이너가 죽으면 자동 재시작
-    ports:
-      - "5432:5432"
-    environment:
-      TZ: Asia/Seoul 
-      POSTGRES_DB: postgres
-      POSTGRES_USER: ${DB_USER:?DB_USER가 설정되지 않았습니다. .env 파일을 확인하세요.}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD가 설정되지 않았습니다. .env 파일을 확인하세요.}
-    volumes:
-      - ./postgres_data:/var/lib/postgresql/data
-      - ./schema.sql:/docker-entrypoint-initdb.d/init.sql
-    networks:
-      - main-net
-   
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+  image: postgres:17-alpine
+  container_name: modaba-postgres
+  restart: always
+  ports:
+    - "${POSTGRES_EXTERNAL_PORT}:5432"
+  environment:
+    TZ: ${TIMEZONE}
+    POSTGRES_DB: ${POSTGRES_DB}
+    POSTGRES_USER: ${POSTGRES_USER}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  volumes:
+    - ./postgres_data:/var/lib/postgresql/data
+    - ./schema.sql:/docker-entrypoint-initdb.d/init.sql  # 초기화 시에만
+    - ./schema.sql:/tmp/schema.sql  # 수동 실행용 추가
+  networks:
+    - modaba-net
+  healthcheck:
+    test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER}" ]
+    interval: 10s
+    timeout: 5s
+    retries: 5
+
 
   # 2. Redis 설정
   modaba-redis:
