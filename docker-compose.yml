@@ -80,4 +80,5 @@ services:
 # 4. 네트워크 정의 (컨테이너끼리만 통신하는 내부망)
 networks:
   modaba-net:
+    name: modaba-net
     driver: bridge
