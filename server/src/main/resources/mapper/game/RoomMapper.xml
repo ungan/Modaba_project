@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
-<mapper namespace="com.ssafy.s14p11c204.server.domain.game.mapper.RoomMapper">
+<mapper namespace="com.ssafy.s14p11c204.server.domain.game.dao.RoomMapper">
 
     <insert id="insertRoom" useGeneratedKeys="true" keyProperty="dto.roomId" keyColumn="room_id">
         INSERT INTO rooms (

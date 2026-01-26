@@ -26,9 +26,9 @@ CREATE TYPE action_type AS ENUM ('ARREST', 'ESCAPE');
 DROP TYPE IF EXISTS item_type_enum CASCADE;
 CREATE TYPE item_type_enum AS ENUM ('CHARACTER', 'BADGE');
 
--- 8. role_type
-DROP TYPE IF EXISTS role_type CASCADE;
-CREATE TYPE role_type AS ENUM ('USER', 'ADMIN');
+-- 8. user_role
+DROP TYPE IF EXISTS user_role CASCADE;
+CREATE TYPE user_role AS ENUM ('USER', 'ADMIN');
 
 -- ==========================================
 -- 2. 테이블 생성 (IF NOT EXISTS 활용)
@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS Users (
     email VARCHAR(100) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
     profile_image_url VARCHAR(255) DEFAULT NULL,
-    role role_type DEFAULT 'USER' NOT NULL,
+    role user_role DEFAULT 'USER' NOT NULL,
     provider provider_type DEFAULT 'LOCAL',
     mmr INT DEFAULT 1000,
     is_active BOOLEAN DEFAULT TRUE,

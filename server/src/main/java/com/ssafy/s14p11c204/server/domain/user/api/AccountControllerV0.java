@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.*;
     @Operation(summary = "내 프로필 조회", description = "현재 로그인한 사용자의 계정 정보를 가져옵니다.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "OK : 조회에 성공했습니다!"),
-            @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 비로그인 상태입니다."),
     })
     ResponseEntity<Void> getProfile(@AuthenticationPrincipal Object userPrincipal) {
         // TODO: accountService.getProfile(userPrincipal.getId())
@@ -33,7 +32,6 @@ import org.springframework.web.bind.annotation.*;
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "OK : 수정에 성공했습니다!"),
             @ApiResponse(responseCode = "400", description = "BAD REQUEST : 입력이 유효하지 않습니다."),
-            @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 비로그인 상태입니다."),
             @ApiResponse(responseCode = "409", description = "CONFLICT : 닉네임 중복이 발생했습니다."),
     })
     ResponseEntity<Void> updateProfile(
@@ -48,7 +46,6 @@ import org.springframework.web.bind.annotation.*;
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "NO CONTENT : 비밀번호 변경에 성공했습니다!"),
             @ApiResponse(responseCode = "400", description = "BAD REQUEST : 비밀번호가 유효하지 않습니다."),
-            @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 비로그인 상태입니다."),
     })
     ResponseEntity<Void> updatePassword(
             @AuthenticationPrincipal Object userPrincipal
@@ -61,7 +58,6 @@ import org.springframework.web.bind.annotation.*;
     @Operation(summary = "회원 탈퇴", description = "계정을 삭제하고 연동된 정보를 파기합니다.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "NO CONTENT : 탈퇴 처리에 성공했습니다!"),
-            @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 비로그인 상태입니다."),
     })
     ResponseEntity<Void> withdraw(@AuthenticationPrincipal Object userPrincipal) {
 //        accountService.withdraw();

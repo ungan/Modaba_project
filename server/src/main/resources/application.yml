@@ -25,8 +25,19 @@ spring:
     access-token-validity-in-seconds: ${JWT_ACCESS_TOKEN_VALIDITY_IN_SECONDS:3600}
     refresh-token-validity-in-seconds: ${JWT_REFRESH_TOKEN_VALIDITY_IN_SECONDS:1209600}
   paths:
-    public-paths: ${PUBLIC_PATHS:/api/v0/auth/**}
-    protected-paths: ${PROTECTED_PATHS:/api/v0/**}
+    public-paths:
+      - "/"
+      - "/api/auth/login"
+      - "/api/auth/signup"
+      - "/api/auth/refresh"
+      - "/api/v0/auth/**"
+      - "/v3/api-docs/**"
+      - "/swagger-ui/**"
+      - "/swagger-ui.html"
+      - "/swagger-resources/**"
+      - "/error/**"
+    protected-paths:
+      - "/api/v0/**"
 
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml

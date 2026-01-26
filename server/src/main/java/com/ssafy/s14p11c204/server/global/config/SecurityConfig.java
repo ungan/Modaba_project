@@ -42,11 +42,11 @@ public class SecurityConfig {
         JwtAuthenticationFilter jwtAuthenticationFilter = new JwtAuthenticationFilter(jwtTokenProvider);
 
         http
-                .csrf(AbstractHttpConfigurer::disable)
-                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        // 로그인 생성 전까지만 잠시 사용
+            .csrf(AbstractHttpConfigurer::disable)
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+            .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(auth -> auth
+                   // 로그인 생성 전까지만 잠시 사용
                         .requestMatchers("/api/v0/rooms/**").permitAll()
                         .requestMatchers("/api/v0/regions/**").permitAll()
                         .requestMatchers("/ws-stomp/**").permitAll() // WebSocket 허용

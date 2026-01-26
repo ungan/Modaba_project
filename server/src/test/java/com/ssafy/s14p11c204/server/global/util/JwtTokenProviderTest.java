@@ -78,7 +78,7 @@ class JwtTokenProviderTest {
         @DisplayName("Authentication 객체 조회 성공")
         void getAuthenticationSuccess() {
             // Given
-            CurrentUser user = URSULA;
+            CurrentUser user = JUDY;
             String token = jwtTokenProvider.createAccessToken(user);
             given(userDetailsService.loadUserByUsername(user.getUsername())).willReturn(user);
 
@@ -106,7 +106,7 @@ class JwtTokenProviderTest {
                     Duration.ZERO
             );
             JwtTokenProvider expiredProvider = new JwtTokenProvider(userDetailsService, expiredProps);
-            String token = expiredProvider.createAccessToken(URSULA);
+            String token = expiredProvider.createAccessToken(JUDY);
 
             // When
             boolean isValid = expiredProvider.validateToken(token);
@@ -132,7 +132,7 @@ class JwtTokenProviderTest {
         @DisplayName("토큰 타입 불일치 확인 (Access를 Refresh로 체크)")
         void tokenTypeMismatch() {
             // Given
-            String accessToken = jwtTokenProvider.createAccessToken(URSULA);
+            String accessToken = jwtTokenProvider.createAccessToken(JUDY);
 
             // When & Then
             assertFalse(jwtTokenProvider.isRefreshToken(accessToken));

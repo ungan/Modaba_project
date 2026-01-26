@@ -10,7 +10,6 @@ import java.util.Optional;
 
 @Mapper
 public interface FriendMapper {
-
     /**
      * 관계 생성 또는 상태 업데이트 (PENDING, ACCEPTED, REJECTED)
      * 파라미터: 요청자(requester), 수신자(receiver), 상태
