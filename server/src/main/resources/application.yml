@@ -9,7 +9,7 @@ spring:
       data-locations: classpath:database/data.sql
   config:
     import:
-      - file:.env[.properties]
+      - optional:file:.env[.properties]
   application:
     name: server
   datasource:
