@@ -18,8 +18,7 @@ services:
     - ./postgres_data:/var/lib/postgresql/data
     - ./schema.sql:/docker-entrypoint-initdb.d/init.sql  # 초기화 시에만
     - ./schema.sql:/tmp/schema.sql  # 수동 실행용 추가
-  networks:
-    - modaba-net
+  network_mode: host
   healthcheck:
     test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER}" ]
     interval: 10s
@@ -39,8 +38,7 @@ services:
       TZ: Asia/Seoul
     volumes:
       - ./redis_data:/data # Redis 데이터도 로컬에 저장
-    networks:
-      - main-net
+    network_mode: host
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -75,11 +73,4 @@ services:
       JWT_REFRESH_TOKEN_VALIDITY: 1209600
     ports:
       - "8080:8080"
-    networks:
-      - main-net
-
-# 4. 네트워크 정의 (컨테이너끼리만 통신하는 내부망)
-networks:
-  modaba-net:
-    name: main-net
-    driver: bridge
+    network_mode: host
