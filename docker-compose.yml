@@ -12,6 +12,10 @@ services:
     network_mode: "bridge"  # host 제거
 
   modaba-backend:
+    build:           # 필수
+      context: ./
+      dockerfile: Dockerfile
+      image: modaba-backend:latest
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://modaba-postgres:5432/${POSTGRES_DB}
     networks:
