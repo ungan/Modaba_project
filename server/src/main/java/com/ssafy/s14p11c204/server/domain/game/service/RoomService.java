@@ -7,14 +7,14 @@ import com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto;
 import java.util.List;
 
 public interface RoomService {
-    void createRoom(RoomRequestDto dto, Integer hostId);
-    void leaveRoom(Long roomId, Integer userId);
-    void joinRoom(Long roomId, Integer userId);
+    void createRoom(RoomRequestDto dto, String hostNickname);
+    void leaveRoom(Long roomId, String nickname);
+    void joinRoom(Long roomId, String nickname);
     void createTestUser(String email, String nickname);
     Integer findUserIdByEmail(String email);
     
-    RoomListResponseDto findAllRooms(Integer userId);
-    List<RoomResponseDto> findMyRooms(Integer userId);
-    List<RoomResponseDto> findAvailableRooms(Integer userId);
+    RoomListResponseDto findAllRooms(String nickname);
+    List<RoomResponseDto> findMyRooms(String nickname);
+    List<RoomResponseDto> findAvailableRooms(String nickname);
     List<RoomResponseDto> findRoomsByRegion(String city, String district, String neighborhood);
 }

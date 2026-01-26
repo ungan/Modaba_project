@@ -6,6 +6,7 @@ import com.ssafy.s14p11c204.server.domain.game.mapper.RoomMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
@@ -65,6 +66,10 @@ public class RoomDao {
         return roomMapper.findUserIdByEmail(email);
     }
 
+    public Integer findUserIdByNickname(String nickname) {
+        return roomMapper.findUserIdByNickname(nickname);
+    }
+
     public List<RoomResponseDto> findMyRooms(Integer userId) {
         return roomMapper.findMyRooms(userId);
     }
@@ -75,5 +80,13 @@ public class RoomDao {
 
     public List<RoomResponseDto> findRoomsByRegion(String city, String district, String neighborhood) {
         return roomMapper.findRoomsByRegion(city, district, neighborhood);
+    }
+
+    public List<RoomResponseDto> findRoomsStartingSoon(LocalDateTime startTime, LocalDateTime endTime) {
+        return roomMapper.findRoomsStartingSoon(startTime, endTime);
+    }
+
+    public void updateRoomStatus(Long roomId, String status) {
+        roomMapper.updateRoomStatus(roomId, status);
     }
 }

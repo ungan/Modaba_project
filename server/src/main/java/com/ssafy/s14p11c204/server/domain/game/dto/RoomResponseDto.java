@@ -19,5 +19,7 @@ public class RoomResponseDto {
     private LocalDateTime appointmentTime;
     private String placeName;
     private Integer regionId;
-    private String regionName; // 예: "광주광역시 북구 용봉동"
+    private String regionName;
+    private Integer hostId;       // 방장 ID 추가
+    private String hostNickname;  // 방장 닉네임 추가
 }

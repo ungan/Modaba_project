@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -18,7 +19,17 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     @Transactional
-    public void createRoom(RoomRequestDto dto, Integer hostId) {
+    public void createRoom(RoomRequestDto dto, String hostNickname) {
+        Integer hostId = roomDao.findUserIdByNickname(hostNickname);
+        if (hostId == null) {
+            throw new IllegalArgumentException("존재하지 않는 유저입니다: " + hostNickname);
+        }
+
+        // 테스트 편의를 위해 시간 자동 설정
+        if (dto.getAppointmentTime() == null) {
+            dto.setAppointmentTime(LocalDateTime.now().plusHours(1).plusMinutes(1));
+        }
+
         // 타입에 따른 초기 상태 결정
         String status = "APPOINTMENT".equals(dto.getRoomType()) ? "SCHEDULED" : "WAITING";
         roomDao.save(dto, hostId, status);
@@ -33,7 +44,12 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     @Transactional
-    public void leaveRoom(Long roomId, Integer userId) {
+    public void leaveRoom(Long roomId, String nickname) {
+        Integer userId = roomDao.findUserIdByNickname(nickname);
+        if (userId == null) {
+            throw new IllegalArgumentException("존재하지 않는 유저입니다: " + nickname);
+        }
+
         // 1. 방 존재 여부 및 방장 확인
         Integer hostId = roomDao.findHostIdByRoomId(roomId);
         if (hostId == null) {
@@ -63,7 +79,12 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     @Transactional
-    public void joinRoom(Long roomId, Integer userId) {
+    public void joinRoom(Long roomId, String nickname) {
+        Integer userId = roomDao.findUserIdByNickname(nickname);
+        if (userId == null) {
+            throw new IllegalArgumentException("존재하지 않는 유저입니다: " + nickname);
+        }
+
         // 1. 방 조회
         RoomRequestDto room = roomDao.findRoomById(roomId);
         if (room == null) {
@@ -98,7 +119,11 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     @Transactional(readOnly = true)
-    public RoomListResponseDto findAllRooms(Integer userId) {
+    public RoomListResponseDto findAllRooms(String nickname) {
+        Integer userId = roomDao.findUserIdByNickname(nickname);
+        if (userId == null) {
+            throw new IllegalArgumentException("존재하지 않는 유저입니다: " + nickname);
+        }
         List<RoomResponseDto> myRooms = roomDao.findMyRooms(userId);
         List<RoomResponseDto> availableRooms = roomDao.findAvailableRooms(userId);
         return new RoomListResponseDto(myRooms, availableRooms);
@@ -106,13 +131,21 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<RoomResponseDto> findMyRooms(Integer userId) {
+    public List<RoomResponseDto> findMyRooms(String nickname) {
+        Integer userId = roomDao.findUserIdByNickname(nickname);
+        if (userId == null) {
+            throw new IllegalArgumentException("존재하지 않는 유저입니다: " + nickname);
+        }
         return roomDao.findMyRooms(userId);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<RoomResponseDto> findAvailableRooms(Integer userId) {
+    public List<RoomResponseDto> findAvailableRooms(String nickname) {
+        Integer userId = roomDao.findUserIdByNickname(nickname);
+        if (userId == null) {
+            throw new IllegalArgumentException("존재하지 않는 유저입니다: " + nickname);
+        }
         return roomDao.findAvailableRooms(userId);
     }
 

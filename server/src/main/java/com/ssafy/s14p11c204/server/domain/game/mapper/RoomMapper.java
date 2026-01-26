@@ -5,6 +5,7 @@ import com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Mapper
@@ -48,6 +49,9 @@ public interface RoomMapper {
     // 이메일로 유저 ID 조회
     Integer findUserIdByEmail(@Param("email") String email);
 
+    // 닉네임으로 유저 ID 조회 (추가됨)
+    Integer findUserIdByNickname(@Param("nickname") String nickname);
+
     // 내가 참여 중인 방 목록 조회
     List<RoomResponseDto> findMyRooms(@Param("userId") Integer userId);
 
@@ -56,4 +60,10 @@ public interface RoomMapper {
 
     // 지역별 방 검색 (동적 쿼리)
     List<RoomResponseDto> findRoomsByRegion(@Param("city") String city, @Param("district") String district, @Param("neighborhood") String neighborhood);
+
+    // 곧 시작할 방 조회 (1시간 전)
+    List<RoomResponseDto> findRoomsStartingSoon(@Param("startTime") LocalDateTime startTime, @Param("endTime") LocalDateTime endTime);
+
+    // 방 상태 변경
+    void updateRoomStatus(@Param("roomId") Long roomId, @Param("status") String status);
 }
