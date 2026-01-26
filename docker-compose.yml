@@ -1,0 +1,21 @@
+services:
+  modaba-postgres:
+    image: postgres:17-alpine
+    container_name: modaba-postgres
+    # ... 2칸 들여쓰기 모든 항목
+    ports:
+      - "5432:5432"  # 하드코딩 우선
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      POSTGRES_USER: ${POSTGRES_USER:-c204}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ssafy#204}
+    network_mode: "bridge"  # host 제거
+
+  modaba-backend:
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://modaba-postgres:5432/${POSTGRES_DB}
+    networks:
+      - modaba-net  # bridge 네트워크
+
+networks:
+  modaba-net:  # 정의 추가
