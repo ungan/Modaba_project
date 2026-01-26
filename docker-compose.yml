@@ -1,0 +1,67 @@
+services:
+  modaba-postgres:
+    image: postgres:17-alpine
+    container_name: modaba-postgres
+    restart: always
+    ports:
+      - "5432:5432"
+    environment:
+      TZ: ${TIMEZONE:-Asia/Seoul}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      POSTGRES_USER: ${POSTGRES_USER:-c204}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ssafy#204}
+    volumes:
+      - ./postgres_data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - modaba-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  modaba-redis:
+    image: redis:7-alpine
+    container_name: modaba-redis
+    restart: always
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./redis_data:/data
+    networks:
+      - modaba-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  modaba-backend:
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    image: modaba-backend:latest
+    container_name: modaba-backend
+    restart: on-failure
+    environment:
+      TZ: Asia/Seoul
+      SPRING_DATASOURCE_URL: jdbc:postgresql://modaba-postgres:5432/${POSTGRES_DB}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:-c204}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-ssafy#204}
+      SPRING_DATA_REDIS_HOST: modaba-redis
+      SPRING_DATA_REDIS_PORT: 6379
+      # JWT 등...
+    ports:
+      - "8080:8080"
+    networks:
+      - modaba-net
+    depends_on:
+      modaba-postgres:
+        condition: service_healthy
+      modaba-redis:
+        condition: service_healthy
+
+networks:
+  modaba-net:
