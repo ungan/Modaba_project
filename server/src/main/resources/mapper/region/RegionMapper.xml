@@ -7,14 +7,14 @@
     <!-- 1단계: 시/도 목록 조회 (중복 제거) -->
     <select id="findAllCities" resultType="string">
         SELECT DISTINCT city
-        FROM Regions
+        FROM regions
         ORDER BY city
     </select>
 
     <!-- 2단계: 시/군/구 목록 조회 (중복 제거) -->
     <select id="findDistrictsByCity" resultType="string">
         SELECT DISTINCT district
-        FROM Regions
+        FROM regions
         WHERE city = #{city}
         ORDER BY district
     </select>
@@ -26,7 +26,7 @@
             neighborhood as name,
             center_lat as lat,
             center_lng as lng
-        FROM Regions
+        FROM regions
         WHERE city = #{city} AND district = #{district}
         ORDER BY neighborhood
     </select>

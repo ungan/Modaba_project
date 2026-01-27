@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class MmrHistoryDto {
     private Long historyId;
-    private Integer userId;
+    private Long userId;
     private Integer changeValue;
     private Integer finalMmr;
     private String reason;

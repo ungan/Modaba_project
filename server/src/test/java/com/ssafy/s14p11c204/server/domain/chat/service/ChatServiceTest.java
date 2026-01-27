@@ -2,23 +2,21 @@ package com.ssafy.s14p11c204.server.domain.chat.service;
 
 import com.ssafy.s14p11c204.server.domain.chat.dto.ChatMessageDto;
 import com.ssafy.s14p11c204.server.domain.chat.dto.MessageType;
+import com.ssafy.s14p11c204.server.domain.game.dao.RoomDao;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomRequestDto;
 import com.ssafy.s14p11c204.server.domain.game.service.RoomService;
+import com.ssafy.s14p11c204.server.global.util.IntegrationTestUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest
-@Transactional
-class ChatServiceTest {
+class ChatServiceTest implements IntegrationTestUtil {
 
     @Autowired
     private ChatService chatService;
@@ -26,13 +24,21 @@ class ChatServiceTest {
     @Autowired
     private RoomService roomService;
 
+    @Autowired
+    private RoomDao roomDao;
+
     private String nickname = "채팅테스트유저";
     private Long roomId;
+    private Long userId;
 
     @BeforeEach
     void setUp() {
+        // 0. 지역 생성 (외래 키 제약 조건 충족)
+        roomDao.insertTestRegion(960, "광주광역시", "북구", "용봉동");
+
         // 1. 유저 생성
         roomService.createTestUser("chat@test.com", nickname);
+        userId = roomDao.findUserIdByEmail("chat@test.com");
 
         // 2. 방 생성
         RoomRequestDto roomRequest = RoomRequestDto.builder()
@@ -45,7 +51,7 @@ class ChatServiceTest {
                 .targetLng(127.0276)
                 .regionId(960)
                 .build();
-        roomService.createRoom(roomRequest, nickname);
+        roomService.createRoom(roomRequest, userId);
         roomId = roomRequest.getRoomId();
     }
 
@@ -66,12 +72,12 @@ class ChatServiceTest {
         // then
         // 1. 저장된 메시지 조회
         List<ChatMessageDto> messages = chatService.getMessages(roomId, null);
-        assertThat(messages).isNotEmpty();
+        assertFalse(messages.isEmpty());
         
         ChatMessageDto savedMessage = messages.get(0);
-        assertThat(savedMessage.getMessage()).isEqualTo("안녕하세요!");
-        assertThat(savedMessage.getSenderNickname()).isEqualTo(nickname);
-        assertThat(savedMessage.getSenderId()).isNotNull(); // 닉네임으로 ID를 잘 찾았는지 확인
+        assertEquals("안녕하세요!", savedMessage.getMessage());
+        assertEquals(nickname, savedMessage.getSenderNickname());
+        assertNotNull(savedMessage.getSenderId()); // 닉네임으로 ID를 잘 찾았는지 확인
     }
 
     @Test
@@ -91,7 +97,7 @@ class ChatServiceTest {
         List<ChatMessageDto> messages = chatService.getMessages(roomId, null);
         ChatMessageDto savedMessage = messages.get(0);
 
-        assertThat(savedMessage.getMessage()).contains("님이 입장하셨습니다.");
+        assertTrue(savedMessage.getMessage().contains("님이 입장하셨습니다."));
     }
 
     @Test
@@ -112,6 +118,6 @@ class ChatServiceTest {
         // then
         // 존재하지 않는 유저의 메시지는 저장되지 않아야 함
         List<ChatMessageDto> messages = chatService.getMessages(roomId, null);
-        assertThat(messages).isEmpty();
+        assertTrue(messages.isEmpty());
     }
 }

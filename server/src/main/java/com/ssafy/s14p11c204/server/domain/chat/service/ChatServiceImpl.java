@@ -30,7 +30,7 @@ public class ChatServiceImpl implements ChatService {
 
         // 닉네임으로 senderId 조회 및 설정
         if (messageDto.getSenderNickname() != null && messageDto.getSenderId() == null) {
-            Integer senderId = roomDao.findUserIdByNickname(messageDto.getSenderNickname());
+            Long senderId = roomDao.findUserIdByNickname(messageDto.getSenderNickname());
             if (senderId != null) {
                 messageDto.setSenderId(senderId);
             } else {

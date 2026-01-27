@@ -22,7 +22,7 @@ public class GameResultDto {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class PlayerResultDto {
-        private Integer userId;
+        private Long userId;
         private String nickname;
         private PlayerRole role;
         private Integer oldMmr;

@@ -3,7 +3,7 @@ package com.ssafy.s14p11c204.server.domain.game.service;
 import com.ssafy.s14p11c204.server.domain.game.dao.RoomDao;
 import com.ssafy.s14p11c204.server.domain.game.dto.GameResultDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
-import com.ssafy.s14p11c204.server.domain.game.mapper.GameMapper;
+import com.ssafy.s14p11c204.server.domain.game.dao.GameMapper;
 import com.ssafy.s14p11c204.server.domain.user.dto.MmrHistoryDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

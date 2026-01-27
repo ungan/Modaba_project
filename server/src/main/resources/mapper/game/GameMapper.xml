@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
-<mapper namespace="com.ssafy.s14p11c204.server.domain.game.mapper.GameMapper">
+<mapper namespace="com.ssafy.s14p11c204.server.domain.game.dao.GameMapper">
 
     <!-- 게임 참가자 정보 조회 -->
     <select id="findGameParticipants" resultType="com.ssafy.s14p11c204.server.domain.game.dto.GameResultDto$PlayerResultDto">
@@ -12,26 +12,26 @@
             u.mmr as oldMmr,
             rp.role,
             rp.is_escaped as isEscaped
-        FROM Room_Participants rp
-        JOIN Users u ON rp.user_id = u.user_id
+        FROM room_participants rp
+        JOIN users u ON rp.user_id = u.user_id
         WHERE rp.room_id = #{roomId}
     </select>
 
     <!-- 유저 MMR 업데이트 -->
     <update id="updateUserMmr">
-        UPDATE Users SET mmr = #{newMmr} WHERE user_id = #{userId}
+        UPDATE users SET mmr = #{newMmr} WHERE user_id = #{userId}
     </update>
 
     <!-- MMR 변동 이력 저장 -->
     <insert id="insertMmrHistory">
-        INSERT INTO MMR_History (user_id, change_value, final_mmr, reason, created_at)
+        INSERT INTO mmr_history (user_id, change_value, final_mmr, reason, created_at)
         VALUES (#{userId}, #{changeValue}, #{finalMmr}, #{reason}, NOW())
     </insert>
 
     <!-- 게임 세션 종료 (평균 MMR 저장 등) -->
     <update id="updateGameSession">
-        UPDATE Game_Sessions
-        SET avg_mmr = #{avgMmr}, winner_team = #{winnerTeam}
+        UPDATE game_sessions
+        SET winner_team = #{winnerTeam}
         WHERE room_id = #{roomId}
     </update>
 

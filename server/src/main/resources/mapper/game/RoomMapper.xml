@@ -10,41 +10,41 @@
             place_name, target_lat, target_lng,
             host_id, status, region_id, created_at
         ) VALUES (
-            #{dto.title}, #{dto.roomType}::room_type, #{dto.maxUser}, #{dto.appointmentTime},
+            #{dto.title}, CAST(#{dto.roomType} AS room_type), #{dto.maxUser}, #{dto.appointmentTime},
             #{dto.placeName}, #{dto.targetLat}, #{dto.targetLng},
-            #{hostId}, #{status}::room_status, #{dto.regionId}, NOW()
+            #{hostId}, CAST(#{status} AS room_status), #{dto.regionId}, NOW()
         )
     </insert>
 
     <!-- 참가자 추가 -->
     <insert id="insertParticipant">
-        INSERT INTO Room_Participants (room_id, user_id, status)
-        VALUES (#{roomId}, #{userId}, #{status}::participant_status)
+        INSERT INTO room_participants (room_id, user_id, status)
+        VALUES (#{roomId}, #{userId}, CAST(#{status} AS participant_status))
     </insert>
 
     <!-- 유저가 참여 중인 방 ID 조회 -->
     <select id="findRoomIdByUserId" resultType="long">
-        SELECT room_id FROM Room_Participants WHERE user_id = #{userId}
+        SELECT room_id FROM room_participants WHERE user_id = #{userId}
     </select>
 
     <!-- 방장 ID 조회 -->
-    <select id="findHostIdByRoomId" resultType="int">
-        SELECT host_id FROM Rooms WHERE room_id = #{roomId}
+    <select id="findHostIdByRoomId" resultType="long">
+        SELECT host_id FROM rooms WHERE room_id = #{roomId}
     </select>
 
     <!-- 참가자 삭제 -->
     <delete id="deleteParticipant">
-        DELETE FROM Room_Participants WHERE room_id = #{roomId} AND user_id = #{userId}
+        DELETE FROM room_participants WHERE room_id = #{roomId} AND user_id = #{userId}
     </delete>
 
     <!-- 남은 참가자 수 조회 -->
     <select id="countParticipants" resultType="int">
-        SELECT COUNT(*) FROM Room_Participants WHERE room_id = #{roomId}
+        SELECT COUNT(*) FROM room_participants WHERE room_id = #{roomId}
     </select>
 
     <!-- 다음 방장 후보 조회 (user_id 순) -->
-    <select id="findOldestParticipant" resultType="int">
-        SELECT user_id FROM Room_Participants
+    <select id="findOldestParticipant" resultType="long">
+        SELECT user_id FROM room_participants
         WHERE room_id = #{roomId}
         ORDER BY user_id ASC
         LIMIT 1
@@ -52,12 +52,12 @@
 
     <!-- 방장 변경 -->
     <update id="updateRoomHost">
-        UPDATE Rooms SET host_id = #{newHostId} WHERE room_id = #{roomId}
+        UPDATE rooms SET host_id = #{newHostId} WHERE room_id = #{roomId}
     </update>
 
     <!-- 방 삭제 -->
     <delete id="deleteRoom">
-        DELETE FROM Rooms WHERE room_id = #{roomId}
+        DELETE FROM rooms WHERE room_id = #{roomId}
     </delete>
 
     <!-- 방 정보 조회 -->
@@ -69,19 +69,19 @@
             max_user as maxUser,
             status,
             region_id as regionId
-        FROM Rooms
+        FROM rooms
         WHERE room_id = #{roomId}
     </select>
 
     <!-- 이미 참가 중인지 확인 -->
     <select id="existsParticipant" resultType="boolean">
-        SELECT EXISTS(SELECT 1 FROM Room_Participants WHERE room_id = #{roomId} AND user_id = #{userId})
+        SELECT EXISTS(SELECT 1 FROM room_participants WHERE room_id = #{roomId} AND user_id = #{userId})
     </select>
 
     <!-- 테스트 유저 생성 -->
     <insert id="insertTestUser">
         INSERT INTO users (email, nickname, password, provider, created_at)
-        VALUES (#{email}, #{nickname}, 'password123', 'LOCAL', NOW())
+        VALUES (#{email}, #{nickname}, 'password123', CAST('LOCAL' AS provider_type), NOW())
         ON CONFLICT (email) DO NOTHING
     </insert>
 
@@ -93,12 +93,12 @@
     </insert>
 
     <!-- 이메일로 유저 ID 조회 -->
-    <select id="findUserIdByEmail" resultType="Integer">
+    <select id="findUserIdByEmail" resultType="long">
         SELECT user_id FROM users WHERE email = #{email}
     </select>
 
     <!-- 닉네임으로 유저 ID 조회 -->
-    <select id="findUserIdByNickname" resultType="Integer">
+    <select id="findUserIdByNickname" resultType="long">
         SELECT user_id FROM users WHERE nickname = #{nickname}
     </select>
 
@@ -121,11 +121,11 @@
             CONCAT(reg.city, ' ', reg.district, ' ', reg.neighborhood) as regionName,
             r.host_id as hostId,
             u.nickname as hostNickname,
-            0 as currentUserCount
-        FROM Rooms r
-        JOIN Room_Participants rp ON r.room_id = rp.room_id
-        LEFT JOIN Regions reg ON r.region_id = reg.region_id
-        LEFT JOIN Users u ON r.host_id = u.user_id
+            (SELECT COUNT(*) FROM room_participants rp_sub WHERE rp_sub.room_id = r.room_id) as currentUserCount
+        FROM rooms r
+        JOIN room_participants rp ON r.room_id = rp.room_id
+        LEFT JOIN regions reg ON r.region_id = reg.region_id
+        LEFT JOIN users u ON r.host_id = u.user_id
         WHERE rp.user_id = #{userId}
         ORDER BY r.created_at DESC
     </select>
@@ -144,12 +144,12 @@
             CONCAT(reg.city, ' ', reg.district, ' ', reg.neighborhood) as regionName,
             r.host_id as hostId,
             u.nickname as hostNickname,
-            0 as currentUserCount
-        FROM Rooms r
-        LEFT JOIN Regions reg ON r.region_id = reg.region_id
-        LEFT JOIN Users u ON r.host_id = u.user_id
+            (SELECT COUNT(*) FROM room_participants rp_sub WHERE rp_sub.room_id = r.room_id) as currentUserCount
+        FROM rooms r
+        LEFT JOIN regions reg ON r.region_id = reg.region_id
+        LEFT JOIN users u ON r.host_id = u.user_id
         WHERE r.room_id NOT IN (
-            SELECT sub_rp.room_id FROM Room_Participants sub_rp WHERE sub_rp.user_id = #{userId}
+            SELECT sub_rp.room_id FROM room_participants sub_rp WHERE sub_rp.user_id = #{userId}
         )
         ORDER BY r.created_at DESC
     </select>
@@ -168,10 +168,10 @@
             CONCAT(reg.city, ' ', reg.district, ' ', reg.neighborhood) as regionName,
             r.host_id as hostId,
             u.nickname as hostNickname,
-            0 as currentUserCount
-        FROM Rooms r
-        JOIN Regions reg ON r.region_id = reg.region_id
-        LEFT JOIN Users u ON r.host_id = u.user_id
+            (SELECT COUNT(*) FROM room_participants rp_sub WHERE rp_sub.room_id = r.room_id) as currentUserCount
+        FROM rooms r
+        JOIN regions reg ON r.region_id = reg.region_id
+        LEFT JOIN users u ON r.host_id = u.user_id
         <where>
             <if test="city != null and city != ''">
                 AND reg.city = #{city}
@@ -193,14 +193,14 @@
             title,
             type as roomType,
             status
-        FROM Rooms
+        FROM rooms
         WHERE appointment_time BETWEEN #{startTime} AND #{endTime}
         AND status = 'WAITING'
     </select>
 
     <!-- 방 상태 변경 -->
     <update id="updateRoomStatus">
-        UPDATE Rooms SET status = #{status}::room_status WHERE room_id = #{roomId}
+        UPDATE rooms SET status = CAST(#{status} AS room_status) WHERE room_id = #{roomId}
     </update>
 
     <!-- MMR 기반 방 검색 -->
@@ -218,30 +218,30 @@
             r.host_id as hostId,
             u.nickname as hostNickname,
             (
-                SELECT COUNT(*) FROM Room_Participants rp WHERE rp.room_id = r.room_id
+                SELECT COUNT(*) FROM room_participants rp WHERE rp.room_id = r.room_id
             ) as currentUserCount
-        FROM Rooms r
-        LEFT JOIN Regions reg ON r.region_id = reg.region_id
-        LEFT JOIN Users u ON r.host_id = u.user_id
+        FROM rooms r
+        LEFT JOIN regions reg ON r.region_id = reg.region_id
+        LEFT JOIN users u ON r.host_id = u.user_id
         WHERE r.status = 'WAITING'
         AND (
             SELECT AVG(sub_u.mmr)
-            FROM Room_Participants sub_rp
-            JOIN Users sub_u ON sub_rp.user_id = sub_u.user_id
+            FROM room_participants sub_rp
+            JOIN users sub_u ON sub_rp.user_id = sub_u.user_id
             WHERE sub_rp.room_id = r.room_id
         ) BETWEEN #{minMmr} AND #{maxMmr}
         ORDER BY r.created_at DESC
     </select>
 
     <!-- 방 참가자 목록 조회 (ID만) -->
-    <select id="findParticipantIds" resultType="int">
-        SELECT user_id FROM Room_Participants WHERE room_id = #{roomId}
+    <select id="findParticipantIds" resultType="long">
+        SELECT user_id FROM room_participants WHERE room_id = #{roomId}
     </select>
 
     <!-- 참가자 역할 업데이트 -->
     <update id="updateParticipantRole">
-        UPDATE Room_Participants
-        SET role = #{role}::player_role
+        UPDATE room_participants
+        SET role = CAST(#{role} AS player_role)
         WHERE room_id = #{roomId} AND user_id = #{userId}
     </update>
 

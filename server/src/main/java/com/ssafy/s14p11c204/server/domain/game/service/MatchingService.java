@@ -18,7 +18,7 @@ public class MatchingService {
 
     @Transactional(readOnly = true)
     public List<RoomResponseDto> findMatch(String nickname) {
-        Integer userId = roomDao.findUserIdByNickname(nickname);
+        Long userId = roomDao.findUserIdByNickname(nickname);
         if (userId == null) {
             throw new IllegalArgumentException("존재하지 않는 유저입니다: " + nickname);
         }

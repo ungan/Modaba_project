@@ -72,11 +72,11 @@ public class RoomDao {
         return roomMapper.findUserIdByEmail(email);
     }
 
-    public Integer findUserIdByNickname(String nickname) {
+    public Long findUserIdByNickname(String nickname) {
         return roomMapper.findUserIdByNickname(nickname);
     }
 
-    public Integer findUserMmr(Integer userId) {
+    public Integer findUserMmr(Long userId) {
         return roomMapper.findUserMmr(userId);
     }
 
@@ -104,11 +104,11 @@ public class RoomDao {
         return roomMapper.findRoomsByMmr(minMmr, maxMmr);
     }
 
-    public List<Integer> findParticipantIds(Long roomId) {
+    public List<Long> findParticipantIds(Long roomId) {
         return roomMapper.findParticipantIds(roomId);
     }
 
-    public void updateParticipantRole(Long roomId, Integer userId, PlayerRole role) {
+    public void updateParticipantRole(Long roomId, Long userId, PlayerRole role) {
         roomMapper.updateParticipantRole(roomId, userId, role);
     }
 }

@@ -58,7 +58,8 @@ class RoomControllerV0Test {
         @DisplayName("내 방 목록을 조회한다")
         void findMyRooms() throws Exception {
             // Given
-            RoomResponseDto room = new RoomResponseDto(1L, "My Room", "NORMAL", 8, 1, RoomStatus.WAITING, null, "서울", 1, "서울");
+            // roomType을 "KYUNGDO"로 수정 (Enum 정의에 맞춰서)
+            RoomResponseDto room = new RoomResponseDto(1L, "My Room", "KYUNGDO", 8, 1, RoomStatus.WAITING, null, "서울", 1, "서울", 1, "Host");
             given(roomService.findMyRooms(FRANK.id())).willReturn(List.of(room));
 
             // When & Then
@@ -95,7 +96,7 @@ class RoomControllerV0Test {
             mockMvc.perform(get("/api/v0/rooms/search")
                             .param("city", "서울")
                             .param("district", "강남구")
-                            .with(user(FRANK))) // 검색은 인증이 필요 없을 수 있지만, 일관성을 위해 추가
+                            .with(user(FRANK)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$").isArray());
 
@@ -115,6 +116,8 @@ class RoomControllerV0Test {
             requestDto.setTitle("Test Room");
             requestDto.setMaxUser(8);
             requestDto.setPlaceName("서울");
+            requestDto.setRoomType("KYUNGDO"); // "NORMAL" -> "KYUNGDO"
+            requestDto.setRegionId(1);
 
             // When & Then
             mockMvc.perform(post("/api/v0/rooms")

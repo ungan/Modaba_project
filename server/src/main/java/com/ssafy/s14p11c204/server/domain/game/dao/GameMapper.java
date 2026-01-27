@@ -13,7 +13,7 @@ public interface GameMapper {
     List<GameResultDto.PlayerResultDto> findGameParticipants(@Param("roomId") Long roomId);
 
     // 유저 MMR 업데이트
-    void updateUserMmr(@Param("userId") Integer userId, @Param("newMmr") Integer newMmr);
+    void updateUserMmr(@Param("userId") Long userId, @Param("newMmr") Integer newMmr);
 
     // MMR 변동 이력 저장
     void insertMmrHistory(MmrHistoryDto historyDto);

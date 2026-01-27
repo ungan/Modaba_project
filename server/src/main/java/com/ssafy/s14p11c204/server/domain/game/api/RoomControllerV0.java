@@ -105,7 +105,7 @@ public class RoomControllerV0 {
         String email = "test2@example.com";
         String nickname = "테스트유저2";
         roomService.createTestUser(email, nickname);
-        Integer userId = roomService.findUserIdByEmail(email);
+        Long userId = roomService.findUserIdByEmail(email);
 
         Map<String, Object> response = new HashMap<>();
         response.put("userId", userId);
