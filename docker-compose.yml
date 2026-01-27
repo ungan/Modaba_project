@@ -16,7 +16,7 @@ services:
     networks:
       - modaba-net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-c204}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -42,19 +42,30 @@ services:
     build:
       context: ./server
       dockerfile: Dockerfile
-    volumes:
-      - ./.env:/app/.env:ro 
     image: modaba-backend:latest
     container_name: modaba-backend
     restart: on-failure
+    env_file: .env  # 🔥 이게 핵심! .env 파일의 모든 변수를 로드
+    volumes:
+      - ./.env:/app/.env:ro
     environment:
+      # 시스템 설정
       TZ: Asia/Seoul
-      SPRING_DATASOURCE_URL: jdbc:postgresql://modaba-postgres:5432/${POSTGRES_DB}
-      SPRING_DATASOURCE_USERNAME: ${DB_USER:-c204}
-      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-ssafy#204}
+      
+      # Database 설정 (Docker 네트워크용)
+      SPRING_DATASOURCE_URL: jdbc:postgresql://modaba-postgres:5432/${POSTGRES_DB:-postgres}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-c204}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-ssafy#204}
+      
+      # Redis 설정 (Docker 네트워크용)
       SPRING_DATA_REDIS_HOST: modaba-redis
       SPRING_DATA_REDIS_PORT: 6379
-      # JWT 등...
+      
+      # JWT 설정은 env_file에서 자동으로 로드됨
+      # SPRING_JWT_SECRET은 .env에서 읽음
+      # SPRING_JWT_ACCESS_TOKEN_VALIDITY_IN_SECONDS도 .env에서 읽음
+      # SPRING_JWT_REFRESH_TOKEN_VALIDITY_IN_SECONDS도 .env에서 읽음
+      
     ports:
       - "8080:8080"
     networks:
@@ -67,3 +78,4 @@ services:
 
 networks:
   modaba-net:
+    driver: bridge
