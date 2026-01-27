@@ -1,28 +1,28 @@
 services:
-  modaba-db-init:
-    image: python:3.11-alpine
-    container_name: modaba-db-init
-    restart: "no"  # 한 번만 실행
-    working_dir: /app
-    volumes:
-      - ./init-data/init_regions.py:/app/init_regions.py
-      - ./init-data/regions.geojson:/app/regions.geojson
-    environment:
-      DB_HOST: modaba-postgres
-      DB_NAME: ${POSTGRES_DB:-postgres}
-      DB_USER: ${POSTGRES_USER:-c204}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-ssafy#204}
-      DB_PORT: 5432
-    command: >
-      sh -c "
-        pip install psycopg2-binary &&
-        python init_regions.py
-      "
-    networks:
-      - modaba-net
-    depends_on:
-      modaba-postgres:
-        condition: service_healthy
+  # modaba-db-init:
+  #   image: python:3.11-alpine
+  #   container_name: modaba-db-init
+  #   restart: "no"  # 한 번만 실행
+  #   working_dir: /app
+  #   volumes:
+  #     - ./init-data/init_regions.py:/app/init_regions.py
+  #     - ./init-data/regions.geojson:/app/regions.geojson
+  #   environment:
+  #     DB_HOST: modaba-postgres
+  #     DB_NAME: ${POSTGRES_DB:-postgres}
+  #     DB_USER: ${POSTGRES_USER:-c204}
+  #     DB_PASSWORD: ${POSTGRES_PASSWORD:-ssafy#204}
+  #     DB_PORT: 5432
+  #   command: >
+  #     sh -c "
+  #       pip install psycopg2-binary &&
+  #       python init_regions.py
+  #     "
+  #   networks:
+  #     - modaba-net
+  #   depends_on:
+  #     modaba-postgres:
+  #       condition: service_healthy
 
 
   modaba-postgres:
@@ -101,8 +101,8 @@ services:
         condition: service_healthy
       modaba-redis:
         condition: service_healthy
-      modaba-db-init:
-        condition: service_completed_successfully  # 초기화 완료 대기
+      # modaba-db-init:
+      #   condition: service_completed_successfully  # 초기화 완료 대기
 
 networks:
   modaba-net:
