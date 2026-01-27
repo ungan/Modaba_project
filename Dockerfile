@@ -1,14 +1,33 @@
-# 1) Java 21
-FROM eclipse-temurin:21-jre-alpine
+# ========== Build Stage ==========
+FROM gradle:8.5-jdk21-alpine AS builder
 
-# 2) 컨테이너 내 작업 디렉토리
 WORKDIR /app
 
-# 3) 빌드된 jar 파일을 이미지 안으로 복사
-COPY app.jar app.jar
+# Gradle 래퍼 및 빌드 파일 복사
+COPY gradlew .
+COPY gradle gradle
+COPY build.gradle.kts .
+COPY settings.gradle.kts .
+COPY gradle.properties .
 
-# 4) Spring 기본 포트
+# 소스 코드 복사
+COPY src src
+
+# JAR 빌드
+RUN chmod +x gradlew && \
+    ./gradlew clean bootJar \
+    --no-daemon \
+    --no-configuration-cache \
+    -Pprofiles.active=prod
+
+# ========== Runtime Stage ==========
+FROM eclipse-temurin:21-jre-alpine
+
+WORKDIR /app
+
+# 빌드 스테이지에서 JAR 파일 복사
+COPY --from=builder /app/build/libs/*.jar app.jar
+
 EXPOSE 8080
 
-# 5) 애플리케이션 실행 명령
 ENTRYPOINT ["java", "-jar", "app.jar"]
