@@ -21,11 +21,21 @@ spring:
   data:
     redis:
       host: localhost
-      port: 10002
   jwt:
     secret: this_is_a_temporary_test_secret_key_at_least_32_chars_long
     access-token-validity-in-seconds: 3600
     refresh-token-validity-in-seconds: 1209600
   paths:
-    public-paths: /api/v0/auth/**
-    protected-paths: /api/v0/**
+    public-paths:
+      - "/"
+      - "/api/auth/login"
+      - "/api/auth/signup"
+      - "/api/auth/refresh"
+      - "/api/v0/auth/**"
+      - "/v3/api-docs/**"
+      - "/swagger-ui/**"
+      - "/swagger-ui.html"
+      - "/swagger-resources/**"
+      - "/error/**"
+    protected-paths:
+      - "/api/v0/**"

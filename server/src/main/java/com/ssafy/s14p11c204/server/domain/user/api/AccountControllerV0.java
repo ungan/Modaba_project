@@ -1,6 +1,9 @@
 package com.ssafy.s14p11c204.server.domain.user.api;
 
+import com.ssafy.s14p11c204.server.domain.user.dto.CurrentUser;
+import com.ssafy.s14p11c204.server.domain.user.dto.ProfileSimpleResponse;
 import com.ssafy.s14p11c204.server.domain.user.dto.ProfileUpdateRequest;
+import com.ssafy.s14p11c204.server.domain.user.dto.PwUpdateRequest;
 import com.ssafy.s14p11c204.server.domain.user.service.AccountService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -21,11 +24,9 @@ import org.springframework.web.bind.annotation.*;
     @Operation(summary = "내 프로필 조회", description = "현재 로그인한 사용자의 계정 정보를 가져옵니다.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "OK : 조회에 성공했습니다!"),
-            @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 비로그인 상태입니다."),
     })
-    ResponseEntity<Void> getProfile(@AuthenticationPrincipal Object userPrincipal) {
-        // TODO: accountService.getProfile(userPrincipal.getId())
-        return ResponseEntity.ok().build();
+    ResponseEntity<ProfileSimpleResponse> getProfile(@AuthenticationPrincipal CurrentUser currentUser) {
+        return ResponseEntity.ok(accountService.getProfile(currentUser.id()));
     }
 
     @PatchMapping
@@ -33,13 +34,11 @@ import org.springframework.web.bind.annotation.*;
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "OK : 수정에 성공했습니다!"),
             @ApiResponse(responseCode = "400", description = "BAD REQUEST : 입력이 유효하지 않습니다."),
-            @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 비로그인 상태입니다."),
             @ApiResponse(responseCode = "409", description = "CONFLICT : 닉네임 중복이 발생했습니다."),
     })
     ResponseEntity<Void> updateProfile(
-            @AuthenticationPrincipal Object userPrincipal, @RequestBody ProfileUpdateRequest request) {
-//        TODO accountService.updateProfile(ProfileUpdateRequest);
-        // TODO: 닉네임 변경 등 PATCH 로직
+            @AuthenticationPrincipal CurrentUser currentUser, @RequestBody ProfileUpdateRequest request) {
+        accountService.updateProfile(currentUser.id(), request);
         return ResponseEntity.ok().build();
     }
 
@@ -48,12 +47,11 @@ import org.springframework.web.bind.annotation.*;
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "NO CONTENT : 비밀번호 변경에 성공했습니다!"),
             @ApiResponse(responseCode = "400", description = "BAD REQUEST : 비밀번호가 유효하지 않습니다."),
-            @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 비로그인 상태입니다."),
     })
     ResponseEntity<Void> updatePassword(
-            @AuthenticationPrincipal Object userPrincipal
-            /* @RequestBody PasswordChangeDto request */) {
-        // TODO: 암호화된 비밀번호 비교 및 업데이트
+            @AuthenticationPrincipal CurrentUser currentUser,
+            @RequestBody PwUpdateRequest request) {
+        accountService.updatePassword(currentUser.id(), request);
         return ResponseEntity.noContent().build(); // 비밀번호 변경 후 로그아웃 API 콜은 프론트 담당
     }
 
@@ -61,11 +59,9 @@ import org.springframework.web.bind.annotation.*;
     @Operation(summary = "회원 탈퇴", description = "계정을 삭제하고 연동된 정보를 파기합니다.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "NO CONTENT : 탈퇴 처리에 성공했습니다!"),
-            @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 비로그인 상태입니다."),
     })
-    ResponseEntity<Void> withdraw(@AuthenticationPrincipal Object userPrincipal) {
-//        accountService.withdraw();
-        // TODO: soft delete 혹은 hard delete 처리
+    ResponseEntity<Void> withdraw(@AuthenticationPrincipal CurrentUser currentUser) {
+        accountService.withdraw(currentUser.id());
         return ResponseEntity.noContent().build();
     }
 }

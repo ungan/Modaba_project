@@ -4,11 +4,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.s14p11c204.server.domain.social.Friendship;
 import com.ssafy.s14p11c204.server.domain.social.service.FriendService;
 import com.ssafy.s14p11c204.server.domain.user.dto.ProfileSimpleResponse;
+import com.ssafy.s14p11c204.server.global.properties.PathProperties;
+import com.ssafy.s14p11c204.server.global.util.JwtTokenProvider;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -27,6 +31,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(FriendControllerV0.class)
+@EnableConfigurationProperties(PathProperties.class)
 class FriendControllerV0Test {
 
     @Autowired
@@ -36,6 +41,12 @@ class FriendControllerV0Test {
 
     @MockitoBean
     private FriendService friendService;
+
+    @MockitoBean
+    private JwtTokenProvider jwtTokenProvider;
+
+    @MockitoBean
+    private UserDetailsService userDetailsService;
 
     @Nested
     @DisplayName("조회 기능 (GET)")

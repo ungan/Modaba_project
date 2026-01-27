@@ -84,6 +84,7 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     // 테스트 시 도커 컨테이너를 활용해 실제와 동일한 PostgreSQL 환경 구축
     testImplementation("org.testcontainers:postgresql:1.20.4")
+    testImplementation("com.redis:testcontainers-redis:2.2.2") // For Redis integration tests
     // 테스트 컨테이너와 스프링 부트의 통합 테스트 지원
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
     // JUnit 5 환경에서 테스트 컨테이너를 제어하기 위한 의존성

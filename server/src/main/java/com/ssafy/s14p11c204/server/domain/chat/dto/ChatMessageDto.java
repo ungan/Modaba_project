@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 public class ChatMessageDto {
     private Long logId;           // 로그 ID (DB 저장 후 생성)
     private Long roomId;          // 방 번호
-    private Integer senderId;     // 보낸 사람 ID
+    private Long senderId;     // 보낸 사람 ID
     private String senderNickname; // 보낸 사람 닉네임 (편의상 추가)
     private String message;       // 메시지 내용
     private MessageType type;     // 메시지 타입

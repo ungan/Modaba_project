@@ -1,5 +1,6 @@
 package com.ssafy.s14p11c204.server.domain.game.dto;
 
+import com.ssafy.s14p11c204.server.domain.game.RoomStatus;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -15,9 +16,11 @@ public class RoomResponseDto {
     private String roomType;
     private Integer maxUser;
     private Integer currentUserCount;
-    private String status;
+    private RoomStatus status;
     private LocalDateTime appointmentTime;
     private String placeName;
     private Integer regionId;
-    private String regionName; // 예: "광주광역시 북구 용봉동"
+    private String regionName;
+    private Integer hostId;       // 방장 ID 추가
+    private String hostNickname;  // 방장 닉네임 추가
 }
