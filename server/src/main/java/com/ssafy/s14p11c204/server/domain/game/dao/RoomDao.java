@@ -2,11 +2,13 @@ package com.ssafy.s14p11c204.server.domain.game.dao;
 
 import com.ssafy.s14p11c204.server.domain.game.ParticipantStatus;
 import com.ssafy.s14p11c204.server.domain.game.RoomStatus;
+import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomRequestDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
@@ -62,8 +64,20 @@ public class RoomDao {
         roomMapper.insertTestUser(email, nickname);
     }
 
+    public void insertTestRegion(Integer regionId, String city, String district, String neighborhood) {
+        roomMapper.insertTestRegion(regionId, city, district, neighborhood);
+    }
+
     public Long findUserIdByEmail(String email) {
         return roomMapper.findUserIdByEmail(email);
+    }
+
+    public Integer findUserIdByNickname(String nickname) {
+        return roomMapper.findUserIdByNickname(nickname);
+    }
+
+    public Integer findUserMmr(Integer userId) {
+        return roomMapper.findUserMmr(userId);
     }
 
     public List<RoomResponseDto> findMyRooms(Long userId) {
@@ -76,5 +90,25 @@ public class RoomDao {
 
     public List<RoomResponseDto> findRoomsByRegion(String city, String district, String neighborhood) {
         return roomMapper.findRoomsByRegion(city, district, neighborhood);
+    }
+
+    public List<RoomResponseDto> findRoomsStartingSoon(LocalDateTime startTime, LocalDateTime endTime) {
+        return roomMapper.findRoomsStartingSoon(startTime, endTime);
+    }
+
+    public void updateRoomStatus(Long roomId, String status) {
+        roomMapper.updateRoomStatus(roomId, status);
+    }
+
+    public List<RoomResponseDto> findRoomsByMmr(int minMmr, int maxMmr) {
+        return roomMapper.findRoomsByMmr(minMmr, maxMmr);
+    }
+
+    public List<Integer> findParticipantIds(Long roomId) {
+        return roomMapper.findParticipantIds(roomId);
+    }
+
+    public void updateParticipantRole(Long roomId, Integer userId, PlayerRole role) {
+        roomMapper.updateParticipantRole(roomId, userId, role);
     }
 }

@@ -85,9 +85,26 @@
         ON CONFLICT (email) DO NOTHING
     </insert>
 
+    <!-- 테스트 지역 생성 -->
+    <insert id="insertTestRegion">
+        INSERT INTO regions (region_id, city, district, neighborhood)
+        VALUES (#{regionId}, #{city}, #{district}, #{neighborhood})
+        ON CONFLICT (region_id) DO NOTHING
+    </insert>
+
     <!-- 이메일로 유저 ID 조회 -->
     <select id="findUserIdByEmail" resultType="Integer">
         SELECT user_id FROM users WHERE email = #{email}
+    </select>
+
+    <!-- 닉네임으로 유저 ID 조회 -->
+    <select id="findUserIdByNickname" resultType="Integer">
+        SELECT user_id FROM users WHERE nickname = #{nickname}
+    </select>
+
+    <!-- 유저 MMR 조회 -->
+    <select id="findUserMmr" resultType="Integer">
+        SELECT mmr FROM users WHERE user_id = #{userId}
     </select>
 
     <!-- 내가 참여 중인 방 목록 조회 -->
@@ -102,10 +119,13 @@
             r.place_name as placeName,
             r.region_id as regionId,
             CONCAT(reg.city, ' ', reg.district, ' ', reg.neighborhood) as regionName,
+            r.host_id as hostId,
+            u.nickname as hostNickname,
             0 as currentUserCount
         FROM Rooms r
         JOIN Room_Participants rp ON r.room_id = rp.room_id
         LEFT JOIN Regions reg ON r.region_id = reg.region_id
+        LEFT JOIN Users u ON r.host_id = u.user_id
         WHERE rp.user_id = #{userId}
         ORDER BY r.created_at DESC
     </select>
@@ -122,9 +142,12 @@
             r.place_name as placeName,
             r.region_id as regionId,
             CONCAT(reg.city, ' ', reg.district, ' ', reg.neighborhood) as regionName,
+            r.host_id as hostId,
+            u.nickname as hostNickname,
             0 as currentUserCount
         FROM Rooms r
         LEFT JOIN Regions reg ON r.region_id = reg.region_id
+        LEFT JOIN Users u ON r.host_id = u.user_id
         WHERE r.room_id NOT IN (
             SELECT sub_rp.room_id FROM Room_Participants sub_rp WHERE sub_rp.user_id = #{userId}
         )
@@ -143,9 +166,12 @@
             r.place_name as placeName,
             r.region_id as regionId,
             CONCAT(reg.city, ' ', reg.district, ' ', reg.neighborhood) as regionName,
+            r.host_id as hostId,
+            u.nickname as hostNickname,
             0 as currentUserCount
         FROM Rooms r
         JOIN Regions reg ON r.region_id = reg.region_id
+        LEFT JOIN Users u ON r.host_id = u.user_id
         <where>
             <if test="city != null and city != ''">
                 AND reg.city = #{city}
@@ -159,5 +185,64 @@
         </where>
         ORDER BY r.created_at DESC
     </select>
+
+    <!-- 곧 시작할 방 조회 (1시간 전) -->
+    <select id="findRoomsStartingSoon" resultType="com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto">
+        SELECT
+            room_id as roomId,
+            title,
+            type as roomType,
+            status
+        FROM Rooms
+        WHERE appointment_time BETWEEN #{startTime} AND #{endTime}
+        AND status = 'WAITING'
+    </select>
+
+    <!-- 방 상태 변경 -->
+    <update id="updateRoomStatus">
+        UPDATE Rooms SET status = #{status}::room_status WHERE room_id = #{roomId}
+    </update>
+
+    <!-- MMR 기반 방 검색 -->
+    <select id="findRoomsByMmr" resultType="com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto">
+        SELECT
+            r.room_id as roomId,
+            r.title,
+            r.type as roomType,
+            r.max_user as maxUser,
+            r.status,
+            r.appointment_time as appointmentTime,
+            r.place_name as placeName,
+            r.region_id as regionId,
+            CONCAT(reg.city, ' ', reg.district, ' ', reg.neighborhood) as regionName,
+            r.host_id as hostId,
+            u.nickname as hostNickname,
+            (
+                SELECT COUNT(*) FROM Room_Participants rp WHERE rp.room_id = r.room_id
+            ) as currentUserCount
+        FROM Rooms r
+        LEFT JOIN Regions reg ON r.region_id = reg.region_id
+        LEFT JOIN Users u ON r.host_id = u.user_id
+        WHERE r.status = 'WAITING'
+        AND (
+            SELECT AVG(sub_u.mmr)
+            FROM Room_Participants sub_rp
+            JOIN Users sub_u ON sub_rp.user_id = sub_u.user_id
+            WHERE sub_rp.room_id = r.room_id
+        ) BETWEEN #{minMmr} AND #{maxMmr}
+        ORDER BY r.created_at DESC
+    </select>
+
+    <!-- 방 참가자 목록 조회 (ID만) -->
+    <select id="findParticipantIds" resultType="int">
+        SELECT user_id FROM Room_Participants WHERE room_id = #{roomId}
+    </select>
+
+    <!-- 참가자 역할 업데이트 -->
+    <update id="updateParticipantRole">
+        UPDATE Room_Participants
+        SET role = #{role}::player_role
+        WHERE room_id = #{roomId} AND user_id = #{userId}
+    </update>
 
 </mapper>

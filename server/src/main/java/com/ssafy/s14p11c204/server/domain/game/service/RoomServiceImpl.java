@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -17,9 +18,21 @@ import java.util.List;
 public class RoomServiceImpl implements RoomService {
 
     private final RoomDao roomDao;
+    private final GameService gameService; // 추가됨
 
     @Override
     @Transactional
+    public void createRoom(RoomRequestDto dto, String hostNickname) {
+        Integer hostId = roomDao.findUserIdByNickname(hostNickname);
+        if (hostId == null) {
+            throw new IllegalArgumentException("존재하지 않는 유저입니다: " + hostNickname);
+        }
+
+        // 테스트 편의를 위해 시간 자동 설정
+        if (dto.getAppointmentTime() == null) {
+            dto.setAppointmentTime(LocalDateTime.now().plusHours(1).plusMinutes(1));
+        }
+
     public void createRoom(RoomRequestDto dto, Long hostId) {
         // 타입에 따른 초기 상태 결정
         RoomStatus status = "APPOINTMENT".equals(dto.getRoomType()) ? RoomStatus.SCHEDULED : RoomStatus.WAITING;
@@ -35,6 +48,12 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     @Transactional
+    public void leaveRoom(Long roomId, String nickname) {
+        Integer userId = roomDao.findUserIdByNickname(nickname);
+        if (userId == null) {
+            throw new IllegalArgumentException("존재하지 않는 유저입니다: " + nickname);
+        }
+
     public void leaveRoom(Long roomId, Long userId) {
         // 1. 방 존재 여부 및 방장 확인
         Long hostId = roomDao.findHostIdByRoomId(roomId);
@@ -55,6 +74,7 @@ public class RoomServiceImpl implements RoomService {
             roomDao.deleteRoom(roomId);
         } else if (isHost) {
             // 5. 방장이 나갔고 인원이 남아있으면 방장 양도
+            Integer newHostId = roomDao.findOldestParticipant(roomId);
             // 가장 먼저 들어온 사람 (user_id가 가장 작은 사람으로 대체 구현)
             Long newHostId = roomDao.findOldestParticipant(roomId);
             if (newHostId != null) {
@@ -65,6 +85,12 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     @Transactional
+    public void joinRoom(Long roomId, String nickname) {
+        Integer userId = roomDao.findUserIdByNickname(nickname);
+        if (userId == null) {
+            throw new IllegalArgumentException("존재하지 않는 유저입니다: " + nickname);
+        }
+
     public void joinRoom(Long roomId, Long userId) {
         // 1. 방 조회
         RoomRequestDto room = roomDao.findRoomById(roomId);
@@ -84,6 +110,12 @@ public class RoomServiceImpl implements RoomService {
         }
 
         // 4. 참가 (상태: 준비)
+        roomDao.insertParticipant(roomId, userId, "준비");
+
+        // 5. 인원이 꽉 찼으면 게임 시작 (추가됨)
+        if (currentCount + 1 == room.getMaxUser()) {
+            gameService.startGame(roomId);
+        }
         roomDao.insertParticipant(roomId, userId, ParticipantStatus.READY);
     }
 
@@ -100,6 +132,11 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     @Transactional(readOnly = true)
+    public RoomListResponseDto findAllRooms(String nickname) {
+        Integer userId = roomDao.findUserIdByNickname(nickname);
+        if (userId == null) {
+            throw new IllegalArgumentException("존재하지 않는 유저입니다: " + nickname);
+        }
     public RoomListResponseDto findAllRooms(Long userId) {
         List<RoomResponseDto> myRooms = roomDao.findMyRooms(userId);
         List<RoomResponseDto> availableRooms = roomDao.findAvailableRooms(userId);
@@ -108,12 +145,22 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<RoomResponseDto> findMyRooms(String nickname) {
+        Integer userId = roomDao.findUserIdByNickname(nickname);
+        if (userId == null) {
+            throw new IllegalArgumentException("존재하지 않는 유저입니다: " + nickname);
+        }
     public List<RoomResponseDto> findMyRooms(Long userId) {
         return roomDao.findMyRooms(userId);
     }
 
     @Override
     @Transactional(readOnly = true)
+    public List<RoomResponseDto> findAvailableRooms(String nickname) {
+        Integer userId = roomDao.findUserIdByNickname(nickname);
+        if (userId == null) {
+            throw new IllegalArgumentException("존재하지 않는 유저입니다: " + nickname);
+        }
     public List<RoomResponseDto> findAvailableRooms(Long userId) {
         return roomDao.findAvailableRooms(userId);
     }

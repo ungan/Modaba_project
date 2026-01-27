@@ -17,7 +17,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RequiredArgsConstructor
 @RestController
@@ -96,5 +98,19 @@ public class RoomControllerV0 {
         return ResponseEntity.noContent().build();
     }
 
+    // 테스트용 유저 생성 API
+    @PostMapping("/test-user")
+    @Operation(summary = "테스트용 유저 생성", description = "테스트용 유저(test2@example.com)를 생성하고 ID와 닉네임을 반환합니다.")
+    public ResponseEntity<Map<String, Object>> createTestUser() {
+        String email = "test2@example.com";
+        String nickname = "테스트유저2";
+        roomService.createTestUser(email, nickname);
+        Integer userId = roomService.findUserIdByEmail(email);
 
+        Map<String, Object> response = new HashMap<>();
+        response.put("userId", userId);
+        response.put("nickname", nickname);
+
+        return ResponseEntity.ok(response);
+    }
 }
