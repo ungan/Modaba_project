@@ -1,5 +1,6 @@
 package com.ssafy.s14p11c204.server.domain.game.mapper;
 
+import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomRequestDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto;
 import org.apache.ibatis.annotations.Mapper;
@@ -46,11 +47,17 @@ public interface RoomMapper {
     // 테스트 유저 생성
     void insertTestUser(@Param("email") String email, @Param("nickname") String nickname);
 
+    // 테스트 지역 생성 (추가됨)
+    void insertTestRegion(@Param("regionId") Integer regionId, @Param("city") String city, @Param("district") String district, @Param("neighborhood") String neighborhood);
+
     // 이메일로 유저 ID 조회
     Integer findUserIdByEmail(@Param("email") String email);
 
-    // 닉네임으로 유저 ID 조회 (추가됨)
+    // 닉네임으로 유저 ID 조회
     Integer findUserIdByNickname(@Param("nickname") String nickname);
+
+    // 유저 MMR 조회
+    Integer findUserMmr(@Param("userId") Integer userId);
 
     // 내가 참여 중인 방 목록 조회
     List<RoomResponseDto> findMyRooms(@Param("userId") Integer userId);
@@ -66,4 +73,13 @@ public interface RoomMapper {
 
     // 방 상태 변경
     void updateRoomStatus(@Param("roomId") Long roomId, @Param("status") String status);
+
+    // MMR 기반 방 검색
+    List<RoomResponseDto> findRoomsByMmr(@Param("minMmr") int minMmr, @Param("maxMmr") int maxMmr);
+
+    // 방 참가자 목록 조회 (ID만)
+    List<Integer> findParticipantIds(@Param("roomId") Long roomId);
+
+    // 참가자 역할 업데이트
+    void updateParticipantRole(@Param("roomId") Long roomId, @Param("userId") Integer userId, @Param("role") PlayerRole role);
 }
