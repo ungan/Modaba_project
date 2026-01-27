@@ -3,6 +3,7 @@ package com.ssafy.s14p11c204.server.domain.game.api;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.s14p11c204.server.domain.game.dto.MyPosition;
 import com.ssafy.s14p11c204.server.domain.game.dto.TagRequest;
+import com.ssafy.s14p11c204.server.domain.game.service.GameResultService;
 import com.ssafy.s14p11c204.server.domain.game.service.GameService;
 import com.ssafy.s14p11c204.server.global.properties.PathProperties;
 import com.ssafy.s14p11c204.server.global.util.JwtTokenProvider;
@@ -43,6 +44,9 @@ class GameControllerV0Test {
     @MockitoBean
     private UserDetailsService userDetailsService;
 
+    @MockitoBean
+    private GameResultService gameResultService;
+
     private final Long roomId = 1L;
 
     @Nested
@@ -52,7 +56,7 @@ class GameControllerV0Test {
         @Test
         @DisplayName("방장은 게임을 시작할 수 있다")
         void gameStart() throws Exception {
-            mockMvc.perform(post("/api/v0/rooms/{roomId}/game", roomId)
+            mockMvc.perform(post("/api/v0/games/{roomId}", roomId)
                             .with(user(FRANK))
                             .with(csrf()))
                     .andExpect(status().isOk());
@@ -63,7 +67,7 @@ class GameControllerV0Test {
         @Test
         @DisplayName("참가자는 준비/준비 취소할 수 있다")
         void ready() throws Exception {
-            mockMvc.perform(patch("/api/v0/rooms/{roomId}/game", roomId)
+            mockMvc.perform(patch("/api/v0/games/{roomId}", roomId)
                             .param("isReady", "true")
                             .with(user(FRANK))
                             .with(csrf()))
@@ -77,7 +81,7 @@ class GameControllerV0Test {
         void tag() throws Exception {
             TagRequest tagRequest = new TagRequest(roomId, "dummyPacketData"); // Tagging user with ID 2 (simulated via packet)
 
-            mockMvc.perform(patch("/api/v0/rooms/{roomId}/game/tagging", roomId)
+            mockMvc.perform(patch("/api/v0/games/{roomId}/tagging", roomId)
                             .with(user(FRANK))
                             .with(csrf())
                             .contentType(MediaType.APPLICATION_JSON)
@@ -92,7 +96,7 @@ class GameControllerV0Test {
         void position() throws Exception {
             MyPosition myPosition = new MyPosition(37.5, 127.5);
 
-            mockMvc.perform(patch("/api/v0/rooms/{roomId}/game/position", roomId)
+            mockMvc.perform(patch("/api/v0/games/{roomId}/position", roomId)
                             .with(user(FRANK))
                             .with(csrf())
                             .contentType(MediaType.APPLICATION_JSON)

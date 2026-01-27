@@ -1,14 +1,3 @@
--- 1. 기존 타입 삭제 (초기화)
-DROP TYPE IF EXISTS provider_type CASCADE;
-DROP TYPE IF EXISTS friendship_status CASCADE;
-DROP TYPE IF EXISTS room_type CASCADE;
-DROP TYPE IF EXISTS room_status CASCADE;
-DROP TYPE IF EXISTS participant_status CASCADE;
-DROP TYPE IF EXISTS action_type CASCADE;
-DROP TYPE IF EXISTS item_type_enum CASCADE;
-DROP TYPE IF EXISTS user_role CASCADE;
-DROP TYPE IF EXISTS player_role CASCADE;
-
 -- 2. Enum 타입 생성
 CREATE TYPE provider_type AS ENUM ('LOCAL', 'KAKAO', 'GOOGLE');
 CREATE TYPE friendship_status AS ENUM ('PENDING', 'ACCEPTED', 'REJECTED');

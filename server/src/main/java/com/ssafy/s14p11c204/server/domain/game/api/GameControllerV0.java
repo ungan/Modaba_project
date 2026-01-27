@@ -1,7 +1,10 @@
 package com.ssafy.s14p11c204.server.domain.game.api;
 
+import com.ssafy.s14p11c204.server.domain.game.dto.GameResultDto;
+import com.ssafy.s14p11c204.server.domain.game.dto.GameResultRequestDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.MyPosition;
 import com.ssafy.s14p11c204.server.domain.game.dto.TagRequest;
+import com.ssafy.s14p11c204.server.domain.game.service.GameResultService;
 import com.ssafy.s14p11c204.server.domain.game.service.GameService;
 import com.ssafy.s14p11c204.server.domain.user.dto.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,10 +18,11 @@ import org.springframework.web.bind.annotation.*;
 
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/api/v0/rooms/{roomId}/game")
-@Tag(name = "GameController", description = "경찰과 도둑 게임과 관련된 API")
-class GameControllerV0 {
+@RequestMapping("/api/v0/games/{roomId}")
+@Tag(name = "GameController", description = "게임 진행 및 결과 처리 API")
+public class GameControllerV0 {
     private final GameService gameService;
+    private final GameResultService gameResultService;
 
     @PostMapping
     @Operation(summary = "게임 시작", description = "방장이 전원이 준비가 완료됐을 때 게임을 시작합니다.")
@@ -40,7 +44,7 @@ class GameControllerV0 {
             @ApiResponse(responseCode = "400", description = "BAD REQUEST : 이미 시작된 게임입니다."),
             @ApiResponse(responseCode = "403", description = "FORBIDDEN : 방의 멤버가 아니십니다."),
     })
-    public ResponseEntity<Void> ready(@PathVariable Long roomId, @AuthenticationPrincipal CurrentUser user, boolean isReady) {
+    public ResponseEntity<Void> ready(@PathVariable Long roomId, @AuthenticationPrincipal CurrentUser user, @RequestParam boolean isReady) {
         gameService.ready(roomId, user.id(), isReady);
         return ResponseEntity.noContent().build();
     }
@@ -64,5 +68,15 @@ class GameControllerV0 {
     public ResponseEntity<Void> position(@PathVariable Long roomId, @AuthenticationPrincipal CurrentUser user, @RequestBody MyPosition myPosition) {
         gameService.refreshPosition(roomId, user.id(), myPosition);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/result")
+    @Operation(summary = "게임 종료 및 결과 처리", description = "게임이 종료되면 승리 팀을 입력받아 MMR을 정산합니다.")
+    public ResponseEntity<GameResultDto> finishGame(
+            @PathVariable Long roomId,
+            @RequestBody GameResultRequestDto request) {
+        
+        GameResultDto result = gameResultService.processGameResult(roomId, request.getWinnerTeam());
+        return ResponseEntity.ok(result);
     }
 }
