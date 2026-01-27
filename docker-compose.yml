@@ -42,6 +42,8 @@ services:
     build:
       context: ./server
       dockerfile: Dockerfile
+    volumes:
+      - ./.env:/app/.env:ro 
     image: modaba-backend:latest
     container_name: modaba-backend
     restart: on-failure
