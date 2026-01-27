@@ -16,6 +16,7 @@ import java.util.List;
 public class RoomServiceImpl implements RoomService {
 
     private final RoomDao roomDao;
+    private final GameService gameService; // 추가됨
 
     @Override
     @Transactional
@@ -69,7 +70,6 @@ public class RoomServiceImpl implements RoomService {
             roomDao.deleteRoom(roomId);
         } else if (isHost) {
             // 5. 방장이 나갔고 인원이 남아있으면 방장 양도
-            // 가장 먼저 들어온 사람 (user_id가 가장 작은 사람으로 대체 구현)
             Integer newHostId = roomDao.findOldestParticipant(roomId);
             if (newHostId != null) {
                 roomDao.updateRoomHost(roomId, newHostId);
@@ -104,6 +104,11 @@ public class RoomServiceImpl implements RoomService {
 
         // 4. 참가 (상태: 준비)
         roomDao.insertParticipant(roomId, userId, "준비");
+        
+        // 5. 인원이 꽉 찼으면 게임 시작 (추가됨)
+        if (currentCount + 1 == room.getMaxUser()) {
+            gameService.startGame(roomId);
+        }
     }
 
     @Override
