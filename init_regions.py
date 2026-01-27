@@ -2,13 +2,12 @@ import json
 import psycopg2
 import psycopg2.extras
 
-# 1. DB 연결 설정 (본인 환경에 맞게 수정)
 DB_CONFIG = {
-    'host': 'localhost',
-    'dbname': 'postgres',
-    'user': 'postgres',
-    'password': 'ssafy#204', 
-    'port': 5432
+    'host': os.getenv('DB_HOST', 'localhost'),
+    'dbname': os.getenv('DB_NAME', 'postgres'),
+    'user': os.getenv('DB_USER', 'postgres'),
+    'password': os.getenv('DB_PASSWORD', ''),
+    'port': int(os.getenv('DB_PORT', 5432))
 }
 
 def get_db_connection():
