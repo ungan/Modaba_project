@@ -12,9 +12,8 @@ import com.ssafy.s14p11c204.server.domain.user.dto.TokenReissueRequest;
 import com.ssafy.s14p11c204.server.domain.user.dto.TokenReissueResponse;
 import com.ssafy.s14p11c204.server.global.util.JwtTokenProvider;
 
-import lombok.extern.slf4j.Slf4j;
-
-import java.util.List;
+import io.jsonwebtoken.JwtException;
+import org.springframework.data.redis.RedisSystemException;
 
 import javax.management.RuntimeErrorException;
 
@@ -25,6 +24,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.server.ResponseStatusException;
 
 @Slf4j
@@ -49,7 +49,7 @@ class AuthServiceImpl implements AuthService { // 👈 implements UserDetailsSer
     public void signup(SignupRequest request) {
         // 중복 체크 로직
         if (userMapper.existsByEmail(request.email())) {
-            throw new IllegalStateException("이미 사용 중인 이메일입니다.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 사용 중인 이메일입니다.");
         }
 
         User user = User.builder()
@@ -89,37 +89,34 @@ class AuthServiceImpl implements AuthService { // 👈 implements UserDetailsSer
             accessToken = jwtTokenProvider.createAccessToken(userDetails);
             refreshToken = jwtTokenProvider.createRefreshToken(userDetails);
         } catch (Exception e) {
-            log.error("JWT 토큰 생성 중 오류 발생 - User: {}, Error: {}", user.getEmail(), e.getMessage());
-            throw new RuntimeException("토큰 생성에 실패했습니다."); // ExceptionHandler가 500으로 처리
+            log.error("JWT 토큰 생성 중 오류 발생 - User: {}, Error: {}", user.getEmail(), e.getMessage(), e);
+            throw new JwtException("토큰 생성에 실패했습니다.", e);
         }
 
         // 5. Redis 저장 단계 로그 및 예외 처리
         try {
             refreshTokenRepo.save(userDetails.getUsername(), refreshToken);
         } catch (Exception e) {
-            log.error("Redis 리프레시 토큰 저장 실패 - User: {}, Error: {}", user.getEmail(), e.getMessage());
-            // 인프라 담당자 판단: Redis 저장 실패를 치명적 오류로 볼지 결정
-            // 여기서는 실패 시 로그만 남기고 일단 진행하거나, 다시 예외를 던질 수 있습니다.
-            throw new RuntimeException("세션 저장소 연결 오류가 발생했습니다.");
+            log.error("Redis 리프레시 토큰 저장 실패 - User: {}, Error: {}", user.getEmail(), e.getMessage(), e);
+            throw new RedisSystemException("세션 저장소 연결 오류가 발생했습니다.", e);
         }
 
         return new LoginResponse(refreshToken, accessToken, user.getNickname());
     }
 
     @Transactional
-    public void logout(String accessToken, String refreshToken) {
-        // 1. Redis에 토큰이 있는지 확인
+    public void logout(String refreshToken) {
+        // 1. 토큰 유효성 검증 및 이메일 추출
+        // 여기서 발생하는 예외(예: 토큰 만료)는 호출한 컨트롤러의 ExceptionHandler가 처리하게 됩니다.
         String email = jwtTokenProvider.getUsername(refreshToken);
-        System.out.println("테스트용=====================" + email);
-        try {
 
+        // 2. Redis에 해당 이메일로 저장된 리프레시 토큰이 있는지 확인
+        if (refreshTokenRepo.hasKey(email)) {
+            // 3. 있으면 삭제
             refreshTokenRepo.delete(email);
-
-        }
-        // 2. 토큰이 없는 경우
-        catch (Exception ex) {
-            log.warn("이미 로그아웃되었거나 존재하지 않는 리프레시 토큰");
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "잘못된 요청입니다.");
+        } else {
+            // 4. 없으면 이미 로그아웃된 상태로 간주하고 경고만 로깅
+            log.warn("이미 로그아웃되었거나 만료된 리프레시 토큰에 대한 로그아웃 요청: {}", email);
         }
     }
 

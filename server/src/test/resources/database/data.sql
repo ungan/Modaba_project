@@ -131,3 +131,5 @@ VALUES (25, 'yves@ssafy.com', 'Yves', 'pass1234')
 INSERT INTO users (user_id, email, nickname, password)
 VALUES (26, 'zelda@ssafy.com', 'Zelda', 'pass1234')
     ON CONFLICT (user_id) DO NOTHING;
+
+SELECT setval('users_user_id_seq', 27, false);

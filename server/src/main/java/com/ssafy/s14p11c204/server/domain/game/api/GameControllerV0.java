@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/api/v0/games")
+@RequestMapping("/api/v0/rooms/{roomId}/game")
 @Tag(name = "GameController", description = "경찰과 도둑 게임과 관련된 API")
 class GameControllerV0 {
     private final GameService gameService;
@@ -28,8 +28,8 @@ class GameControllerV0 {
             @ApiResponse(responseCode = "403", description = "FORBIDDEN : 방장이 아닙니다."),
             @ApiResponse(responseCode = "409", description = "CONFLICT : 전원의 준비가 안 됐습니다."),
     })
-    public ResponseEntity<Void> gameStart(@AuthenticationPrincipal CurrentUser user) {
-        //TODO
+    public ResponseEntity<Void> gameStart(@PathVariable Long roomId, @AuthenticationPrincipal CurrentUser user) {
+        gameService.gameStart(roomId, user.id());
         return ResponseEntity.ok().build();
     }
 
@@ -40,8 +40,8 @@ class GameControllerV0 {
             @ApiResponse(responseCode = "400", description = "BAD REQUEST : 이미 시작된 게임입니다."),
             @ApiResponse(responseCode = "403", description = "FORBIDDEN : 방의 멤버가 아니십니다."),
     })
-    public ResponseEntity<Void> ready(@AuthenticationPrincipal CurrentUser user, boolean isReady) {
-        //TODO
+    public ResponseEntity<Void> ready(@PathVariable Long roomId, @AuthenticationPrincipal CurrentUser user, boolean isReady) {
+        gameService.ready(roomId, user.id(), isReady);
         return ResponseEntity.noContent().build();
     }
 
@@ -51,8 +51,8 @@ class GameControllerV0 {
             @ApiResponse(responseCode = "204", description = "NO CONTENT : 태그 이벤트가 잘 발송되었습니다!"),
             @ApiResponse(responseCode = "404", description = "NOT FOUND : 해당 태그에 대응되는 사용자는 플레이어가 아닙니다.")
     })
-    public ResponseEntity<Void> tag(@AuthenticationPrincipal CurrentUser user, @RequestBody TagRequest tagRequest) {
-        gameService.tagProcess(user.id(), tagRequest);
+    public ResponseEntity<Void> tag(@PathVariable Long roomId, @AuthenticationPrincipal CurrentUser user, @RequestBody TagRequest tagRequest) {
+        gameService.tagProcess(roomId, user.id(), tagRequest);
         return ResponseEntity.noContent().build();
     }
 
@@ -61,8 +61,8 @@ class GameControllerV0 {
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "NO CONTENT : 위치 보고 이벤트가 발송되었습니다!")
     })
-    public ResponseEntity<Void> position(@AuthenticationPrincipal CurrentUser user, @RequestBody MyPosition myPosition) {
-        gameService.refreshPosition(user.id(), myPosition);
+    public ResponseEntity<Void> position(@PathVariable Long roomId, @AuthenticationPrincipal CurrentUser user, @RequestBody MyPosition myPosition) {
+        gameService.refreshPosition(roomId, user.id(), myPosition);
         return ResponseEntity.noContent().build();
     }
 }

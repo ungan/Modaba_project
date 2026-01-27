@@ -12,7 +12,7 @@ public interface AuthService {
 
     LoginResponse login(LoginRequest request);
 
-    void logout(String accessToken, String refreshToken);
+    void logout(String refreshToken);
 
     TokenReissueResponse reissue(TokenReissueRequest request);
 }

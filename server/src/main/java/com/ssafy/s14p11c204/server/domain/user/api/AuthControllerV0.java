@@ -47,20 +47,10 @@ class AuthControllerV0 {
     @Operation(summary = "로그아웃", description = "서버의 리프레시 토큰을 삭제하고 인증을 해제합니다.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "NO CONTENT : 로그아웃이 완료되었습니다!"),
-            @ApiResponse(responseCode = "400", description = "BAD REQUEST : 잘못된 요청입니다.")
+            @ApiResponse(responseCode = "400", description = "BAD REQUEST : 잘못된 요청입니다. (예: 리프레시 토큰 누락)")
     })
-    public ResponseEntity<Void> logOut(
-            @RequestHeader("Authorization") String bearerToken,
-            @Valid @RequestBody LogoutRequest logoutRequest // Body에서 RefreshToken 추출
-    ) {
-        if (bearerToken != null && bearerToken.startsWith("Bearer ")) {
-            String accessToken = bearerToken.substring(7);
-            String refreshToken = logoutRequest.getRefreshToken();
-
-            // Service에 두 토큰을 모두 넘겨 redist에서 토큰 삭제
-            authService.logout(accessToken, refreshToken);
-        }
-
+    public ResponseEntity<Void> logOut(@Valid @RequestBody LogoutRequest logoutRequest) {
+        authService.logout(logoutRequest.getRefreshToken());
         return ResponseEntity.noContent().build();
     }
 

@@ -1,5 +1,7 @@
 package com.ssafy.s14p11c204.server.domain.game.dao;
 
+import com.ssafy.s14p11c204.server.domain.game.ParticipantStatus;
+import com.ssafy.s14p11c204.server.domain.game.RoomStatus;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomRequestDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto;
 import lombok.RequiredArgsConstructor;
@@ -12,23 +14,23 @@ import java.util.List;
 public class RoomDao {
     private final RoomMapper roomMapper;
 
-    public void save(RoomRequestDto dto, Integer hostId, String status) {
+    public void save(RoomRequestDto dto, Long hostId, RoomStatus status) {
         roomMapper.insertRoom(dto, hostId, status);
     }
 
-    public void insertParticipant(Long roomId, Integer userId, String status) {
+    public void insertParticipant(Long roomId, Long userId, ParticipantStatus status) {
         roomMapper.insertParticipant(roomId, userId, status);
     }
 
-    public Long findRoomIdByUserId(Integer userId) {
+    public Long findRoomIdByUserId(Long userId) {
         return roomMapper.findRoomIdByUserId(userId);
     }
 
-    public Integer findHostIdByRoomId(Long roomId) {
+    public Long findHostIdByRoomId(Long roomId) {
         return roomMapper.findHostIdByRoomId(roomId);
     }
 
-    public void deleteParticipant(Long roomId, Integer userId) {
+    public void deleteParticipant(Long roomId, Long userId) {
         roomMapper.deleteParticipant(roomId, userId);
     }
 
@@ -36,11 +38,11 @@ public class RoomDao {
         return roomMapper.countParticipants(roomId);
     }
 
-    public Integer findOldestParticipant(Long roomId) {
+    public Long findOldestParticipant(Long roomId) {
         return roomMapper.findOldestParticipant(roomId);
     }
 
-    public void updateRoomHost(Long roomId, Integer newHostId) {
+    public void updateRoomHost(Long roomId, Long newHostId) {
         roomMapper.updateRoomHost(roomId, newHostId);
     }
 
@@ -52,7 +54,7 @@ public class RoomDao {
         return roomMapper.findRoomById(roomId);
     }
 
-    public boolean existsParticipant(Long roomId, Integer userId) {
+    public boolean existsParticipant(Long roomId, Long userId) {
         return roomMapper.existsParticipant(roomId, userId);
     }
 
@@ -60,15 +62,15 @@ public class RoomDao {
         roomMapper.insertTestUser(email, nickname);
     }
 
-    public Integer findUserIdByEmail(String email) {
+    public Long findUserIdByEmail(String email) {
         return roomMapper.findUserIdByEmail(email);
     }
 
-    public List<RoomResponseDto> findMyRooms(Integer userId) {
+    public List<RoomResponseDto> findMyRooms(Long userId) {
         return roomMapper.findMyRooms(userId);
     }
 
-    public List<RoomResponseDto> findAvailableRooms(Integer userId) {
+    public List<RoomResponseDto> findAvailableRooms(Long userId) {
         return roomMapper.findAvailableRooms(userId);
     }
 

@@ -1,5 +1,7 @@
 package com.ssafy.s14p11c204.server.domain.game.service;
 
+import com.ssafy.s14p11c204.server.domain.game.ParticipantStatus;
+import com.ssafy.s14p11c204.server.domain.game.RoomStatus;
 import com.ssafy.s14p11c204.server.domain.game.dao.RoomDao;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomListResponseDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomRequestDto;
@@ -18,14 +20,14 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     @Transactional
-    public void createRoom(RoomRequestDto dto, Integer hostId) {
+    public void createRoom(RoomRequestDto dto, Long hostId) {
         // 타입에 따른 초기 상태 결정
-        String status = "APPOINTMENT".equals(dto.getRoomType()) ? "SCHEDULED" : "WAITING";
+        RoomStatus status = "APPOINTMENT".equals(dto.getRoomType()) ? RoomStatus.SCHEDULED : RoomStatus.WAITING;
         roomDao.save(dto, hostId, status);
 
         // 방장을 참가자로 등록 (상태: 준비)
         if (dto.getRoomId() != null) {
-            roomDao.insertParticipant(dto.getRoomId(), hostId, "준비");
+            roomDao.insertParticipant(dto.getRoomId(), hostId, ParticipantStatus.READY);
         } else {
             throw new RuntimeException("방 생성 실패: ID를 가져오지 못했습니다.");
         }
@@ -33,9 +35,9 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     @Transactional
-    public void leaveRoom(Long roomId, Integer userId) {
+    public void leaveRoom(Long roomId, Long userId) {
         // 1. 방 존재 여부 및 방장 확인
-        Integer hostId = roomDao.findHostIdByRoomId(roomId);
+        Long hostId = roomDao.findHostIdByRoomId(roomId);
         if (hostId == null) {
             throw new IllegalArgumentException("존재하지 않는 방입니다.");
         }
@@ -54,7 +56,7 @@ public class RoomServiceImpl implements RoomService {
         } else if (isHost) {
             // 5. 방장이 나갔고 인원이 남아있으면 방장 양도
             // 가장 먼저 들어온 사람 (user_id가 가장 작은 사람으로 대체 구현)
-            Integer newHostId = roomDao.findOldestParticipant(roomId);
+            Long newHostId = roomDao.findOldestParticipant(roomId);
             if (newHostId != null) {
                 roomDao.updateRoomHost(roomId, newHostId);
             }
@@ -63,7 +65,7 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     @Transactional
-    public void joinRoom(Long roomId, Integer userId) {
+    public void joinRoom(Long roomId, Long userId) {
         // 1. 방 조회
         RoomRequestDto room = roomDao.findRoomById(roomId);
         if (room == null) {
@@ -82,7 +84,7 @@ public class RoomServiceImpl implements RoomService {
         }
 
         // 4. 참가 (상태: 준비)
-        roomDao.insertParticipant(roomId, userId, "준비");
+        roomDao.insertParticipant(roomId, userId, ParticipantStatus.READY);
     }
 
     @Override
@@ -92,13 +94,13 @@ public class RoomServiceImpl implements RoomService {
     }
 
     @Override
-    public Integer findUserIdByEmail(String email) {
+    public Long findUserIdByEmail(String email) {
         return roomDao.findUserIdByEmail(email);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public RoomListResponseDto findAllRooms(Integer userId) {
+    public RoomListResponseDto findAllRooms(Long userId) {
         List<RoomResponseDto> myRooms = roomDao.findMyRooms(userId);
         List<RoomResponseDto> availableRooms = roomDao.findAvailableRooms(userId);
         return new RoomListResponseDto(myRooms, availableRooms);
@@ -106,13 +108,13 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<RoomResponseDto> findMyRooms(Integer userId) {
+    public List<RoomResponseDto> findMyRooms(Long userId) {
         return roomDao.findMyRooms(userId);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<RoomResponseDto> findAvailableRooms(Integer userId) {
+    public List<RoomResponseDto> findAvailableRooms(Long userId) {
         return roomDao.findAvailableRooms(userId);
     }
 
