@@ -40,7 +40,7 @@ services:
 
   modaba-backend:
     build:
-      context: ./
+      context: ./server
       dockerfile: Dockerfile
     image: modaba-backend:latest
     container_name: modaba-backend
