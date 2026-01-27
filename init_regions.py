@@ -1,7 +1,9 @@
 import os
+import sys
 import json
 import psycopg2
 import psycopg2.extras
+
 
 DB_CONFIG = {
     'host': os.getenv('DB_HOST', 'localhost'),
@@ -11,70 +13,70 @@ DB_CONFIG = {
     'port': int(os.getenv('DB_PORT', 5432))
 }
 
+
 def get_db_connection():
     return psycopg2.connect(**DB_CONFIG)
 
+
 def parse_and_insert():
-    print("1. GeoJSON 파일 로딩 중... (시간이 조금 걸릴 수 있습니다)")
+    conn = None
+    cur = None
     
     try:
-        # encoding='utf-8'은 필수입니다.
+        # Step 1: DB 연결 및 데이터 존재 여부 확인
+        print("1. DB 연결 중...")
+        conn = get_db_connection()
+        cur = conn.cursor()
+        
+        # 이미 데이터가 있는지 확인
+        cur.execute("SELECT COUNT(*) FROM Regions")
+        count = cur.fetchone()[0]
+        
+        if count > 0:
+            print(f"✓ 이미 {count}개의 지역 데이터가 존재합니다. 초기화를 스킵합니다.")
+            return
+        
+        # Step 2: GeoJSON 파일 로딩
+        print("2. GeoJSON 파일 로딩 중...")
         with open('regions.geojson', 'r', encoding='utf-8') as f:
             data = json.load(f)
-    except FileNotFoundError:
-        print("오류: 'regions.geojson' 파일을 찾을 수 없습니다. 파일명과 위치를 확인해주세요.")
-        return
-
-    regions_to_insert = []
-    
-    print("2. 데이터 파싱 중...")
-    
-    # GeoJSON 구조: { "features": [ { "properties": { "adm_nm": "..." }, ... }, ... ] }
-    # vuski/admdongkor 데이터 기준 'adm_nm'에 전체 주소가 들어있습니다.
-    
-    features = data.get('features', [])
-    
-    for feature in features:
-        props = feature.get('properties', {})
-        full_name = props.get('adm_nm') # 예: "서울특별시 종로구 청운동"
         
-        if not full_name:
-            continue
-
-        parts = full_name.split()
+        # Step 3: 데이터 파싱
+        print("3. 데이터 파싱 중...")
+        regions_to_insert = []
+        features = data.get('features', [])
         
-        city = ""
-        district = ""
-        neighborhood = ""
-
-        # 주소 분해 로직 (이전과 동일)
-        if len(parts) == 3:
-            city = parts[0]
-            district = parts[1]
-            neighborhood = parts[2]
-        elif len(parts) == 2:
-            # 세종특별자치시 반곡동
-            city = parts[0]
-            district = "" 
-            neighborhood = parts[1]
-        elif len(parts) >= 4:
-            # 경기도 성남시 분당구 정자동 -> district에 '성남시 분당구'
-            city = parts[0]
-            district = f"{parts[1]} {parts[2]}"
-            neighborhood = parts[3]
-        else:
-            continue
-
-        regions_to_insert.append((city, district, neighborhood))
-
-    print(f"3. DB 삽입 시작 (총 {len(regions_to_insert)} 건)...")
-    
-    conn = get_db_connection()
-    cur = conn.cursor()
-
-    try:
-        # 기존 데이터가 있다면 삭제하고 다시 넣기 (선택사항, 필요 없으면 주석 처리)
-        # cur.execute("TRUNCATE TABLE Regions RESTART IDENTITY CASCADE;") 
+        for feature in features:
+            props = feature.get('properties', {})
+            full_name = props.get('adm_nm')
+            
+            if not full_name:
+                continue
+            
+            parts = full_name.split()
+            city = ""
+            district = ""
+            neighborhood = ""
+            
+            if len(parts) == 3:
+                city = parts[0]
+                district = parts[1]
+                neighborhood = parts[2]
+            elif len(parts) == 2:
+                city = parts[0]
+                district = ""
+                neighborhood = parts[1]
+            elif len(parts) >= 4:
+                city = parts[0]
+                district = f"{parts[1]} {parts[2]}"
+                neighborhood = parts[3]
+            else:
+                continue
+            
+            regions_to_insert.append((city, district, neighborhood))
+        
+        # Step 4: DB에 삽입
+        print(f"4. DB 삽입 시작 (총 {len(regions_to_insert)} 건)...")
         
         insert_query = """
             INSERT INTO Regions (city, district, neighborhood)
@@ -83,15 +85,32 @@ def parse_and_insert():
         
         psycopg2.extras.execute_batch(cur, insert_query, regions_to_insert)
         conn.commit()
-        print("성공! 모든 지역 데이터가 DB에 저장되었습니다.")
+        
+        print(f"✓ 성공! {len(regions_to_insert)}개의 지역 데이터가 DB에 저장되었습니다.")
+        
+    except FileNotFoundError as e:
+        print(f"✗ 오류: 'regions.geojson' 파일을 찾을 수 없습니다.")
+        print(f"  상세: {e}")
+        sys.exit(1)
+        
+    except psycopg2.Error as e:
+        print(f"✗ DB 에러 발생: {e}")
+        if conn:
+            conn.rollback()
+        sys.exit(1)
         
     except Exception as e:
-        conn.rollback()
-        print(f"DB 에러 발생: {e}")
+        print(f"✗ 예상치 못한 오류 발생: {e}")
+        if conn:
+            conn.rollback()
+        sys.exit(1)
         
     finally:
-        cur.close()
-        conn.close()
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+
 
 if __name__ == "__main__":
     parse_and_insert()
