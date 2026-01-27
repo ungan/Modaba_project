@@ -8,7 +8,7 @@ COPY gradlew .
 COPY gradle gradle
 COPY build.gradle.kts .
 COPY settings.gradle.kts .
-COPY gradle.properties .
+#COPY gradle.properties .
 
 # 소스 코드 복사
 COPY src src
