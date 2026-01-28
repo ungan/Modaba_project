@@ -1,14 +1,12 @@
 package com.ssafy.s14p11c204.server.domain.user.api;
 
-import com.ssafy.s14p11c204.server.domain.user.dto.CurrentUser;
-import com.ssafy.s14p11c204.server.domain.user.dto.ProfileSimpleResponse;
-import com.ssafy.s14p11c204.server.domain.user.dto.ProfileUpdateRequest;
-import com.ssafy.s14p11c204.server.domain.user.dto.PwUpdateRequest;
+import com.ssafy.s14p11c204.server.domain.user.dto.*;
 import com.ssafy.s14p11c204.server.domain.user.service.AccountService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -25,8 +23,10 @@ import org.springframework.web.bind.annotation.*;
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "OK : 조회에 성공했습니다!"),
     })
-    ResponseEntity<ProfileSimpleResponse> getProfile(@AuthenticationPrincipal CurrentUser currentUser) {
-        return ResponseEntity.ok(accountService.getProfile(currentUser.id()));
+    ResponseEntity<ProfileDetailResponse> getMyProfile(@AuthenticationPrincipal CurrentUser currentUser) {
+        return ResponseEntity.ok(
+                accountService.getDetailedProfile(currentUser.id())
+        );
     }
 
     @PatchMapping
@@ -37,7 +37,7 @@ import org.springframework.web.bind.annotation.*;
             @ApiResponse(responseCode = "409", description = "CONFLICT : 닉네임 중복이 발생했습니다."),
     })
     ResponseEntity<Void> updateProfile(
-            @AuthenticationPrincipal CurrentUser currentUser, @RequestBody ProfileUpdateRequest request) {
+            @AuthenticationPrincipal CurrentUser currentUser, @Valid @RequestBody ProfileUpdateRequest request) {
         accountService.updateProfile(currentUser.id(), request);
         return ResponseEntity.ok().build();
     }

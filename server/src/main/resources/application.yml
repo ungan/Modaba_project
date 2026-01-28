@@ -5,6 +5,7 @@ server:
 spring:
   sql:
     init:
+
       schema-locations: classpath:database/schema.sql
       data-locations: classpath:database/data.sql
       continue-on-error: true
@@ -16,7 +17,7 @@ spring:
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    password: "${DB_PASSWORD}"
   data:
     redis:
       host: ${REDIS_HOST:localhost}
