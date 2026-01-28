@@ -1,7 +1,8 @@
 package com.ssafy.s14p11c204.server.domain.game.service;
 
+import com.ssafy.s14p11c204.server.domain.game.RoomStatus;
 import com.ssafy.s14p11c204.server.domain.game.dao.RoomDao;
-import com.ssafy.s14p11c204.server.domain.game.dao.GameMapper; // 패키지 경로 수정
+import com.ssafy.s14p11c204.server.domain.game.dao.GameMapper;
 import com.ssafy.s14p11c204.server.domain.game.dto.GameResultDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomRequestDto;
@@ -71,14 +72,14 @@ class GameServiceTest {
 
         // 아직 시작 안 함
         RoomResponseDto roomBefore = roomService.findMyRooms("유저1").get(0);
-        assertThat(roomBefore.getStatus()).isEqualTo("WAITING");
+        assertThat(roomBefore.getStatus()).isEqualTo(RoomStatus.WAITING); // ENUM 비교
 
         // when
         roomService.joinRoom(roomId, "유저4");
 
         // then
         RoomResponseDto roomAfter = roomService.findMyRooms("유저1").get(0);
-        assertThat(roomAfter.getStatus()).isEqualTo("PLAYING");
+        assertThat(roomAfter.getStatus()).isEqualTo(RoomStatus.PLAYING); // ENUM 비교
 
         List<GameResultDto.PlayerResultDto> participants = gameMapper.findGameParticipants(roomId);
         assertThat(participants).hasSize(MAX_USER);
@@ -104,7 +105,7 @@ class GameServiceTest {
 
         // then
         RoomResponseDto roomAfter = roomService.findMyRooms("유저1").get(0);
-        assertThat(roomAfter.getStatus()).isEqualTo("FINISHED");
+        assertThat(roomAfter.getStatus()).isEqualTo(RoomStatus.FINISHED); // ENUM 비교
 
         List<GameResultDto.PlayerResultDto> results = result.getPlayerResults();
         for (GameResultDto.PlayerResultDto player : results) {
