@@ -1,24 +1,26 @@
 package com.ssafy.s14p11c204.server.domain.game.service;
 
-import com.ssafy.s14p11c204.server.domain.game.RoomStatus;
-import com.ssafy.s14p11c204.server.domain.game.dao.GameMapper;
 import com.ssafy.s14p11c204.server.domain.game.dao.RoomDao;
+import com.ssafy.s14p11c204.server.domain.game.dao.GameMapper; // 패키지 경로 수정
 import com.ssafy.s14p11c204.server.domain.game.dto.GameResultDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomRequestDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto;
-import com.ssafy.s14p11c204.server.global.util.IntegrationTestUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
-class GameServiceTest implements IntegrationTestUtil {
+@SpringBootTest
+@Transactional
+class GameServiceTest {
 
     @Autowired
     private RoomService roomService;
@@ -34,18 +36,18 @@ class GameServiceTest implements IntegrationTestUtil {
 
     private Long roomId;
     private final int MAX_USER = 4;
-    private Long hostId;
 
     @BeforeEach
     void setUp() {
+        // 0. 테스트용 지역 생성
         roomDao.insertTestRegion(960, "광주광역시", "북구", "용봉동");
 
+        // 1. 유저 4명 생성
         for (int i = 1; i <= MAX_USER; i++) {
             roomService.createTestUser("user" + i + "@test.com", "유저" + i);
         }
-        
-        hostId = roomDao.findUserIdByEmail("user1@test.com");
 
+        // 2. 방 생성 (방장: 유저1)
         RoomRequestDto request = RoomRequestDto.builder()
                 .title("게임 테스트 방")
                 .roomType("KYUNGDO")
@@ -56,7 +58,7 @@ class GameServiceTest implements IntegrationTestUtil {
                 .targetLng(127.0)
                 .regionId(960)
                 .build();
-        roomService.createRoom(request, hostId);
+        roomService.createRoom(request, "유저1");
         roomId = request.getRoomId();
     }
 
@@ -64,55 +66,55 @@ class GameServiceTest implements IntegrationTestUtil {
     @DisplayName("인원이 꽉 차면 게임 자동 시작 및 역할 배정")
     void autoStartGame() {
         // given
-        Long user2Id = roomDao.findUserIdByEmail("user2@test.com");
-        Long user3Id = roomDao.findUserIdByEmail("user3@test.com");
-        Long user4Id = roomDao.findUserIdByEmail("user4@test.com");
+        roomService.joinRoom(roomId, "유저2");
+        roomService.joinRoom(roomId, "유저3");
 
-        roomService.joinRoom(roomId, user2Id);
-        roomService.joinRoom(roomId, user3Id);
-
-        RoomResponseDto roomBefore = roomDao.findMyRooms(hostId).get(0);
-        assertEquals(RoomStatus.WAITING, roomBefore.getStatus());
+        // 아직 시작 안 함
+        RoomResponseDto roomBefore = roomService.findMyRooms("유저1").get(0);
+        assertThat(roomBefore.getStatus()).isEqualTo("WAITING");
 
         // when
-        roomService.joinRoom(roomId, user4Id);
+        roomService.joinRoom(roomId, "유저4");
 
         // then
-        RoomResponseDto roomAfter = roomDao.findMyRooms(hostId).get(0);
-        assertEquals(RoomStatus.PLAYING, roomAfter.getStatus());
+        RoomResponseDto roomAfter = roomService.findMyRooms("유저1").get(0);
+        assertThat(roomAfter.getStatus()).isEqualTo("PLAYING");
 
         List<GameResultDto.PlayerResultDto> participants = gameMapper.findGameParticipants(roomId);
-        assertEquals(MAX_USER, participants.size());
+        assertThat(participants).hasSize(MAX_USER);
         
         long policeCount = participants.stream().filter(p -> p.getRole() == PlayerRole.POLICE).count();
         long thiefCount = participants.stream().filter(p -> p.getRole() == PlayerRole.THIEF).count();
 
-        assertTrue(policeCount > 0);
-        assertTrue(thiefCount > 0);
-        assertEquals(MAX_USER, (int)(policeCount + thiefCount));
+        assertThat(policeCount).isGreaterThan(0);
+        assertThat(thiefCount).isGreaterThan(0);
+        assertThat(policeCount + thiefCount).isEqualTo(MAX_USER);
     }
 
     @Test
     @DisplayName("게임 종료 및 MMR 정산 테스트")
     void finishGameAndCalculateMmr() {
         // given
-        roomService.joinRoom(roomId, roomDao.findUserIdByEmail("user2@test.com"));
-        roomService.joinRoom(roomId, roomDao.findUserIdByEmail("user3@test.com"));
-        roomService.joinRoom(roomId, roomDao.findUserIdByEmail("user4@test.com"));
+        roomService.joinRoom(roomId, "유저2");
+        roomService.joinRoom(roomId, "유저3");
+        roomService.joinRoom(roomId, "유저4");
 
         // when
         GameResultDto result = gameResultService.processGameResult(roomId, "POLICE");
 
         // then
-        RoomResponseDto roomAfter = roomDao.findMyRooms(hostId).get(0);
-        assertEquals(RoomStatus.FINISHED, roomAfter.getStatus());
+        RoomResponseDto roomAfter = roomService.findMyRooms("유저1").get(0);
+        assertThat(roomAfter.getStatus()).isEqualTo("FINISHED");
 
         List<GameResultDto.PlayerResultDto> results = result.getPlayerResults();
         for (GameResultDto.PlayerResultDto player : results) {
+            assertThat(player.getNewMmr()).isNotNull();
+            assertThat(player.getChangeValue()).isNotNull();
+            
             if (player.getRole() == PlayerRole.POLICE) {
-                assertTrue(player.getNewMmr() > player.getOldMmr());
+                assertThat(player.getNewMmr()).isGreaterThan(player.getOldMmr());
             } else {
-                assertTrue(player.getNewMmr() <= player.getOldMmr());
+                assertThat(player.getNewMmr()).isLessThanOrEqualTo(player.getOldMmr());
             }
         }
     }
