@@ -12,7 +12,7 @@ public interface GameMapper {
     // 게임 참가자 정보 조회 (MMR, 역할, 탈주 여부 등)
     List<GameResultDto.PlayerResultDto> findGameParticipants(@Param("roomId") Long roomId);
 
-    // 유저 MMR 업데이트 (Integer -> Long으로 변경)
+    // 유저 MMR 업데이트
     void updateUserMmr(@Param("userId") Long userId, @Param("newMmr") Integer newMmr);
 
     // MMR 변동 이력 저장

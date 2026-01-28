@@ -1,5 +1,7 @@
 package com.ssafy.s14p11c204.server.global.util;
 
+import com.ssafy.s14p11c204.server.domain.user.User;
+import com.ssafy.s14p11c204.server.domain.user.dto.CurrentUser;
 import com.ssafy.s14p11c204.server.global.properties.JwtProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -9,8 +11,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Component;
-
-import com.ssafy.s14p11c204.server.domain.user.dto.CurrentUser;
 
 import java.time.Duration;
 import java.util.Date;
@@ -31,12 +31,11 @@ public class JwtTokenProvider {
                 Map.of(
                         "type", "access",
                         "userId", userId,
-                        "nickname", nickName // 닉네임 추가
+                        "nickname", nickName
                 ));
     }
 
     public String createRefreshToken(UserDetails userDetails) {
-
         String userName = userDetails.getUsername();
         return createToken(userName, jwtProperties.getRefreshTokenValidityInSeconds(), Map.of("type", "refresh"));
     }
@@ -82,12 +81,26 @@ public class JwtTokenProvider {
     }
 
     public Authentication getAuthentication(String token) {
-        String username = getUsername(token);
-        UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+        Claims claims = parseClaims(token);
+        String email = claims.getSubject();
+        
+        // 토큰에서 userId와 nickname 추출
+        Long userId = claims.get("userId", Long.class);
+        String nickname = claims.get("nickname", String.class);
+        
+        // CurrentUser 객체 직접 생성 (기존 CurrentUser 구조에 맞춤)
+        CurrentUser currentUser = new CurrentUser(
+                userId != null ? userId : 0L, // null 방지 (long 타입 호환)
+                email,
+                nickname != null ? nickname : "",
+                "", // password
+                User.Role.USER // role (기본값)
+        );
+
         return new UsernamePasswordAuthenticationToken(
-                userDetails,
+                currentUser,
                 null,
-                userDetails.getAuthorities());
+                currentUser.getAuthorities());
     }
 
     private Claims parseClaims(String token) {

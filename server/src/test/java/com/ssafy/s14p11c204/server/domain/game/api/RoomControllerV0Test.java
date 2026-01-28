@@ -58,8 +58,9 @@ class RoomControllerV0Test {
         @DisplayName("내 방 목록을 조회한다")
         void findMyRooms() throws Exception {
             // Given
+            // roomType을 "KYUNGDO"로 수정 (Enum 정의에 맞춰서)
             RoomResponseDto room = new RoomResponseDto(1L, "My Room", "KYUNGDO", 8, 1, RoomStatus.WAITING, null, "서울", 1, "서울", 1, "Host");
-            given(roomService.findMyRooms(FRANK.nickname())).willReturn(List.of(room));
+            given(roomService.findMyRooms(FRANK.id())).willReturn(List.of(room));
 
             // When & Then
             mockMvc.perform(get("/api/v0/rooms/me")
@@ -67,14 +68,14 @@ class RoomControllerV0Test {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$[0].title").value("My Room"));
 
-            verify(roomService).findMyRooms(FRANK.nickname());
+            verify(roomService).findMyRooms(FRANK.id());
         }
 
         @Test
         @DisplayName("참여 가능한 방 목록을 조회한다")
         void findAvailableRooms() throws Exception {
             // Given
-            given(roomService.findAvailableRooms(FRANK.nickname())).willReturn(Collections.emptyList());
+            given(roomService.findAvailableRooms(FRANK.id())).willReturn(Collections.emptyList());
 
             // When & Then
             mockMvc.perform(get("/api/v0/rooms")
@@ -82,7 +83,7 @@ class RoomControllerV0Test {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$").isArray());
 
-            verify(roomService).findAvailableRooms(FRANK.nickname());
+            verify(roomService).findAvailableRooms(FRANK.id());
         }
 
         @Test
@@ -115,7 +116,7 @@ class RoomControllerV0Test {
             requestDto.setTitle("Test Room");
             requestDto.setMaxUser(8);
             requestDto.setPlaceName("서울");
-            requestDto.setRoomType("KYUNGDO");
+            requestDto.setRoomType("KYUNGDO"); // "NORMAL" -> "KYUNGDO"
             requestDto.setRegionId(1);
 
             // When & Then
@@ -126,7 +127,7 @@ class RoomControllerV0Test {
                             .content(objectMapper.writeValueAsString(requestDto)))
                     .andExpect(status().isCreated());
 
-            verify(roomService).createRoom(any(RoomRequestDto.class), eq(FRANK.nickname()));
+            verify(roomService).createRoom(any(RoomRequestDto.class), eq(FRANK.id()));
         }
 
         @Test
@@ -139,11 +140,11 @@ class RoomControllerV0Test {
                             .with(csrf()))
                     .andExpect(status().isOk());
 
-            verify(roomService).joinRoom(roomIdToJoin, FRANK.nickname());
+            verify(roomService).joinRoom(roomIdToJoin, FRANK.id());
         }
 
         @Test
-        @DisplayName("인증된 사용자는 방에서 나갑니다")
+        @DisplayName("인증된 사용자는 방에서 나갈 수 있다")
         void leaveRoom_Success() throws Exception {
             // When & Then
             Long roomIdToLeave = 456L;
@@ -152,7 +153,7 @@ class RoomControllerV0Test {
                             .with(csrf()))
                     .andExpect(status().isNoContent());
 
-            verify(roomService).leaveRoom(roomIdToLeave, FRANK.nickname());
+            verify(roomService).leaveRoom(roomIdToLeave, FRANK.id());
         }
     }
 }
