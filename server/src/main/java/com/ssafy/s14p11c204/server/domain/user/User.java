@@ -21,9 +21,17 @@ public class User {
     private String password;
     private Role role;
     private String imageLink;
+    private boolean isActive;
+    private Provider provider;
 
     public enum Role {
         USER,
         ADMIN
+    }
+
+    public enum Provider {
+        LOCAL,
+        KAKAO,
+        GOOGLE
     }
 }

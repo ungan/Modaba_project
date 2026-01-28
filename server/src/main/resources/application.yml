@@ -11,6 +11,7 @@ spring:
   config:
     import:
       - optional:file:.env[.properties]
+      - optional:application-secret.yml
   application:
     name: server
   datasource:

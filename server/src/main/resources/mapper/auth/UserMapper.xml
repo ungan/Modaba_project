@@ -11,6 +11,9 @@
         <result property="nickname" column="nickname"/>
         <result property="password" column="password"/>
         <result property="role" column="role"/>
+        <result property="imageLink" column="profile_image_url"/>
+        <result property="provider" column="provider"/>
+        <result property="isActive" column="is_active"/>
     </resultMap>
 
     <!-- 이메일 중복 체크 -->
@@ -35,5 +38,22 @@
         FROM users
         WHERE email = #{email}
     </select>
+
+    <!-- 이메일로 카카오 사용자 조회 -->
+    <select id="findKakaoByEmail" parameterType="map" resultMap="UserResultMap">
+        SELECT user_id, email, nickname, password, role, provider
+        FROM users
+        WHERE provider = #{provider}::provider_type
+        AND email = #{email}
+    </select>
+
+    <!-- 사용자 정보 업데이트 -->
+    <update id="update" parameterType="com.ssafy.s14p11c204.server.domain.user.User">
+        UPDATE users 
+        SET password = #{password}, 
+            profile_image_url = #{imageLink}, 
+            is_active = #{isActive}
+        WHERE user_id = #{id}
+    </update>
 
 </mapper>
