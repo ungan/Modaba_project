@@ -4,6 +4,7 @@ import com.ssafy.s14p11c204.server.domain.chat.dto.ChatMessageDto;
 import com.ssafy.s14p11c204.server.domain.chat.dto.MessageType;
 import com.ssafy.s14p11c204.server.domain.chat.service.RedisPublisher;
 import com.ssafy.s14p11c204.server.domain.game.dao.RoomDao;
+import com.ssafy.s14p11c204.server.domain.game.dao.RoomMapper;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,38 +22,69 @@ import java.util.List;
 public class SchedulerService {
 
     private final RoomDao roomDao;
+    private final RoomMapper roomMapper;
+    private final GameResultService gameResultService;
     private final RedisPublisher redisPublisher;
     private final ChannelTopic channelTopic;
 
-    // 1분마다 실행
-    @Scheduled(cron = "0 * * * * *")
+    // 1시간 전 알림 (기존 로직)
+    @Scheduled(cron = "0 * * * * *") // 매 분 0초에 실행
     @Transactional
     public void checkUpcomingRooms() {
         LocalDateTime now = LocalDateTime.now();
-        // 1시간 뒤 ~ 1시간 1분 뒤 사이에 시작하는 방 조회
-        LocalDateTime startTime = now.plusHours(1);
-        LocalDateTime endTime = startTime.plusMinutes(1);
+        LocalDateTime oneHourLater = now.plusHours(1);
+        LocalDateTime oneHourLaterPlusOneMinute = oneHourLater.plusMinutes(1);
 
-        log.info("Scheduler running at {}. Searching rooms between {} and {}", now, startTime, endTime);
+        log.info("Scheduler running at {}. Searching rooms between {} and {}", now, oneHourLater, oneHourLaterPlusOneMinute);
 
-        List<RoomResponseDto> rooms = roomDao.findRoomsStartingSoon(startTime, endTime);
-        log.info("Found {} rooms starting soon.", rooms.size());
+        List<RoomResponseDto> rooms = roomDao.findRoomsStartingSoon(oneHourLater, oneHourLaterPlusOneMinute);
+        
+        if (rooms.isEmpty()) {
+            log.info("Found 0 rooms starting soon.");
+        } else {
+            log.info("Found {} rooms starting soon.", rooms.size());
+        }
 
         for (RoomResponseDto room : rooms) {
-            log.info("Room {} is starting soon. Sending notification.", room.getRoomId());
-
-            // 1. 방 상태 변경 (WAITING -> PLAYING or TRACKING)
-            // 여기서는 PLAYING으로 변경한다고 가정
-            roomDao.updateRoomStatus(room.getRoomId(), "PLAYING");
-
-            // 2. 채팅방에 시스템 메시지 전송
+            log.info("Sending notification for room {}", room.getRoomId());
+            
             ChatMessageDto message = ChatMessageDto.builder()
                     .roomId(room.getRoomId())
-                    .senderId(null) // 시스템 메시지
+                    .senderId(null)
                     .senderNickname("SYSTEM")
-                    .message("약속 시간 1시간 전입니다. 위치 공유가 시작됩니다!")
+                    .message("약속 시간 1시간 전입니다! 잊지 않으셨죠?")
                     .type(MessageType.EVENT)
-                    .createdAt(now)
+                    .createdAt(LocalDateTime.now())
+                    .build();
+
+            redisPublisher.publish(channelTopic, message);
+        }
+    }
+
+    // 게임 시간 초과 체크 (추가됨)
+    // 매 분마다 실행하여 15분 이상 지난 게임을 강제 종료 (도둑 승리)
+    @Scheduled(cron = "0 * * * * *") 
+    @Transactional
+    public void checkTimeOverGames() {
+        // 제한 시간: 15분 (테스트를 위해 짧게 설정 가능)
+        int timeLimitMinutes = 15;
+        LocalDateTime timeLimit = LocalDateTime.now().minusMinutes(timeLimitMinutes);
+
+        List<Long> timeOverRoomIds = roomMapper.findTimeOverRooms(timeLimit);
+
+        for (Long roomId : timeOverRoomIds) {
+            log.info("Game time over for room {}. Force finish (Thief Win).", roomId);
+            
+            // 도둑 승리로 게임 종료 처리
+            gameResultService.processGameResult(roomId, "THIEF");
+            
+            // 알림 전송
+            ChatMessageDto message = ChatMessageDto.builder()
+                    .roomId(roomId)
+                    .senderId(null)
+                    .senderNickname("SYSTEM")
+                    .message("제한 시간이 초과되었습니다. 도둑 팀 승리!")
+                    .type(MessageType.GAME_END) // GAME_END 타입 사용
                     .build();
 
             redisPublisher.publish(channelTopic, message);

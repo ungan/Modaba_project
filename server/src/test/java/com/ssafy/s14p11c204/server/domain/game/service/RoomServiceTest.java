@@ -3,18 +3,21 @@ package com.ssafy.s14p11c204.server.domain.game.service;
 import com.ssafy.s14p11c204.server.domain.game.dao.RoomDao;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomRequestDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto;
-import com.ssafy.s14p11c204.server.global.util.IntegrationTestUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class RoomServiceTest implements IntegrationTestUtil {
+@SpringBootTest
+@Transactional
+class RoomServiceTest {
 
     @Autowired
     private RoomService roomService;
@@ -22,18 +25,15 @@ class RoomServiceTest implements IntegrationTestUtil {
     @Autowired
     private RoomDao roomDao;
 
-    private Long hostId;
-    private Long userId;
     private String hostNickname = "테스트방장";
     private String userNickname = "테스트참가자";
 
     @BeforeEach
     void setUp() {
+        // 테스트용 지역 및 유저 생성
         roomDao.insertTestRegion(960, "광주광역시", "북구", "용봉동");
         roomService.createTestUser("host@test.com", hostNickname);
         roomService.createTestUser("user@test.com", userNickname);
-        hostId = roomDao.findUserIdByEmail("host@test.com");
-        userId = roomDao.findUserIdByEmail("user@test.com");
     }
 
     @Test
@@ -52,10 +52,10 @@ class RoomServiceTest implements IntegrationTestUtil {
                 .build();
 
         // when
-        roomService.createRoom(request, hostId);
+        roomService.createRoom(request, hostNickname);
 
         // then
-        List<RoomResponseDto> myRooms = roomService.findMyRooms(hostId);
+        List<RoomResponseDto> myRooms = roomService.findMyRooms(hostNickname);
         assertEquals(1, myRooms.size());
         assertEquals("테스트 방", myRooms.get(0).getTitle());
         assertEquals(hostNickname, myRooms.get(0).getHostNickname());
@@ -71,19 +71,19 @@ class RoomServiceTest implements IntegrationTestUtil {
                 .maxUser(4)
                 .regionId(960)
                 .build();
-        roomService.createRoom(request, hostId);
+        roomService.createRoom(request, hostNickname);
         Long roomId = request.getRoomId();
 
         // when
-        roomService.joinRoom(roomId, userId);
+        roomService.joinRoom(roomId, userNickname);
 
         // then
-        List<RoomResponseDto> myRooms = roomService.findMyRooms(userId);
+        List<RoomResponseDto> myRooms = roomService.findMyRooms(userNickname);
         assertEquals(1, myRooms.size());
         assertEquals(roomId, myRooms.get(0).getRoomId());
         
         int count = roomDao.countParticipants(roomId);
-        assertEquals(2, count);
+        assertEquals(2, count); // 방장 + 참가자
     }
 
     @Test
@@ -96,11 +96,12 @@ class RoomServiceTest implements IntegrationTestUtil {
                 .maxUser(4)
                 .regionId(960)
                 .build();
-        roomService.createRoom(request, hostId);
+        roomService.createRoom(request, hostNickname);
         Long roomId = request.getRoomId();
 
         // when & then
-        assertThrows(IllegalStateException.class, () -> roomService.joinRoom(roomId, hostId));
+        // 방장은 이미 참가 상태이므로 다시 참가하면 예외 발생
+        assertThrows(IllegalStateException.class, () -> roomService.joinRoom(roomId, hostNickname));
     }
 
     @Test
@@ -113,18 +114,18 @@ class RoomServiceTest implements IntegrationTestUtil {
                 .maxUser(4)
                 .regionId(960)
                 .build();
-        roomService.createRoom(request, hostId);
+        roomService.createRoom(request, hostNickname);
         Long roomId = request.getRoomId();
-        roomService.joinRoom(roomId, userId);
+        roomService.joinRoom(roomId, userNickname);
 
         // when
-        roomService.leaveRoom(roomId, userId);
+        roomService.leaveRoom(roomId, userNickname);
 
         // then
-        List<RoomResponseDto> myRooms = roomService.findMyRooms(userId);
+        List<RoomResponseDto> myRooms = roomService.findMyRooms(userNickname);
         assertTrue(myRooms.isEmpty());
 
         int count = roomDao.countParticipants(roomId);
-        assertEquals(1, count);
+        assertEquals(1, count); // 방장만 남음
     }
 }
