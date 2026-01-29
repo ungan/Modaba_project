@@ -11,7 +11,7 @@
             <arg column="email" javaType="String"/>
             <arg column="nickname" javaType="String"/>
             <arg column="password" javaType="String"/>
-            <arg column="role" javaType="String"/>
+            <arg column="role" javaType="com.ssafy.s14p11c204.server.domain.user.User$Role"/>
         </constructor>
     </resultMap>
 
@@ -27,25 +27,32 @@
         </constructor>
     </resultMap>
 
+    <resultMap id="AppointmentRecordMap" type="com.ssafy.s14p11c204.server.domain.social.dto.AppointmentRecord">
+    </resultMap>
+
     <resultMap id="ProfileDetailResponseMap" type="com.ssafy.s14p11c204.server.domain.user.dto.ProfileDetailResponse">
         <constructor>
-            <arg column="user_id" javaType="long"/>
+            <idArg column="user_id" javaType="long"/>
             <arg column="nickname" javaType="String"/>
             <arg column="image_link" javaType="String"/>
-            <arg resultMap="GyeongdoRecordMap"/>
-            <arg column="dummy_appointment" javaType="com.ssafy.s14p11c204.server.domain.social.dto.AppointmentRecord"/>
+
+            <arg resultMap="GyeongdoRecordMap" javaType="com.ssafy.s14p11c204.server.domain.game.dto.GyeongdoRecord"/>
+
+            <arg resultMap="AppointmentRecordMap"
+                 javaType="com.ssafy.s14p11c204.server.domain.social.dto.AppointmentRecord"
+                 column="dummy_appointment"/>
         </constructor>
     </resultMap>
 
     <!-- UID로 사용자 인증 조회 (비밀번호 재설정 시 사용) -->
-    <select id="findPrincipalById" parameterType="long" resultMap="CurrentUserResultMap">
+    <select id="selectCurrentUserById" parameterType="long" resultMap="CurrentUserResultMap">
         SELECT user_id, email, nickname, password, role
         FROM users
-        WHERE user_id = #{id}
+        WHERE user_id = #{userId}
     </select>
 
     <!-- 이메일로 사용자 인증 조회 (로그인, 비밀번호 초기화 시 사용) -->
-    <select id="findPrincipalByEmail" parameterType="string" resultMap="CurrentUserResultMap">
+    <select id="selectCurrentUserByEmail" parameterType="string" resultMap="CurrentUserResultMap">
         SELECT user_id, email, nickname, password, role
         FROM users
         WHERE email = #{email}
@@ -54,8 +61,8 @@
     <update id="updateProfile">
         UPDATE users
         <set>
-            <if test="nickname != null">nickname = #{nickname}</if>
-            <if test="image_link != null">image_link = #{imageUrl}</if>
+            <if test="nickname != null">nickname = #{nickname},</if>
+            <if test="imageUrl != null">profile_image_url = #{imageUrl},</if>
         </set>
         WHERE user_id = #{userId}
     </update>
@@ -63,16 +70,16 @@
     <update id="updatePassword">
         UPDATE users
         SET
-            password = #{password},
+            password = #{newPassword},
             updated_at = NOW()
-        WHERE user_id = #{id}
+        WHERE user_id = #{userId}
     </update>
 
-    <select id="findProfileDetailById" resultMap="ProfileDetailResponseMap">
+    <select id="selectDetailedProfile" resultMap="ProfileDetailResponseMap">
         SELECT
             u.user_id,
             u.nickname,
-            u.image_link,
+            u.profile_image_url as image_link,
             -- 경도 전적 데이터 (없으면 0)
             COALESCE(g.police_win, 0) as police_win,
             COALESCE(g.police_lose, 0) as police_lose,
@@ -84,7 +91,7 @@
             NULL as dummy_appointment
         FROM users u
                  LEFT OUTER JOIN gyeongdo_records g ON u.user_id = g.user_id
-        WHERE u.user_id = #{id}
+        WHERE u.user_id = #{userId}
     </select>
 
 </mapper>

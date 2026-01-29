@@ -9,7 +9,7 @@ import lombok.Builder;
 
 @Builder
 public record ProfileDetailResponse(
-        @Positive long id,
+        @Positive Long id,
         @NicknameFormat String nickname,
         @Nullable String imageLink, // 이상 3개는 ProfileSimpleResponse에도 있는 객체
         @Nullable GyeongdoRecord gyeongdoRecord,

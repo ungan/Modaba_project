@@ -1,8 +1,9 @@
 -- ========================================================
--- SECTION 0: Clean Up (Drop everything EXCEPT regions)
+-- SECTION 0: Clean Up
 -- ========================================================
+CREATE EXTENSION IF NOT EXISTS postgis;
 
--- 1. Drop Tables (Order matters due to foreign keys)
+-- 1. Drop Tables (외래 키 제약 조건 때문에 순서가 중요합니다)
 DROP TABLE IF EXISTS mmr_history CASCADE;
 DROP TABLE IF EXISTS chat_logs CASCADE;
 DROP TABLE IF EXISTS user_inventory CASCADE;
@@ -12,10 +13,11 @@ DROP TABLE IF EXISTS game_sessions CASCADE;
 DROP TABLE IF EXISTS room_participants CASCADE;
 DROP TABLE IF EXISTS rooms CASCADE;
 DROP TABLE IF EXISTS friendships CASCADE;
+DROP TABLE IF EXISTS gyeongdo_records CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
--- regions table is PRESERVED (Do not drop)
+-- Regions 테이블은 보존 (데이터가 크므로)
 
--- 2. Drop Types (Enum types)
+-- 2. Drop Types
 DROP TYPE IF EXISTS item_type_enum CASCADE;
 DROP TYPE IF EXISTS action_type CASCADE;
 DROP TYPE IF EXISTS player_role CASCADE;
@@ -34,12 +36,10 @@ DROP TYPE IF EXISTS user_role CASCADE;
 CREATE TYPE user_role AS ENUM ('USER', 'ADMIN');
 CREATE TYPE provider_type AS ENUM ('LOCAL', 'KAKAO', 'GOOGLE');
 CREATE TYPE friendship_status AS ENUM ('PENDING', 'ACCEPTED');
-CREATE TYPE room_type AS ENUM ('GENERAL', 'GAME', 'FOCUS'); -- APPOINTMENT, KYUNGDO -> GENERAL, GAME 등으로 변경된 듯? (확인 필요)
--- 만약 기존 코드와 맞추려면 아래 주석 해제 후 위 줄 삭제
--- CREATE TYPE room_type AS ENUM ('APPOINTMENT', 'KYUNGDO', 'FOCUS');
-
+CREATE TYPE room_type AS ENUM ('APPOINTMENT', 'KYUNGDO', 'FOCUS');
 CREATE TYPE room_status AS ENUM ('WAITING', 'PLAYING', 'SCHEDULED', 'FINISHED');
-CREATE TYPE participant_status AS ENUM ('준비', '이동', '도착');
+-- '준비'와 같은 한글 대신 영문 대문자로 통일 (Spring Enum 매핑 안정성)
+CREATE TYPE participant_status AS ENUM ('READY', 'MOVING', 'ARRIVED');
 CREATE TYPE player_role AS ENUM ('POLICE', 'THIEF');
 CREATE TYPE action_type AS ENUM ('ARREST', 'ESCAPE');
 CREATE TYPE item_type_enum AS ENUM ('CHARACTER', 'BADGE');
@@ -49,7 +49,18 @@ CREATE TYPE item_type_enum AS ENUM ('CHARACTER', 'BADGE');
 -- SECTION 2: Table Definitions
 -- ========================================================
 
--- 2.2 Users Table
+-- 1. Regions (없을 때만 생성)
+CREATE TABLE IF NOT EXISTS regions (
+                                       region_id SERIAL PRIMARY KEY,
+                                       adm_code VARCHAR(20) UNIQUE,
+    city VARCHAR(50) NOT NULL,
+    district VARCHAR(50) NOT NULL,
+    neighborhood VARCHAR(50) NOT NULL,
+    center_lat DECIMAL(10, 8),
+    center_lng DECIMAL(11, 8)
+    );
+
+-- 2. Users
 CREATE TABLE users (
                        user_id SERIAL PRIMARY KEY,
                        nickname VARCHAR(50) NOT NULL UNIQUE,
@@ -64,18 +75,33 @@ CREATE TABLE users (
                        device_token VARCHAR(255)
 );
 
--- 2.3 Friendships Table
+-- 3. Gyeongdo Records (승률 및 통계)
+CREATE TABLE gyeongdo_records (
+                                  user_id INT NOT NULL PRIMARY KEY,
+                                  police_win INT NOT NULL DEFAULT 0,
+                                  police_lose INT NOT NULL DEFAULT 0,
+                                  imprisoning_cnt INT NOT NULL DEFAULT 0,
+                                  thief_win INT NOT NULL DEFAULT 0,
+                                  thief_lose INT NOT NULL DEFAULT 0,
+                                  rescuing_cnt INT NOT NULL DEFAULT 0,
+                                  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+-- 4. Friendships
 CREATE TABLE friendships (
                              requester_id INT NOT NULL,
                              receiver_id INT NOT NULL,
                              status friendship_status DEFAULT 'PENDING',
                              created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                              PRIMARY KEY (requester_id, receiver_id),
                              FOREIGN KEY (requester_id) REFERENCES users(user_id) ON DELETE CASCADE,
                              FOREIGN KEY (receiver_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
--- 2.4 Rooms Table
+-- 5. Rooms
 CREATE TABLE rooms (
                        room_id SERIAL PRIMARY KEY,
                        host_id INT NOT NULL,
@@ -88,16 +114,17 @@ CREATE TABLE rooms (
                        target_lat NUMERIC(10,8),
                        target_lng NUMERIC(11,8),
                        region_id INT,
+                       boundary GEOMETRY(Polygon, 4326),
                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                        FOREIGN KEY (host_id) REFERENCES users(user_id),
-                       FOREIGN KEY (region_id) REFERENCES regions(region_id) -- regions 테이블은 이미 존재해야 함
+                       FOREIGN KEY (region_id) REFERENCES regions(region_id)
 );
 
--- 2.5 Room Participants Table
+-- 6. Room Participants
 CREATE TABLE room_participants (
                                    room_id INT NOT NULL,
                                    user_id INT NOT NULL,
-                                   status participant_status DEFAULT '준비',
+                                   status participant_status DEFAULT 'READY', -- '준비'에서 'READY'로 변경
                                    rank_pos INT,
                                    role player_role,
                                    is_escaped BOOLEAN DEFAULT FALSE,
@@ -106,7 +133,7 @@ CREATE TABLE room_participants (
                                    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
--- 2.6 Game Sessions Table
+-- 7. Game Sessions
 CREATE TABLE game_sessions (
                                session_id SERIAL PRIMARY KEY,
                                room_id INT NOT NULL,
@@ -117,7 +144,7 @@ CREATE TABLE game_sessions (
                                FOREIGN KEY (room_id) REFERENCES rooms(room_id)
 );
 
--- 2.7 Action Logs Table
+-- 8. Action Logs
 CREATE TABLE action_logs (
                              log_id SERIAL PRIMARY KEY,
                              session_id INT NOT NULL,
@@ -132,7 +159,7 @@ CREATE TABLE action_logs (
                              FOREIGN KEY (target_id) REFERENCES users(user_id)
 );
 
--- 2.8 Focus Records Table
+-- 9. Focus Records
 CREATE TABLE focus_records (
                                record_id SERIAL PRIMARY KEY,
                                user_id INT NOT NULL,
@@ -142,7 +169,7 @@ CREATE TABLE focus_records (
                                FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
 
--- 2.9 User Inventory Table
+-- 10. User Inventory
 CREATE TABLE user_inventory (
                                 inventory_id SERIAL PRIMARY KEY,
                                 user_id INT NOT NULL,
@@ -152,7 +179,7 @@ CREATE TABLE user_inventory (
                                 FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
 
--- 2.10 Chat Logs Table
+-- 11. Chat Logs
 CREATE TABLE chat_logs (
                            log_id SERIAL PRIMARY KEY,
                            room_id INT NOT NULL,
@@ -164,7 +191,7 @@ CREATE TABLE chat_logs (
                            FOREIGN KEY (sender_id) REFERENCES users(user_id)
 );
 
--- 2.11 MMR History Table
+-- 12. MMR History
 CREATE TABLE mmr_history (
                              history_id SERIAL PRIMARY KEY,
                              user_id INT NOT NULL,
@@ -173,20 +200,6 @@ CREATE TABLE mmr_history (
                              reason VARCHAR(100),
                              created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                              FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
-);
-
-CREATE TABLE gyeongdo_records (
-                                  user_id          BIGINT          NOT NULL  PRIMARY KEY,
-                                  police_win       INT             NOT NULL  DEFAULT 0,
-                                  police_lose      INT             NOT NULL  DEFAULT 0,
-                                  imprisoning_cnt  INT             NOT NULL  DEFAULT 0,
-                                  thief_win        INT             NOT NULL  DEFAULT 0,
-                                  thief_lose       INT             NOT NULL  DEFAULT 0,
-                                  rescuing_cnt     INT             NOT NULL  DEFAULT 0,
-                                  created_at       TIMESTAMP       NOT NULL  DEFAULT CURRENT_TIMESTAMP,
-                                  updated_at       TIMESTAMP       NOT NULL  DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-
-                                  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
 -- ========================================================
@@ -198,4 +211,4 @@ CREATE INDEX idx_friendships_receiver ON friendships(receiver_id);
 CREATE INDEX idx_rooms_status ON rooms(status);
 CREATE INDEX idx_rooms_type ON rooms(type);
 CREATE INDEX idx_room_participants_user ON room_participants(user_id);
--- regions index is preserved if exists
+CREATE INDEX idx_rooms_boundary ON rooms USING GIST (boundary);

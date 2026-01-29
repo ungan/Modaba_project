@@ -16,7 +16,7 @@ import java.util.List;
 
 @Builder
 public record CurrentUser(
-        long id,
+        Long id,
         @Email String email,
         String nickname,
         @Nullable String password,

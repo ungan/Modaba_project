@@ -18,8 +18,8 @@ public class GyeongdoRecord {
     public final double rescuingRate;
 
 
-    public GyeongdoRecord(long id, Integer policeWin, Integer policeLose, Integer imprisoningCnt, Integer thiefWin, Integer thiefLose, Integer rescuingCnt) {
-        this.id = id;
+    public GyeongdoRecord(Long id, Integer policeWin, Integer policeLose, Integer imprisoningCnt, Integer thiefWin, Integer thiefLose, Integer rescuingCnt) {
+        this.id = id != null ? id : 0L;
         this.policeWin = Optional.ofNullable(policeWin).orElse(0);
         this.policeLose = Optional.ofNullable(policeLose).orElse(0);
         this.imprisoningCnt = Optional.ofNullable(imprisoningCnt).orElse(0);
