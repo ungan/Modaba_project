@@ -24,10 +24,17 @@ public class RedisSubscriber {
             // ChatMessage 객채로 맵핑
             ChatMessageDto chatMessage = objectMapper.readValue(publishMessage, ChatMessageDto.class);
             
-            // 채팅방을 구독한 클라이언트에게 메시지 발송
-            String destination = "/sub/chat/room/" + chatMessage.getRoomId();
-            log.info("RedisSubscriber sending to WebSocket destination: {}", destination);
-            messagingTemplate.convertAndSend(destination, chatMessage);
+            // 수신자가 지정된 경우 해당 유저의 개인 큐로 전송
+            if (chatMessage.getRecipientId() != null) {
+                String userDestination = "/sub/chat/user/" + chatMessage.getRecipientId();
+                log.info("RedisSubscriber sending private message to: {}", userDestination);
+                messagingTemplate.convertAndSend(userDestination, chatMessage);
+            } else {
+                // 수신자가 없으면 해당 방의 모든 구독자에게 전송
+                String roomDestination = "/sub/chat/room/" + chatMessage.getRoomId();
+                log.info("RedisSubscriber sending to room destination: {}", roomDestination);
+                messagingTemplate.convertAndSend(roomDestination, chatMessage);
+            }
         } catch (Exception e) {
             log.error("Exception {}", e);
         }

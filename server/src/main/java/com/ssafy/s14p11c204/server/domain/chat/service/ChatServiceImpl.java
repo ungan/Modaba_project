@@ -28,43 +28,44 @@ public class ChatServiceImpl implements ChatService {
     public void saveMessage(ChatMessageDto messageDto) {
         log.info("ChatService saveMessage: {}", messageDto);
 
-        // 닉네임으로 senderId 조회 및 설정
+        // 닉네임으로 senderId 조회 및 설정 (ID가 없을 경우)
         if (messageDto.getSenderNickname() != null && messageDto.getSenderId() == null) {
             Long senderId = roomDao.findUserIdByNickname(messageDto.getSenderNickname());
             if (senderId != null) {
                 messageDto.setSenderId(senderId);
             } else {
                 log.warn("존재하지 않는 닉네임입니다: {}", messageDto.getSenderNickname());
-                // 존재하지 않는 유저의 메시지는 저장하지 않음
                 return; 
-                // 또는 throw new IllegalArgumentException("존재하지 않는 닉네임입니다.");
             }
         }
 
-        // 입장 메시지 처리 등 필요한 로직 추가 가능
         if (MessageType.ENTER.equals(messageDto.getType())) {
             messageDto.setMessage(messageDto.getSenderNickname() + "님이 입장하셨습니다.");
-            // messageDto.setSenderId(null); // DB NOT NULL 제약조건 때문에 주석 처리
+        } else if (MessageType.QUIT.equals(messageDto.getType())) {
+            messageDto.setMessage(messageDto.getSenderNickname() + "님이 퇴장하셨습니다.");
         }
         
-        // senderId가 없으면 저장 불가 (DB 에러 방지)
         if (messageDto.getSenderId() == null) {
              log.error("Sender ID is null. Message cannot be saved. Nickname: {}", messageDto.getSenderNickname());
              return;
         }
 
-        // 생성 시간 설정 (DB 저장 전)
         if (messageDto.getCreatedAt() == null) {
             messageDto.setCreatedAt(LocalDateTime.now());
         }
 
-        // DB 저장
         chatDao.save(messageDto);
-        log.info("ChatService saved to DB");
-        
-        // Redis 발행 (구독자들에게 메시지 전송)
         redisPublisher.publish(channelTopic, messageDto);
-        log.info("ChatService published to Redis");
+    }
+
+    @Override
+    public void publishMessage(ChatMessageDto messageDto) {
+        // DB 저장 없이 생성 시간만 설정하고 즉시 발행
+        if (messageDto.getCreatedAt() == null) {
+            messageDto.setCreatedAt(LocalDateTime.now());
+        }
+        log.info("ChatService publishing volatile message (type: {}): {}", messageDto.getType(), messageDto);
+        redisPublisher.publish(channelTopic, messageDto);
     }
 
     @Override

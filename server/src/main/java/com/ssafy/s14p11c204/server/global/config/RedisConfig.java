@@ -15,6 +15,10 @@ import org.springframework.data.redis.listener.adapter.MessageListenerAdapter;
 import org.springframework.data.redis.serializer.JacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
+import com.ssafy.s14p11c204.server.domain.chat.service.RadioSubscriber;
+import org.springframework.data.redis.listener.PatternTopic;
+// ... existing imports ...
+
 @Configuration
 public class RedisConfig {
 
@@ -23,11 +27,16 @@ public class RedisConfig {
                                                               MessageListenerAdapter listenerAdapter,
                                                               ChannelTopic channelTopic,
                                                               MessageListenerAdapter locationListenerAdapter,
-                                                              ChannelTopic locationTopic) {
+                                                              ChannelTopic locationTopic,
+                                                              MessageListenerAdapter radioListenerAdapter) { // Add radio adapter
         RedisMessageListenerContainer container = new RedisMessageListenerContainer();
         container.setConnectionFactory(connectionFactory);
         container.addMessageListener(listenerAdapter, channelTopic);
         container.addMessageListener(locationListenerAdapter, locationTopic);
+        
+        // 무전기 채널 패턴 구독 (radio:*)
+        container.addMessageListener(radioListenerAdapter, new PatternTopic("radio:*"));
+        
         return container;
     }
 
@@ -39,6 +48,11 @@ public class RedisConfig {
     @Bean
     public MessageListenerAdapter locationListenerAdapter(LocationSubscriber subscriber) {
         return new MessageListenerAdapter(subscriber, "sendLocation");
+    }
+
+    @Bean
+    public MessageListenerAdapter radioListenerAdapter(RadioSubscriber subscriber) {
+        return new MessageListenerAdapter(subscriber, "handleVoiceMessage");
     }
 
     @Bean

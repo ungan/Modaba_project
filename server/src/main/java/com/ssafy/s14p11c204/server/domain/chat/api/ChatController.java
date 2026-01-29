@@ -31,18 +31,23 @@ public class ChatController {
      */
     @MessageMapping("/chat/message")
     public void message(ChatMessageDto message, Principal principal) {
-        log.info("ChatController received message: {}", message);
+        log.debug("ChatController received message: {}", message);
 
         // Principal에서 인증 정보 추출
-        Authentication authentication = (Authentication) principal;
-        CurrentUser currentUser = (CurrentUser) authentication.getPrincipal();
+        if (principal instanceof Authentication authentication && authentication.getPrincipal() instanceof CurrentUser currentUser) {
+            // 메시지에 보낸 사람 정보 설정 (클라이언트가 보낸 값 무시)
+            message.setSenderId(currentUser.id());
+            message.setSenderNickname(currentUser.nickname());
+        }
 
-        // 메시지에 보낸 사람 정보 설정 (클라이언트가 보낸 값 무시)
-        message.setSenderId(currentUser.id());
-        message.setSenderNickname(currentUser.nickname());
-
-        // 메시지 저장 및 Redis 발행
-        chatService.saveMessage(message);
+        switch (message.getType()) {
+            case TALK, ENTER, QUIT, CAPTURE, UNLEASH -> chatService.saveMessage(message);
+            case OFFER, ANSWER, CANDIDATE -> chatService.publishMessage(message);
+            default -> {
+                log.warn("Unknown message type: {}", message.getType());
+                chatService.publishMessage(message);
+            }
+        }
     }
 
     @GetMapping("/api/v0/chat/rooms/{roomId}/messages")
