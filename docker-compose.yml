@@ -73,8 +73,7 @@ services:
     container_name: modaba-backend
     restart: on-failure
     env_file: .env  # 🔥 이게 핵심! .env 파일의 모든 변수를 로드
-    volumes:
-      - ./.env:/app/.env:ro
+    
     environment:
       # 시스템 설정
       TZ: Asia/Seoul
