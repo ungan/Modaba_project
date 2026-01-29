@@ -1,22 +1,46 @@
 package com.ssafy.s14p11c204.server.domain.game.service;
 
-import com.ssafy.s14p11c204.server.domain.game.dto.UserLocationDto;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.geo.Distance;
 import org.springframework.data.geo.Point;
+import org.springframework.data.redis.connection.RedisGeoCommands;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class RedisGeoService {
 
     private final RedisTemplate<String, Object> redisTemplate;
 
-    public void saveUserLocation(UserLocationDto location) {
-        String key = "room:" + location.getRoomId() + ":locations";
-        // member를 "userId" 문자열로 저장
-        redisTemplate.opsForGeo().add(key, new Point(location.getLng(), location.getLat()), location.getUserId().toString());
+    // Key 형식: room:{roomId}:locations
+    private String getKey(Long roomId) {
+        return "room:" + roomId + ":locations";
     }
-    
-    // 나중에 필요한 조회 메서드들 (예: 반경 검색) 추가 가능
+
+    // 유저 위치 저장 (GEOADD)
+    public void saveUserLocation(Long roomId, String nickname, double lat, double lng) {
+        String key = getKey(roomId);
+        redisTemplate.opsForGeo().add(key, new Point(lng, lat), nickname);
+        // log.debug("Saved location for {}: {}, {}", nickname, lat, lng);
+    }
+
+    // 두 유저 간 거리 계산 (GEODIST) - 미터 단위
+    public Double getDistance(Long roomId, String user1, String user2) {
+        String key = getKey(roomId);
+        Distance distance = redisTemplate.opsForGeo().distance(key, user1, user2, RedisGeoCommands.DistanceUnit.METERS);
+        
+        if (distance != null) {
+            return distance.getValue();
+        }
+        return null; // 좌표가 없거나 계산 불가
+    }
+
+    // 유저 위치 삭제 (방 나갈 때)
+    public void removeUserLocation(Long roomId, String nickname) {
+        String key = getKey(roomId);
+        redisTemplate.opsForZSet().remove(key, nickname);
+    }
 }

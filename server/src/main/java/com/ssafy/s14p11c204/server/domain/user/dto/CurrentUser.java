@@ -16,7 +16,7 @@ import java.util.List;
 
 @Builder
 public record CurrentUser(
-        long id,
+        long id, // Long -> long으로 롤백
         @Email String email,
         String nickname,
         @Nullable String password,
