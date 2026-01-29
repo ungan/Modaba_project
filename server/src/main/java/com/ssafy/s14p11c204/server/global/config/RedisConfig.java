@@ -20,10 +20,10 @@ public class RedisConfig {
 
     @Bean
     public RedisMessageListenerContainer redisMessageListener(RedisConnectionFactory connectionFactory,
-                                                              MessageListenerAdapter listenerAdapter,
-                                                              ChannelTopic channelTopic,
-                                                              MessageListenerAdapter locationListenerAdapter,
-                                                              ChannelTopic locationTopic) {
+            MessageListenerAdapter listenerAdapter,
+            ChannelTopic channelTopic,
+            MessageListenerAdapter locationListenerAdapter,
+            ChannelTopic locationTopic) {
         RedisMessageListenerContainer container = new RedisMessageListenerContainer();
         container.setConnectionFactory(connectionFactory);
         container.addMessageListener(listenerAdapter, channelTopic);

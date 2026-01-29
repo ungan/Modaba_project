@@ -23,8 +23,10 @@ public class SwaggerConfig {
     private final List<PathPattern> protectedPatterns;
 
     public SwaggerConfig(PathProperties pathProperties) {
-        this.publicPatterns = pathProperties.publicPaths().stream().map(PathPatternParser.defaultInstance::parse).toList();
-        this.protectedPatterns = pathProperties.protectedPaths().stream().map(PathPatternParser.defaultInstance::parse).toList();
+        this.publicPatterns = pathProperties.publicPaths().stream().map(PathPatternParser.defaultInstance::parse)
+                .toList();
+        this.protectedPatterns = pathProperties.protectedPaths().stream().map(PathPatternParser.defaultInstance::parse)
+                .toList();
     }
 
     @Bean
@@ -120,7 +122,16 @@ public class SwaggerConfig {
                 .addOpenApiCustomizer(securityResponseCustomizer())
                 .build();
     }
-    
+// OAuth와 Chat API 모두를 포함하도록 정리했습니다.
+    @Bean
+    public GroupedOpenApi oauthOpenApi() {
+        return GroupedOpenApi.builder()
+                .group("OAuth API")
+                .pathsToMatch("/api/v0/oauth/**")
+                .addOpenApiCustomizer(securityResponseCustomizer())
+                .build();
+    }
+
     @Bean
     public GroupedOpenApi chatOpenApi() {
         return GroupedOpenApi.builder()

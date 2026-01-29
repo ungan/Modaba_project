@@ -37,23 +37,25 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
-                                                   AuthenticationProvider authenticationProvider) throws Exception {
+            AuthenticationProvider authenticationProvider) throws Exception {
 
         JwtAuthenticationFilter jwtAuthenticationFilter = new JwtAuthenticationFilter(jwtTokenProvider);
 
         http
-            .csrf(AbstractHttpConfigurer::disable)
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-            .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(auth -> auth
-                   // 로그인 생성 전까지만 잠시 사용
+                .csrf(AbstractHttpConfigurer::disable)
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        // 로그인 생성 전까지만 잠시 사용
                         .requestMatchers("/api/v0/rooms/**").permitAll()
                         .requestMatchers("/api/v0/regions/**").permitAll()
+                        // Oauth 로그인 및 회원가입용 api
+                        .requestMatchers("/api/v0/oauth/**").permitAll()
                         .requestMatchers("/ws-stomp/**").permitAll() // WebSocket 허용
                         .requestMatchers("/ws-stomp/**").permitAll()
                         .requestMatchers(
-                                pathProperties.publicPaths().toArray(String[]::new)
-                        ).permitAll()
+                                pathProperties.publicPaths().toArray(String[]::new))
+                        .permitAll()
                         .anyRequest().authenticated())
                 .authenticationProvider(authenticationProvider)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

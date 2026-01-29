@@ -11,6 +11,7 @@ spring:
   config:
     import:
       - optional:file:.env[.properties]
+      - optional:application-secret.yml
   application:
     name: server
   datasource:
@@ -39,6 +40,16 @@ spring:
       - "/error/**"
     protected-paths:
       - "/api/v0/**"
+
+api: 
+  naver:
+   client_id: ${NAVER_CLIENT_ID} 
+   client_secret: ${NAVER_CLIENT_SECRET}
+  kakao: 
+   rest_api_key: ${KAKAO_REST_API_KEY}
+   client_secret: ${KAKAO_CLIENT_SECRET}
+   redirect_uri: ${KAKAO_REDIRECT_URL}
+
 
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml
