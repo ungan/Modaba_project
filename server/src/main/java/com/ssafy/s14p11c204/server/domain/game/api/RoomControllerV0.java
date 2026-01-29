@@ -1,6 +1,5 @@
 package com.ssafy.s14p11c204.server.domain.game.api;
 
-import com.ssafy.s14p11c204.server.domain.game.dto.RoomListResponseDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomRequestDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto;
 import com.ssafy.s14p11c204.server.domain.game.service.RoomService;
@@ -33,13 +32,12 @@ public class RoomControllerV0 {
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "CREATED : 새로운 방을 파는 데 성공했습니다!"),
             @ApiResponse(responseCode = "400", description = "BAD REQUEST : 입력이 잘못됐습니다."),
+            @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 인증이 필요합니다.")
     })
     public ResponseEntity<Void> open(@Valid @RequestBody RoomRequestDto request, @AuthenticationPrincipal CurrentUser currentUser) {
-        // 호스트 ID를 시큐리티 토큰에서 추출
-        Long hostId = currentUser.id();
-        roomService.createRoom(request, hostId);
+        // 닉네임 기반으로 서비스 호출
+        roomService.createRoom(request, currentUser.nickname());
 
-        // 생성된 방 ID를 URL에 포함
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(request.getRoomId())
@@ -51,18 +49,18 @@ public class RoomControllerV0 {
     @Operation(summary = "내 게임방 조회", description = "내가 참여 중인 방 목록을 조회합니다.")
     @ApiResponse(responseCode = "200", description = "OK : 조회 성공")
     public ResponseEntity<List<RoomResponseDto>> findMyRooms(@AuthenticationPrincipal CurrentUser currentUser) {
-        return ResponseEntity.ok(roomService.findMyRooms(currentUser.id()));
+        return ResponseEntity.ok(roomService.findMyRooms(currentUser.nickname()));
     }
 
     @GetMapping
     @Operation(summary = "참여 가능 게임방 조회", description = "내가 참여하지 않은(참여 가능한) 방 목록을 조회합니다.")
     @ApiResponse(responseCode = "200", description = "OK : 조회 성공")
     public ResponseEntity<List<RoomResponseDto>> findAvailableRooms(@AuthenticationPrincipal CurrentUser currentUser) {
-        return ResponseEntity.ok(roomService.findAvailableRooms(currentUser.id()));
+        return ResponseEntity.ok(roomService.findAvailableRooms(currentUser.nickname()));
     }
 
     @GetMapping("/search")
-    @Operation(summary = "지역별 게임방 검색", description = "선택한 지역(시/도, 시/군/구, 읍/면/동)에 생성된 방 목록을 조회합니다.")
+    @Operation(summary = "지역별 게임방 검색", description = "선택한 지역에 생성된 방 목록을 조회합니다.")
     @ApiResponse(responseCode = "200", description = "OK : 조회 성공")
     public ResponseEntity<List<RoomResponseDto>> searchRooms(
             @RequestParam String city,
@@ -77,10 +75,11 @@ public class RoomControllerV0 {
             @ApiResponse(responseCode = "200", description = "OK : 방에 성공적으로 들어왔습니다!"),
             @ApiResponse(responseCode = "409", description = "CONFLICT : 인원 초과로 인해 들어가지 못했습니다."),
             @ApiResponse(responseCode = "404", description = "NOT FOUND : 그런 방이 없습니다."),
+            @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 인증이 필요합니다.")
     })
     public ResponseEntity<Void> join(@PathVariable long roomId, @AuthenticationPrincipal CurrentUser currentUser) {
         try {
-            roomService.joinRoom(roomId, currentUser.id());
+            roomService.joinRoom(roomId, currentUser.nickname());
             return ResponseEntity.ok().build();
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();
@@ -90,17 +89,20 @@ public class RoomControllerV0 {
     }
 
     @DeleteMapping("/{roomId}")
-    @Operation(summary = "현재 게임 퇴장",
-            description = "현재 방에서 나갑니다. 방장이 나갔다면 방장이 양도되어야 하고, 마지막 인원이면 방이 폐쇄되어야 합니다.")
-    @ApiResponse(responseCode = "204", description = "NO CONTENT : 퇴장 성공!")
+    @Operation(summary = "현재 게임 퇴장", description = "현재 방에서 나갑니다. 방장이 나갔다면 방장이 양도되어야 하고, 마지막 인원이면 방이 폐쇄되어야 합니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "NO CONTENT : 퇴장 성공!"),
+            @ApiResponse(responseCode = "401", description = "UNAUTHORIZED : 인증이 필요합니다."),
+            @ApiResponse(responseCode = "404", description = "NOT FOUND : 그런 방이 없습니다.")
+    })
     public ResponseEntity<Void> leave(@PathVariable Long roomId, @AuthenticationPrincipal CurrentUser currentUser) {
-        roomService.leaveRoom(roomId, currentUser.id());
+        roomService.leaveRoom(roomId, currentUser.nickname());
         return ResponseEntity.noContent().build();
     }
 
-    // 테스트용 유저 생성 API
     @PostMapping("/test-user")
-    @Operation(summary = "테스트용 유저 생성", description = "테스트용 유저(test2@example.com)를 생성하고 ID와 닉네임을 반환합니다.")
+    @Operation(summary = "테스트용 유저 생성", description = "테스트용 유저를 생성하고 ID와 닉네임을 반환합니다.")
+    @ApiResponse(responseCode = "200", description = "OK : 생성 성공")
     public ResponseEntity<Map<String, Object>> createTestUser() {
         String email = "test2@example.com";
         String nickname = "테스트유저2";

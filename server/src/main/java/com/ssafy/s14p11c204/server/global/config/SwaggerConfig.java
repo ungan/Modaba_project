@@ -18,7 +18,7 @@ import org.springframework.web.util.pattern.PathPatternParser;
 import java.util.List;
 
 @Configuration
-class SwaggerConfig {
+public class SwaggerConfig {
     private final List<PathPattern> publicPatterns;
     private final List<PathPattern> protectedPatterns;
 
@@ -30,14 +30,10 @@ class SwaggerConfig {
     @Bean
     public OpenApiCustomizer securityResponseCustomizer() {
         return openApi -> openApi.getPaths().forEach((path, pathItem) -> {
-            // 1. PathContainer로 변환 (PathPattern 매칭을 위한 최신 표준 객체)
             PathContainer pathContainer = PathContainer.parsePath(path);
-
-            // 2. 미리 생성해둔 protectedPatterns와 매칭 확인
             boolean matchProtected = protectedPatterns.stream().anyMatch(pattern -> pattern.matches(pathContainer));
             boolean matchPublic = publicPatterns.stream().anyMatch(pattern -> pattern.matches(pathContainer));
 
-            // 3. 보호된 경로라면 401 응답 추가
             if (matchProtected && !matchPublic) {
                 pathItem.readOperations().forEach(operation -> {
                     if (!operation.getResponses().containsKey("401")) {
@@ -50,7 +46,7 @@ class SwaggerConfig {
     }
 
     @Bean
-    OpenAPI openAPI() {
+    public OpenAPI openAPI() {
         Info info = new Info()
                 .title("경도 프로젝트 API 명세서")
                 .description("경도 프로젝트의 API 명세서입니다.")
@@ -71,9 +67,8 @@ class SwaggerConfig {
                 .addSecurityItem(securityRequirement);
     }
 
-
     @Bean
-    GroupedOpenApi authOpenApi() {
+    public GroupedOpenApi authOpenApi() {
         return GroupedOpenApi.builder()
                 .group("Auth API")
                 .pathsToMatch("/api/v0/auth/**")
@@ -82,16 +77,16 @@ class SwaggerConfig {
     }
 
     @Bean
-    GroupedOpenApi accountOpenApi() {
+    public GroupedOpenApi accountOpenApi() {
         return GroupedOpenApi.builder()
                 .group("Account API")
-                .pathsToMatch("/api/v0/accounts/**")
+                .pathsToMatch("/api/v0/users/**") // users로 수정 (기존 코드 참고)
                 .addOpenApiCustomizer(securityResponseCustomizer())
                 .build();
     }
 
     @Bean
-    GroupedOpenApi roomOpenApi() {
+    public GroupedOpenApi roomOpenApi() {
         return GroupedOpenApi.builder()
                 .group("Room API")
                 .pathsToMatch("/api/v0/rooms/**")
@@ -100,16 +95,16 @@ class SwaggerConfig {
     }
 
     @Bean
-    GroupedOpenApi gameOpenApi() {
+    public GroupedOpenApi gameOpenApi() {
         return GroupedOpenApi.builder()
                 .group("Game API")
-                .pathsToMatch("/api/v0/games/**")
+                .pathsToMatch("/api/v0/game/**", "/api/v0/games/**", "/api/v0/test/game/**") // test 경로 추가
                 .addOpenApiCustomizer(securityResponseCustomizer())
                 .build();
     }
 
     @Bean
-    GroupedOpenApi friendOpenApi() {
+    public GroupedOpenApi friendOpenApi() {
         return GroupedOpenApi.builder()
                 .group("Friend API")
                 .pathsToMatch("/api/v0/friends/**")
@@ -118,10 +113,19 @@ class SwaggerConfig {
     }
 
     @Bean
-    GroupedOpenApi regionOpenApi() {
+    public GroupedOpenApi regionOpenApi() {
         return GroupedOpenApi.builder()
                 .group("Region API")
                 .pathsToMatch("/api/v0/regions/**")
+                .addOpenApiCustomizer(securityResponseCustomizer())
+                .build();
+    }
+    
+    @Bean
+    public GroupedOpenApi chatOpenApi() {
+        return GroupedOpenApi.builder()
+                .group("Chat API")
+                .pathsToMatch("/api/v0/chat/**")
                 .addOpenApiCustomizer(securityResponseCustomizer())
                 .build();
     }

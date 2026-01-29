@@ -1,9 +1,14 @@
 package com.ssafy.s14p11c204.server.domain.game.service;
 
+import com.ssafy.s14p11c204.server.domain.chat.dto.ChatMessageDto;
+import com.ssafy.s14p11c204.server.domain.chat.dto.MessageType;
 import com.ssafy.s14p11c204.server.domain.chat.service.RedisPublisher;
-import com.ssafy.s14p11c204.server.domain.game.RoomStatus;
-import com.ssafy.s14p11c204.server.domain.game.dao.GameDao;
+import com.ssafy.s14p11c204.server.domain.game.ParticipantStatus;
+import com.ssafy.s14p11c204.server.domain.game.dao.GameMapper;
 import com.ssafy.s14p11c204.server.domain.game.dao.RoomDao;
+import com.ssafy.s14p11c204.server.domain.game.dao.RoomMapper;
+import com.ssafy.s14p11c204.server.domain.game.dto.GameBoundaryDto;
+import com.ssafy.s14p11c204.server.domain.game.dto.GameStartResponseDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.MyPosition;
 import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
 import com.ssafy.s14p11c204.server.domain.game.dto.TagRequest;
@@ -13,57 +18,158 @@ import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Slf4j
-@RequiredArgsConstructor
-@Transactional
 @Service
+@RequiredArgsConstructor
 public class GameServiceImpl implements GameService {
-    private final GameDao gameDao;
+
     private final RoomDao roomDao;
+    private final RoomMapper roomMapper;
+    private final GameMapper gameMapper; // 추가됨
     private final RedisPublisher redisPublisher;
     private final ChannelTopic channelTopic;
 
     @Override
-    public void gameStart(Long roomId, Long userId) {
-        // TODO
-    }
-
-    @Override
+    @Transactional
     public void startGame(Long roomId) {
         log.info("Starting game for room {}", roomId);
-        
+
         // 1. 방 상태 변경 (WAITING -> PLAYING)
-        roomDao.updateRoomStatus(roomId, RoomStatus.PLAYING.name());
+        roomDao.updateRoomStatus(roomId, "PLAYING");
 
-        // 2. 역할 배정
+        // 1-1. 게임 세션 생성 (시작 시간 기록)
+        gameMapper.createGameSession(roomId);
+
+        // 2. 참여자 리스트 조회
         List<Long> participantIds = roomDao.findParticipantIds(roomId);
-        if (participantIds.isEmpty()) return;
+        int totalCount = participantIds.size();
 
-        // 랜덤하게 셔플
+        // 3. 다른 방 정리 (모든 참가자에 대해 수행)
+        for (Long userId : participantIds) {
+            cleanupOtherRooms(userId, roomId);
+        }
+
+        // 4. 역할 배정 (Shuffle)
         Collections.shuffle(participantIds);
+        int policeCount = totalCount <= 3 ? 1 : 2;
+        int thiefCount = totalCount - policeCount;
 
-        // TODO: 경찰/도둑 배율 조정 로직 필요 (현재는 1명만 경찰)
-        for (int i = 0; i < participantIds.size(); i++) {
-            PlayerRole role = (i == 0) ? PlayerRole.POLICE : PlayerRole.THIEF;
-            roomDao.updateParticipantRole(roomId, participantIds.get(i), role);
+        for (int i = 0; i < totalCount; i++) {
+            Long userId = participantIds.get(i);
+            PlayerRole role = (i < policeCount) ? PlayerRole.POLICE : PlayerRole.THIEF;
+            roomDao.updateParticipantRole(roomId, userId, role);
+        }
+
+        // 5. 참가자 상태 변경 (IN_GAME)
+        roomMapper.updateAllParticipantsStatus(roomId, ParticipantStatus.IN_GAME);
+
+        // 6. 게임 시작 알림 전송 (역할 정보 포함)
+        List<GameStartResponseDto.ParticipantInfo> participants = roomMapper.findParticipantsWithNickname(roomId);
+
+        GameStartResponseDto gameStartDto = GameStartResponseDto.builder()
+                .type("GAME_START")
+                .roomId(roomId)
+                .policeCount(policeCount)
+                .thiefCount(thiefCount)
+                .participants(participants)
+                .build();
+
+        redisPublisher.publish(channelTopic, gameStartDto);
+
+        // (선택) 기존 텍스트 알림도 유지할지 결정 (일단 유지)
+        ChatMessageDto message = ChatMessageDto.builder()
+                .roomId(roomId)
+                .senderId(null)
+                .senderNickname("SYSTEM")
+                .message("인원이 모두 모였습니다. 게임을 시작합니다! 역할을 확인해주세요.")
+                .type(MessageType.EVENT)
+                .createdAt(LocalDateTime.now())
+                .build();
+
+        redisPublisher.publish(channelTopic, message);
+    }
+
+    // ... (나머지 메서드는 그대로 유지)
+    private void cleanupOtherRooms(Long userId, Long currentRoomId) {
+        List<Long> otherRoomIds = roomMapper.findOtherParticipatingRooms(userId, currentRoomId);
+
+        for (Long otherRoomId : otherRoomIds) {
+            log.info("Cleaning up user {} from other room {}", userId, otherRoomId);
+
+            // 1. 방장 여부 확인
+            Long hostId = roomDao.findHostIdByRoomId(otherRoomId);
+            boolean isHost = userId.equals(hostId);
+
+            // 2. 퇴장 처리
+            roomDao.deleteParticipant(otherRoomId, userId);
+
+            // 3. 방장 위임 또는 방 삭제
+            int remainingCount = roomDao.countParticipants(otherRoomId);
+            if (remainingCount == 0) {
+                roomDao.deleteRoom(otherRoomId);
+                log.info("Room {} deleted (no participants left)", otherRoomId);
+            } else if (isHost) {
+                Long newHostId = roomDao.findOldestParticipant(otherRoomId);
+                if (newHostId != null) {
+                    roomDao.updateRoomHost(otherRoomId, newHostId);
+                    log.info("Host of room {} changed to user {}", otherRoomId, newHostId);
+                }
+            }
+
+            // 4. 퇴장 알림 전송 (선택 사항)
+            ChatMessageDto leaveMsg = ChatMessageDto.builder()
+                    .roomId(otherRoomId)
+                    .senderNickname("SYSTEM")
+                    .message("참가자가 다른 게임을 시작하여 퇴장했습니다.")
+                    .type(MessageType.QUIT)
+                    .build();
+            redisPublisher.publish(channelTopic, leaveMsg);
         }
     }
 
     @Override
+    @Transactional
+    public void saveBoundary(Long roomId, GameBoundaryDto boundaryDto) {
+        List<List<Double>> coords = boundaryDto.getCoordinates();
+        if (coords == null || coords.size() < 3) {
+            throw new IllegalArgumentException("유효하지 않은 구역 데이터입니다. (최소 3개의 점 필요)");
+        }
+        List<Double> first = coords.get(0);
+        List<Double> last = coords.get(coords.size() - 1);
+        if (!first.equals(last)) {
+            coords.add(first);
+        }
+        String coordString = coords.stream()
+                .map(point -> point.get(0) + " " + point.get(1))
+                .collect(Collectors.joining(", "));
+        String wkt = "POLYGON((" + coordString + "))";
+        log.info("Saving boundary for room {}: {}", roomId, wkt);
+        roomMapper.updateRoomBoundary(roomId, wkt);
+    }
+
+    @Override
+    public void gameStart(Long roomId, Long userId) {
+        log.info("Game start requested by user {} for room {}", userId, roomId);
+        startGame(roomId);
+    }
+
+    @Override
     public void ready(Long roomId, Long userId, boolean isReady) {
-        // TODO
+        log.info("User {} is ready: {} in room {}", userId, isReady, roomId);
     }
 
     @Override
-    public void tagProcess(Long roomId, long userId, TagRequest tagRequest) {
-        // TODO
+    public void tagProcess(Long roomId, Long userId, TagRequest tagRequest) {
+        log.info("Tag process requested by user {} in room {}", userId, roomId);
     }
 
     @Override
-    public void refreshPosition(Long roomId, long userId, MyPosition myPosition) {
-        // TODO
+    public void refreshPosition(Long roomId, Long userId, MyPosition myPosition) {
+        log.info("Position refresh for user {} in room {}", userId, roomId);
     }
 }

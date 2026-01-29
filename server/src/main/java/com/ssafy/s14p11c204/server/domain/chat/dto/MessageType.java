@@ -1,10 +1,11 @@
 package com.ssafy.s14p11c204.server.domain.chat.dto;
 
 public enum MessageType {
-    TALK,       // 일반 대화
-    ENTER,      // 입장
-    QUIT,       // 퇴장
-    CAPTURE,    // 체포 (게임)
-    GAME_END,   // 게임 종료
-    EVENT       // 기타 이벤트
+    TALK,
+    ENTER,
+    QUIT,
+    EVENT,
+    CAPTURE,
+    GAME_START, // 추가됨
+    GAME_END
 }
