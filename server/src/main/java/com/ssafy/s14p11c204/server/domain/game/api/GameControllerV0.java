@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/api/v0/games/{roomId}")
+@RequestMapping("/api/v0/game/{roomId}")
 @Tag(name = "GameController", description = "게임 진행 및 결과 처리 API")
 public class GameControllerV0 {
     private final GameService gameService;

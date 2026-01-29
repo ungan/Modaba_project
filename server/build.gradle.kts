@@ -89,13 +89,22 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
     // JUnit 5 환경에서 테스트 컨테이너를 제어하기 위한 의존성
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
+
+        // === Web & Documentation (웹 개발 및 문서화) ===
+    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-webflux") // 추가
 }
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    jvmArgs("-XX:+EnableDynamicAgentLoading", "-Xshare:off")
 }
 
 
 tasks.withType<JavaCompile> {
     options.compilerArgs.add("-parameters")
+}
+
+tasks.bootRun {
+    jvmArgs = listOf("-Dfile.encoding=UTF-8", "-Dconsole.encoding=UTF-8")
 }

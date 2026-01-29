@@ -12,11 +12,11 @@ Content-Type: application/json
 
 {
 
-    "email": "yohan0924@naver.com",
+    "email": "yohan1@naver.com",
 
     "password": "qwer1234!",
 
-    "nickname": "요한",
+    "nickname": "요한1",
 
     "role": "ADMIN"
 
@@ -49,3 +49,89 @@ Content-Type: application/json
 {
     "refreshToken": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ5b2hhbjA5MjRAbmF2ZXIuY29tIiwiaWF0IjoxNzY4OTcxNzgzLCJleHAiOjE3NzAxODEzODMsInR5cGUiOiJyZWZyZXNoIn0.RhTFyOJjGKtx_1AnHxqXc-EzIpFLWzAApeZgY9ZCHB8"
 }
+
+
+### 카카오 로그인 테스트
+GET http://localhost:8081/api/v0/oauth/kakao/authorize
+Content-Type: application/json
+
+{
+    "accessToken": "ClkruJYwVlDgDrpcY3Fl_Jg85ACovSpHAAAAAQoNIdkAAAGcAuipiOQ1KlcE_6bt"
+}
+
+###
+HTTP/1.1 200 OK
+Date: Wed, 28 Jan 2026 05:43:08 GMT
+Content-Type: text/html
+Transfer-Encoding: chunked
+Connection: close
+Cache-Control: no-cache, no-store, must-revalidate
+Pragma: no-cache
+Expires: 0
+Set-Cookie: _maldive_oauth_webapp_session_key=e76c7a3d7c5b467f08689ca0d425f9bb; Path=/; Secure; HttpOnly,_kau=fb15d6a08b6ab5747166c4d573d39883b1948f892e8dd776d0ef754f57ceeb1aa153c65b956be36d6b209cfdb351c778d4c00661f91786621b47d19941142bd58c9a60d78badd2b17af724965cc5be041011767960afe7d978d335bd70d49e8a79f5a082a30eabdb7653fad739303039333730333439343737343439393531323330323331373832323931346085bc49d6c18c477ea7b13bfe4407af; Path=/; Domain=.kakao.com; Max-Age=31536000; Expires=Thu, 28 Jan 2027 05:43:08 GMT; Secure; HttpOnly
+Kakao: Talk
+Server: nginx
+Strict-Transport-Security: max-age=31536000
+X-XSS-Protection: 1; mode=block
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'self' *.kakao.com *.kakao.co.kr *.kakaocdn.net *.daum.net *.daumcdn.net *.melon.co.kr *.melon.com *.google.com *.gstatic.com aem-kakao-collector.onkakao.net; script-src 'self' 'unsafe-inline' 'unsafe-eval' *.kakao.com *.kakao.co.kr *.kakaocdn.net *.daum.net *.daumcdn.net *.google.com *.gstatic.com; style-src 'self' 'unsafe-inline' *.kakao.com *.kakao.co.kr *.kakaocdn.net *.daum.net *.daumcdn.net *.google.com *.gstatic.com; frame-src *; font-src *; report-uri /reports/csp
+Accept-CH: Sec-CH-UA-Model,Sec-CH-UA-Full-Version-List,Sec-CH-UA-Platform-Version
+Content-Encoding: gzip
+
+<!doctype html>
+<html lang="ko">
+ <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, width=device-width">
+  <meta name="next-head-count" content="2">
+  <meta http-equiv="x-ua-compatible" content="IE=edge">
+  <meta content="website" property="og:type">
+  <meta content="카카오계정" property="og:title">
+  <meta content="https://accounts.kakaocdn.net/images/og_kakao.png" property="og:image">
+  <meta name="color-scheme" content="light dark">
+  <script>
+  (function() {
+    try {
+      const isSystemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (isSystemDark) {
+        document.documentElement.classList.add('bg_dark');
+
+        document.addEventListener('DOMContentLoaded', function() {
+          document.documentElement.classList.remove('bg_dark');
+        });
+      }
+    } catch (e) {}
+  })();
+</script>
+  <script type="text/javascript" src="//t1.daumcdn.net/tiara/js/v1/tiara.min.js" defer></script>
+  <link rel="preload" href="https://accounts.kakaocdn.net/_next/static/css/3e810f6b6e5b48e0.css" as="style">
+  <link rel="stylesheet" href="https://accounts.kakaocdn.net/_next/static/css/3e810f6b6e5b48e0.css" data-n-g="">
+  <link rel="preload" href="https://accounts.kakaocdn.net/_next/static/css/42dc2aa953f63176.css" as="style">
+  <link rel="stylesheet" href="https://accounts.kakaocdn.net/_next/static/css/42dc2aa953f63176.css" data-n-p="">
+  <link rel="preload" href="https://accounts.kakaocdn.net/_next/static/css/2f1d8a5bd195ff97.css" as="style">
+  <link rel="stylesheet" href="https://accounts.kakaocdn.net/_next/static/css/2f1d8a5bd195ff97.css" data-n-p="">
+  <noscript data-n-css=""></noscript>
+  <script defer nomodule="" src="https://accounts.kakaocdn.net/_next/static/chunks/polyfills-5cd94c89d3acac5f.js"></script>
+  <script src="https://accounts.kakaocdn.net/_next/static/chunks/webpack-58fac94c5d6abab3.js" defer></script>
+  <script src="https://accounts.kakaocdn.net/_next/static/chunks/framework-f8115f7fae64930e.js" defer></script>
+  <script src="https://accounts.kakaocdn.net/_next/static/chunks/main-a7d45bce11193232.js" defer></script>
+  <script src="https://accounts.kakaocdn.net/_next/static/chunks/pages/_app-fa780ee395f7858f.js" defer></script>
+  <script src="https://accounts.kakaocdn.net/_next/static/chunks/39694-4cf1f4ff8ab2886e.js" defer></script>
+  <script src="https://accounts.kakaocdn.net/_next/static/chunks/34853-0efce61660864821.js" defer></script>
+  <script src="https://accounts.kakaocdn.net/_next/static/chunks/69695-9ee32dd2295c9b6f.js" defer></script>
+  <script src="https://accounts.kakaocdn.net/_next/static/chunks/86602-7d1bc71080d97425.js" defer></script>
+  <script src="https://accounts.kakaocdn.net/_next/static/chunks/95939-17e9072f18a5cd86.js" defer></script>
+  <script src="https://accounts.kakaocdn.net/_next/static/chunks/83759-93654642ec1c8945.js" defer></script>
+  <script src="https://accounts.kakaocdn.net/_next/static/chunks/3889-5d6e801d5d5fbc71.js" defer></script>
+  <script src="https://accounts.kakaocdn.net/_next/static/chunks/99895-11ed2961cd85a32d.js" defer></script>
+  <script src="https://accounts.kakaocdn.net/_next/static/chunks/93171-592791a6072b4964.js" defer></script>
+  <script src="https://accounts.kakaocdn.net/_next/static/chunks/pages/login/login-3ab293f8ff8a4a7e.js" defer></script>
+  <script src="https://accounts.kakaocdn.net/_next/static/NC9a5UGY4WTdfJkY8vdx-/_buildManifest.js" defer></script>
+  <script src="https://accounts.kakaocdn.net/_next/static/NC9a5UGY4WTdfJkY8vdx-/_ssgManifest.js" defer></script>
+  <script src="https://accounts.kakaocdn.net/_next/static/NC9a5UGY4WTdfJkY8vdx-/_middlewareManifest.js" defer></script>
+ </head>
+ <body class="os_other pc type_responsive">
+  <div id="__next" data-reactroot=""></div>
+  <script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"pageContext":{"commonContext":{"locale":"ko","uaClass":"os_other  pc","viewClass":null,"responsiveView":true,"responsivePopup":false,"mobile":false,"webview":{"app":"web","webViewType":"none","appVersion":"","os":"other","osVersion":"","talkWebViewServiceName":null,"supportNavigation":false,"supportFilePicker":true,"supportExecUrlScheme":false,"supportMarketUrlScheme":true},"supportRefererMetaTag":false,"hasPopupCampaign":false,"showHeader":false,"showFooter":true,"isLogin":false,"linkParams":{"showHeader":"false"},"displayId":null,"isTalkUser":false,"isCorporation":false,"syncUrl":null,"showPasskey":true,"darkMode":null,"_csrf":"BXsT3xkBpRZMXVAZEHyrOdYHsK3VnU3foZhUkhFZjisQByBqNRh3untjnCNhZDEqc1GfWu8+nZXkrXTyx68xoiNru05yMRgI","kage_file_max_size":30,"upload_kage_url":"https://up-api1-kage.kakao.com/up/kaccount-p/","p":"5KAnrUd7j5i5z0oV43KVvwpAU3xMi06QPTK75b5M8H0"},"context":{"webType":"web","defaultEmail":null,"showStaySignIn":true,"defaultStaySignIn":false,"appendStaySignedIn":false,"defaultCountryCode":"KR_82","showQrLogin":true,"showWebTalkLogin":false,"showDeviceFormLogin":false,"showPasskeyLogin":true,"useDkaptcha":true,"showIpSecurity":false,"loginUrl":"/login?continue=https%3A%2F%2Fkauth.kakao.com%2Foauth%2Fauthorize%3Fclient_id%3Dd35970a555ae08697bcd341f65151bb3%26redirect_uri%3Dhttp%253A%252F%252Flocalhost%253A8080%252Fredirect%26response_type%3Dcode%26through_account%3Dtrue%26auth_tran_id%3DzXzas9naABwrHLRQqvxkNHIAlHir4y6weBYyt0FCChcSlgAAAZwDIIKV","continueUrl":"https://kauth.kakao.com/oauth/authorize?client_id=d35970a555ae08697bcd341f65151bb3&redirect_uri=http%3A%2F%2Flocalhost%3A8080%2Fredirect&response_type=code&through_account=true&auth_tran_id=zXzas9naABwrHLRQqvxkNHIAlHir4y6weBYyt0FCChcSlgAAAZwDIIKV","useSimpleLogin":true,"exceedSimpleLoginLimit":false,"defaultSaveSignIn":false,"isTalkLoginError":false,"linkParams":{"lang":["ko"]}}}}},"page":"/login/login","query":{},"buildId":"NC9a5UGY4WTdfJkY8vdx-","assetPrefix":"https://accounts.kakaocdn.net","nextExport":true,"isFallback":false,"gip":true,"scriptLoader":[]}</script>
+ </body>
+</html>

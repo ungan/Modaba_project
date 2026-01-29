@@ -1,0 +1,113 @@
+package com.ssafy.s14p11c204.server.domain.game.service;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ssafy.s14p11c204.server.domain.chat.dto.ChatMessageDto;
+import com.ssafy.s14p11c204.server.domain.chat.dto.MessageType;
+import com.ssafy.s14p11c204.server.domain.chat.service.RedisPublisher;
+import com.ssafy.s14p11c204.server.domain.game.dao.GameMapper;
+import com.ssafy.s14p11c204.server.domain.game.dao.RoomDao;
+import com.ssafy.s14p11c204.server.domain.game.dto.GameResultDto;
+import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
+import com.ssafy.s14p11c204.server.domain.user.dto.MmrHistoryDto;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.listener.ChannelTopic;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class GameResultServiceImpl implements GameResultService {
+
+    private final GameMapper gameMapper;
+    private final RoomDao roomDao;
+    private final RedisPublisher redisPublisher;
+    private final ChannelTopic channelTopic;
+    private final ObjectMapper objectMapper; // 직렬화를 위한 Jackson Mapper
+
+    @Override
+    @Transactional
+    public GameResultDto processGameResult(Long roomId, String winnerTeam) {
+        log.info("Processing game result for room {}. Winner: {}", roomId, winnerTeam);
+
+        // 1. 참가자 정보 조회
+        List<GameResultDto.PlayerResultDto> players = gameMapper.findGameParticipants(roomId);
+
+        // 2. 평균 MMR 계산
+        int totalMmr = players.stream().mapToInt(GameResultDto.PlayerResultDto::getOldMmr).sum();
+        int avgMmr = players.isEmpty() ? 1000 : totalMmr / players.size();
+
+        // 3. 각 플레이어별 MMR 변동 계산 및 업데이트
+        for (GameResultDto.PlayerResultDto player : players) {
+            int changeValue = calculateMmrChange(player, winnerTeam, avgMmr);
+            int newMmr = Math.max(0, player.getOldMmr() + changeValue);
+
+            player.setNewMmr(newMmr);
+            player.setChangeValue(changeValue);
+
+            gameMapper.updateUserMmr(player.getUserId(), newMmr);
+
+            MmrHistoryDto history = MmrHistoryDto.builder()
+                    .userId(player.getUserId())
+                    .changeValue(changeValue)
+                    .finalMmr(newMmr)
+                    .reason(player.isEscaped() ? "ESCAPE_PENALTY" : "GAME_RESULT")
+                    .createdAt(LocalDateTime.now())
+                    .build();
+            gameMapper.insertMmrHistory(history);
+        }
+
+        // 4. 방 상태 변경 및 세션 업데이트
+        roomDao.updateRoomStatus(roomId, "FINISHED");
+        gameMapper.updateGameSession(roomId, avgMmr, winnerTeam);
+
+        // 5. [중요] 실시간 종료 알림 전송 (직렬화 포함)
+        sendGameEndNotification(roomId, winnerTeam);
+
+        return GameResultDto.builder()
+                .roomId(roomId)
+                .winnerTeam(winnerTeam)
+                .playerResults(players)
+                .build();
+    }
+
+    /**
+     * 앱 개발자의 '직렬화' 요청을 해결하기 위해 객체를 JSON String으로 변환하여 전송합니다.
+     */
+    private void sendGameEndNotification(Long roomId, String winnerTeam) {
+        try {
+            String finishMessageText = "POLICE".equals(winnerTeam) ? "경찰 팀 승리!" : "도둑 팀 승리!";
+
+            ChatMessageDto finishMessage = ChatMessageDto.builder()
+                    .type(MessageType.GAME_END)
+                    .roomId(roomId)
+                    .senderNickname("SYSTEM")
+                    .message(finishMessageText)
+                    .build();
+
+            // 객체를 JSON 문자열로 직렬화
+            String jsonMessage = objectMapper.writeValueAsString(finishMessage);
+
+            // Redis 발행 (문자열 타입으로 전송)
+            redisPublisher.publish(channelTopic, jsonMessage);
+            log.info("게임 종료 직렬화 알림 발송 완료: {}", jsonMessage);
+
+        } catch (Exception e) {
+            log.error("종료 알림 직렬화 중 에러 발생: {}", e.getMessage());
+        }
+    }
+
+    private int calculateMmrChange(GameResultDto.PlayerResultDto player, String winnerTeam, int avgMmr) {
+        if (player.isEscaped()) return -50;
+
+        boolean isWinner = false;
+        if ("POLICE".equals(winnerTeam) && player.getRole() == PlayerRole.POLICE) isWinner = true;
+        if ("THIEF".equals(winnerTeam) && player.getRole() == PlayerRole.THIEF) isWinner = true;
+
+        return isWinner ? 25 : -20; // 승리 +25, 패배 -20
+    }
+}

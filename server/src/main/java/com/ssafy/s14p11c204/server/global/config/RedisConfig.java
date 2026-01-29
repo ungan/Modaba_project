@@ -3,6 +3,7 @@ package com.ssafy.s14p11c204.server.global.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.ssafy.s14p11c204.server.domain.chat.service.RadioSubscriber;
 import com.ssafy.s14p11c204.server.domain.chat.service.RedisSubscriber;
 import com.ssafy.s14p11c204.server.domain.game.service.LocationSubscriber;
 import org.springframework.context.annotation.Bean;
@@ -10,14 +11,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.listener.ChannelTopic;
+import org.springframework.data.redis.listener.PatternTopic;
 import org.springframework.data.redis.listener.RedisMessageListenerContainer;
 import org.springframework.data.redis.listener.adapter.MessageListenerAdapter;
 import org.springframework.data.redis.serializer.JacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
-
-import com.ssafy.s14p11c204.server.domain.chat.service.RadioSubscriber;
-import org.springframework.data.redis.listener.PatternTopic;
-// ... existing imports ...
 
 @Configuration
 public class RedisConfig {
@@ -28,7 +26,7 @@ public class RedisConfig {
                                                               ChannelTopic channelTopic,
                                                               MessageListenerAdapter locationListenerAdapter,
                                                               ChannelTopic locationTopic,
-                                                              MessageListenerAdapter radioListenerAdapter) { // Add radio adapter
+                                                              MessageListenerAdapter radioListenerAdapter) {
         RedisMessageListenerContainer container = new RedisMessageListenerContainer();
         container.setConnectionFactory(connectionFactory);
         container.addMessageListener(listenerAdapter, channelTopic);

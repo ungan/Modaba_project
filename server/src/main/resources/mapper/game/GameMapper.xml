@@ -37,19 +37,22 @@
     <!-- 게임 참가자 정보 조회 (결과 정산용) -->
     <select id="findGameParticipants" resultType="com.ssafy.s14p11c204.server.domain.game.dto.GameResultDto$PlayerResultDto">
         SELECT
-            u.user_id as userId,
+            rp.user_id as userId,
             u.nickname,
             u.mmr as oldMmr,
             rp.role,
-            rp.is_escaped as isEscaped
-        FROM room_participants rp
-        JOIN users u ON rp.user_id = u.user_id
+            rp.is_escaped as isEscaped,
+            rp.status
+        FROM Room_Participants rp
+        JOIN Users u ON rp.user_id = u.user_id
         WHERE rp.room_id = #{roomId}
     </select>
 
     <!-- 유저 MMR 업데이트 -->
     <update id="updateUserMmr">
-        UPDATE users SET mmr = #{newMmr} WHERE user_id = #{userId}
+        UPDATE Users
+        SET mmr = #{newMmr}
+        WHERE user_id = #{userId}
     </update>
 
     <!-- MMR 변동 이력 저장 -->
@@ -58,11 +61,17 @@
         VALUES (#{userId}, #{changeValue}, #{finalMmr}, #{reason}, NOW())
     </insert>
 
-    <!-- 게임 세션 종료 (평균 MMR 저장 등) -->
+    <!-- 게임 세션 종료 -->
     <update id="updateGameSession">
         UPDATE game_sessions
-        SET winner_team = #{winnerTeam}
-        WHERE room_id = #{roomId}
+        SET winner_team = #{winnerTeam}, avg_mmr = #{avgMmr}
+        WHERE room_id = #{roomId} AND winner_team IS NULL
     </update>
+
+    <!-- 게임 세션 생성 (추가됨) -->
+    <insert id="createGameSession">
+        INSERT INTO game_sessions (room_id, start_time)
+        VALUES (#{roomId}, NOW())
+    </insert>
 
 </mapper>

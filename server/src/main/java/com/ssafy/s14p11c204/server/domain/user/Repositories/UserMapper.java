@@ -13,4 +13,8 @@ public interface UserMapper {
     void signup(User user);
 
     Optional<User> findByEmail(String email);
+
+    Optional<User> findKakaoByEmail(String email);
+
+    void update(User user);
 }
