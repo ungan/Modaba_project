@@ -32,6 +32,7 @@ public class User {
     public enum Provider {
         LOCAL,
         KAKAO,
-        GOOGLE
+        GOOGLE,
+        NAVER
     }
 }

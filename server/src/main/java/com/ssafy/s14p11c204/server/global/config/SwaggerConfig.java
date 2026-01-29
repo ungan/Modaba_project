@@ -23,8 +23,10 @@ class SwaggerConfig {
     private final List<PathPattern> protectedPatterns;
 
     public SwaggerConfig(PathProperties pathProperties) {
-        this.publicPatterns = pathProperties.publicPaths().stream().map(PathPatternParser.defaultInstance::parse).toList();
-        this.protectedPatterns = pathProperties.protectedPaths().stream().map(PathPatternParser.defaultInstance::parse).toList();
+        this.publicPatterns = pathProperties.publicPaths().stream().map(PathPatternParser.defaultInstance::parse)
+                .toList();
+        this.protectedPatterns = pathProperties.protectedPaths().stream().map(PathPatternParser.defaultInstance::parse)
+                .toList();
     }
 
     @Bean
@@ -70,7 +72,6 @@ class SwaggerConfig {
                 .info(info)
                 .addSecurityItem(securityRequirement);
     }
-
 
     @Bean
     GroupedOpenApi authOpenApi() {
@@ -122,6 +123,15 @@ class SwaggerConfig {
         return GroupedOpenApi.builder()
                 .group("Region API")
                 .pathsToMatch("/api/v0/regions/**")
+                .addOpenApiCustomizer(securityResponseCustomizer())
+                .build();
+    }
+
+    @Bean
+    GroupedOpenApi oauthOpenApi() {
+        return GroupedOpenApi.builder()
+                .group("OAuth API")
+                .pathsToMatch("/api/v0/oauth/**")
                 .addOpenApiCustomizer(securityResponseCustomizer())
                 .build();
     }
