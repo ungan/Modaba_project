@@ -35,7 +35,7 @@ DROP TYPE IF EXISTS user_role CASCADE;
 
 CREATE TYPE user_role AS ENUM ('USER', 'ADMIN');
 CREATE TYPE provider_type AS ENUM ('LOCAL', 'KAKAO', 'GOOGLE');
-CREATE TYPE friendship_status AS ENUM ('PENDING', 'ACCEPTED');
+CREATE TYPE friendship_status AS ENUM ('PENDING', 'ACCEPTED', 'REJECTED');
 CREATE TYPE room_type AS ENUM ('APPOINTMENT', 'KYUNGDO', 'FOCUS');
 CREATE TYPE room_status AS ENUM ('WAITING', 'PLAYING', 'SCHEDULED', 'FINISHED');
 -- '준비'와 같은 한글 대신 영문 대문자로 통일 (Spring Enum 매핑 안정성)

@@ -21,6 +21,9 @@ public class RadioController {
     // 클라이언트 발신 경로: /pub/radio/voice
     @MessageMapping("/radio/voice")
     public void sendVoice(VoiceMessageDto voiceDto, Principal principal) {
+        log.info("[RadioController] 음성 데이터 수신: Room={}, User={}", voiceDto.getRoomId(), 
+                (principal != null ? principal.getName() : "Anonymous"));
+        
         if (principal instanceof Authentication authentication && authentication.getPrincipal() instanceof CurrentUser currentUser) {
             voiceDto.setSenderId(currentUser.id());
             voiceDto.setSenderNickname(currentUser.nickname());

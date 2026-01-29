@@ -1,6 +1,7 @@
 package com.ssafy.s14p11c204.server.domain.chat.api;
 
 import com.ssafy.s14p11c204.server.domain.chat.dto.ChatMessageDto;
+import com.ssafy.s14p11c204.server.domain.chat.dto.MessageType;
 import com.ssafy.s14p11c204.server.domain.chat.service.ChatService;
 import com.ssafy.s14p11c204.server.domain.user.dto.CurrentUser;
 import com.ssafy.s14p11c204.server.global.util.JwtTokenProvider;
@@ -111,6 +112,7 @@ class ChatControllerTest {
                 .senderId(999L) // Spoofed sender ID
                 .senderNickname("Mallory")
                 .message("Hello from Frank!")
+                .type(MessageType.TALK)
                 .build();
 
         // Create a real token for Frank

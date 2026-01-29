@@ -38,6 +38,7 @@ spring:
       - "/swagger-ui.html"
       - "/swagger-resources/**"
       - "/error/**"
+      - "/radio-test.html"
     protected-paths:
       - "/api/v0/**"
 

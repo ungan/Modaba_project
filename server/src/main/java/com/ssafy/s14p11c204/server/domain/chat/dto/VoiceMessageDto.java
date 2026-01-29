@@ -16,6 +16,7 @@ public class VoiceMessageDto {
     private Long senderId;
     private String senderNickname;
     private byte[] audioData; // AAC Encoded Binary Data
-    private double timestamp; // 재생 동기화를 위한 타임스탬프
+    private Double timestamp; // [수정] double -> Double (null 허용)
     private String team;      // "POLICE" or "THIEF" (서버에서 검증 후 세팅)
+    private boolean loopback; // [추가] 루프백 여부 (자신에게만 되돌려줌)
 }

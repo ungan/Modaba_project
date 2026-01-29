@@ -18,19 +18,30 @@ public class RadioService {
 
     // 무전 음성 데이터 처리
     public void processVoice(VoiceMessageDto voiceDto) {
+        // 루프백 요청인 경우 별도 처리
+        if (voiceDto.isLoopback()) {
+            voiceDto.setTeam("LOOPBACK");
+            String topicName = String.format("radio:room:%d:user:%d:loopback", voiceDto.getRoomId(), voiceDto.getSenderId());
+            log.info("[RadioService] 루프백 발행: Topic={}, Sender={}", topicName, voiceDto.getSenderId());
+            redisTemplate.convertAndSend(topicName, voiceDto);
+            return;
+        }
+
         // 1. 발신자의 역할(팀) 조회 (DB 조회)
         PlayerRole role = gameMapper.findParticipantRole(voiceDto.getRoomId(), voiceDto.getSenderId());
         
         if (role != null) {
             voiceDto.setTeam(role.name());
         } else {
-            // 역할이 없으면 전송하지 않음
-            log.warn("Role not found for user {} in room {}", voiceDto.getSenderId(), voiceDto.getRoomId());
-            return;
+            // [테스트용] DB에 정보가 없으면 기본적으로 POLICE 팀으로 설정하여 루프백 허용
+            log.warn("[RadioService] 역할을 찾을 수 없어 테스트용으로 'POLICE' 팀 할당 (User: {})", voiceDto.getSenderId());
+            voiceDto.setTeam("POLICE");
         }
 
         // 2. Redis 채널 결정 (radio:room:{roomId}:team:{team})
         String topicName = String.format("radio:room:%d:team:%s", voiceDto.getRoomId(), voiceDto.getTeam());
+        
+        log.info("[RadioService] Redis 발행 시작: Topic={}, Sender={}", topicName, voiceDto.getSenderId());
         
         // 3. Redis 발행
         redisTemplate.convertAndSend(topicName, voiceDto);

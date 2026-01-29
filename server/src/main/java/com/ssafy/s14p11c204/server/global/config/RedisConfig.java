@@ -42,17 +42,23 @@ public class RedisConfig {
 
     @Bean
     public MessageListenerAdapter listenerAdapter(RedisSubscriber subscriber) {
-        return new MessageListenerAdapter(subscriber, "sendMessage");
+        MessageListenerAdapter adapter = new MessageListenerAdapter(subscriber, "sendMessage");
+        adapter.setSerializer(new StringRedisSerializer());
+        return adapter;
     }
 
     @Bean
     public MessageListenerAdapter locationListenerAdapter(LocationSubscriber subscriber) {
-        return new MessageListenerAdapter(subscriber, "sendLocation");
+        MessageListenerAdapter adapter = new MessageListenerAdapter(subscriber, "sendLocation");
+        adapter.setSerializer(new StringRedisSerializer());
+        return adapter;
     }
 
     @Bean
     public MessageListenerAdapter radioListenerAdapter(RadioSubscriber subscriber) {
-        return new MessageListenerAdapter(subscriber, "handleVoiceMessage");
+        MessageListenerAdapter adapter = new MessageListenerAdapter(subscriber, "handleVoiceMessage");
+        adapter.setSerializer(new StringRedisSerializer());
+        return adapter;
     }
 
     @Bean

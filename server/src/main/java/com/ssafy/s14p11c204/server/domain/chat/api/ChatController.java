@@ -40,6 +40,16 @@ public class ChatController {
             message.setSenderNickname(currentUser.nickname());
         }
 
+        // Optional을 사용하여 타입이 null일 경우 기본값 TALK 설정
+        java.util.Optional.ofNullable(message.getType())
+                .ifPresentOrElse(
+                        type -> {}, // 값이 있으면 그대로 둠
+                        () -> {
+                            log.warn("Message type is null, defaulting to TALK for message: {}", message);
+                            message.setType(com.ssafy.s14p11c204.server.domain.chat.dto.MessageType.TALK);
+                        }
+                );
+
         switch (message.getType()) {
             case TALK, ENTER, QUIT, CAPTURE, UNLEASH -> chatService.saveMessage(message);
             case OFFER, ANSWER, CANDIDATE -> chatService.publishMessage(message);
