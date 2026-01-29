@@ -27,6 +27,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws-stomp")
                 .setAllowedOriginPatterns("*");
+        
+        registry.addEndpoint("/ws-radio")
+                .setAllowedOriginPatterns("*");
         // .withSockJS() 제거
     }
 

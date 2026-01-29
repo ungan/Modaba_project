@@ -84,12 +84,13 @@
         }
     };
 
-    // 2. 웹소켓 연결 & 구독
+    // 2. 웹소켓 연결 & 구독 (무전 전용 엔드포인트 사용)
     document.getElementById('connect-btn').onclick = () => {
-        const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws-stomp';
+        // 일반 채팅은 /ws-stomp, 무전은 /ws-radio를 사용합니다.
+        const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws-radio';
         stomp = Stomp.client(url);
         stomp.connect({ 'Authorization': 'Bearer ' + token }, () => {
-            log('서버 연결 성공!');
+            log('무전 서버 연결 성공! (/ws-radio)');
             document.getElementById('conn-status').textContent = '상태: 연결됨 (POLICE 채널)';
             document.getElementById('conn-status').style.color = '#4CAF50';
             document.getElementById('ptt-btn').disabled = false;
