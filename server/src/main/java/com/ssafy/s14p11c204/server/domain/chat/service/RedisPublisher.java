@@ -24,4 +24,10 @@ public class RedisPublisher {
         // log.debug("RedisPublisher publishing location: {}", location);
         redisTemplate.convertAndSend(topic.getTopic(), location);
     }
+
+    // 범용 publish 메서드 추가 (GameStartResponseDto 등 처리용)
+    public void publish(ChannelTopic topic, Object message) {
+        log.info("RedisPublisher publishing object to topic {}: {}", topic.getTopic(), message);
+        redisTemplate.convertAndSend(topic.getTopic(), message);
+    }
 }

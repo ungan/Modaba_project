@@ -84,13 +84,14 @@ public class JwtTokenProvider {
         Claims claims = parseClaims(token);
         String email = claims.getSubject();
         
-        // 토큰에서 userId와 nickname 추출
+        // 토큰에서 userId와 nickname 추출 (안전하게 처리)
         Long userId = claims.get("userId", Long.class);
         String nickname = claims.get("nickname", String.class);
         
-        // CurrentUser 객체 직접 생성 (기존 CurrentUser 구조에 맞춤)
+        // CurrentUser 객체 직접 생성
+        // userId가 null이면 0L을 할당하여 long 타입 호환성 보장
         CurrentUser currentUser = new CurrentUser(
-                userId != null ? userId : 0L, // null 방지 (long 타입 호환)
+                userId != null ? userId : 0L, 
                 email,
                 nickname != null ? nickname : "",
                 "", // password
