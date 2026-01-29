@@ -38,8 +38,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ssafy#204}
     volumes:
       - ./postgres_data:/var/lib/postgresql/data
-      - ./schema.sql:/docker-entrypoint-initdb.d/initSchema.sql
-      - ./data.sql:/docker-entrypoint-initdb.d/initData.sql
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-initSchema.sql
+      - ./data.sql:/docker-entrypoint-initdb.d/02-initData.sql
     networks:
       - modaba-net
     healthcheck:
