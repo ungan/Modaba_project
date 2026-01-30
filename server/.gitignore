@@ -1,11 +1,8 @@
-HELP.md
 # --- 1. 빌드 및 실행 결과물 (Build & Execution) ---
 # 컴파일된 클래스 파일과 배포용 JAR 파일이 생성되는 곳입니다.
 .gradle/
 build/
 !gradle/wrapper/gradle-wrapper.jar
-!**/src/main/**/build/
-!**/src/test/**/build/
 out/
 bin/
 *.jar
@@ -21,7 +18,6 @@ bin/
 .settings
 .springBeans
 .sts4-cache
-bin/
 !**/src/main/**/bin/
 !**/src/test/**/bin/
 
@@ -50,6 +46,7 @@ application-local.yml
 application-local.properties
 application-secret.yml
 application-secret.properties
+postgres_data/
 .env
 
 # --- 4. 로그 및 임시 파일 (Logs & Temp) ---
@@ -57,13 +54,8 @@ application-secret.properties
 *.log
 logs/
 tmp/
-HELP.md
 
 # --- 5. 운영체제 관련 (OS Specific) ---
 .DS_Store
 Thumbs.db
 Desktop.ini
-
-# --- 6. Gradle Wrapper 예외 (Wrapper Exception) ---
-# 래퍼 파일은 환경에 상관없이 빌드하기 위해 깃에 포함해야 합니다.
-!gradle/wrapper/gradle-wrapper.jar

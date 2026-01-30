@@ -1,0 +1,57 @@
+#application-test.yml도 같은 구조로 기본값 설정하는 거 잊지 마세요!!!!!
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  sql:
+    init:
+
+      schema-locations: classpath:database/schema.sql
+      data-locations: classpath:database/data.sql
+      continue-on-error: true
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:application-secret.yml
+  application:
+    name: server
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: '${DB_PASSWORD}'
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:10002}
+  jwt:
+    secret: ${JWT_SECRET}
+    access-token-validity-in-seconds: ${JWT_ACCESS_TOKEN_VALIDITY_IN_SECONDS:3600}
+    refresh-token-validity-in-seconds: ${JWT_REFRESH_TOKEN_VALIDITY_IN_SECONDS:1209600}
+  paths:
+    public-paths:
+      - "/"
+      - "/api/auth/login"
+      - "/api/auth/signup"
+      - "/api/auth/refresh"
+      - "/api/v0/auth/**"
+      - "/v3/api-docs/**"
+      - "/swagger-ui/**"
+      - "/swagger-ui.html"
+      - "/swagger-resources/**"
+      - "/error/**"
+      - "/radio-test.html"
+    protected-paths:
+      - "/api/v0/**"
+
+api: 
+  naver:
+   client_id: ${NAVER_CLIENT_ID} 
+   client_secret: ${NAVER_CLIENT_SECRET}
+  kakao: 
+   rest_api_key: ${KAKAO_REST_API_KEY}
+   client_secret: ${KAKAO_CLIENT_SECRET}
+   redirect_uri: ${KAKAO_REDIRECT_URL}
+
+
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml

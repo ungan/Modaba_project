@@ -1,0 +1,99 @@
+name: modaba-project
+
+services:
+  # --- 1. PostgreSQL 컨테이너 ---
+  modaba-postgres:
+    image: postgres:17-alpine
+    container_name: modaba-postgres
+    restart: always
+    ports:
+      - "${POSTGRES_EXTERNAL_PORT}:5432"
+    environment:
+      TZ: ${TIMEZONE}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./postgres_data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - modaba-net
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- 2. Redis 컨테이너 ---
+  modaba-redis:
+    image: redis:7-alpine
+    container_name: modaba-redis
+    restart: always
+    command: redis-server --appendonly yes
+    ports:
+      - "${REDIS_EXTERNAL_PORT}:6379"
+    environment:
+      TZ: ${TIMEZONE}
+    volumes:
+      - ./redis_data:/data
+    networks:
+      - modaba-net
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+ # --- 4. Nginx Proxy Manager  ---
+  nginx-proxy-manager:
+    image: 'jc21/nginx-proxy-manager:latest'
+    container_name: nginx-proxy-manager
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '81:81'
+      - '443:443'
+    volumes:
+      - ./npm_data:/data
+      - ./npm_letsencrypt:/etc/letsencrypt
+      - ./.env:/app/.env
+    networks:
+      - modaba-net
+
+  # --- 3. Spring Boot 백엔드 컨테이너 ---
+  modaba-backend:
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    image: modaba-backend:latest
+    container_name: modaba-backend
+    restart: on-failure
+    depends_on:
+      modaba-postgres:
+        condition: service_healthy
+      modaba-redis:
+        condition: service_healthy
+    
+    environment:
+      TZ: ${TIMEZONE}
+      SERVER_PORT: ${BACKEND_INTERNAL_PORT}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://modaba-postgres:5432/${POSTGRES_DB}?currentSchema=public
+      SPRING_DATASOURCE_PORT: 5432
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_DATA_REDIS_HOST: modaba-redis
+      SPRING_DATA_REDIS_PORT: 6379
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ACCESS_TOKEN_VALIDITY: ${JWT_ACCESS_TOKEN_VALIDITY}
+      JWT_REFRESH_TOKEN_VALIDITY: ${JWT_REFRESH_TOKEN_VALIDITY}
+    ports:
+      - "${BACKEND_EXTERNAL_PORT}:${BACKEND_INTERNAL_PORT}"
+    networks:
+      - modaba-net
+
+ 
+
+# --- 네트워크 정의 ---
+networks:
+  modaba-net:
+    driver: bridge
