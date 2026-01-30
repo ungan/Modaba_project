@@ -27,6 +27,5 @@ WORKDIR /app
 # 빌드 스테이지에서 JAR 파일 복사
 COPY --from=builder /app/build/libs/*.jar app.jar
 
-EXPOSE 8080
 
 ENTRYPOINT ["java", "-jar", "app.jar"]
