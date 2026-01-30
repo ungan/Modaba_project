@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.ModelAndView;
 
 import java.util.Map;
 
@@ -38,8 +39,10 @@ public class NaverLoginController {
         @Operation(summary = "헬스 체크", description = "네이버 OAuth API 상태 확인용 엔드포인트")
         @ApiResponse(responseCode = "200", description = "정상 응답", content = @Content(mediaType = MediaType.TEXT_PLAIN_VALUE, schema = @Schema(implementation = String.class, example = "Naver OAuth API is running")))
         @GetMapping(value = { "", "/" })
-        public String index() {
-                return "index";
+        public ModelAndView index() {
+                ModelAndView modelAndView = new ModelAndView();
+                modelAndView.setViewName("index"); // templates/index.html
+                return modelAndView;
         }
 
         @Operation(summary = "네이버 로그인 콜백", description = """
