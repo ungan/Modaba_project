@@ -38,7 +38,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ssafy#204}
     volumes:
       - ./postgres_data:/var/lib/postgresql/data
-      - ./schema.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-initSchema.sql
+      - ./data.sql:/docker-entrypoint-initdb.d/02-initData.sql
     networks:
       - modaba-net
     healthcheck:
@@ -72,8 +73,7 @@ services:
     container_name: modaba-backend
     restart: on-failure
     env_file: .env  # 🔥 이게 핵심! .env 파일의 모든 변수를 로드
-    volumes:
-      - ./.env:/app/.env:ro
+    
     environment:
       # 시스템 설정
       TZ: Asia/Seoul
@@ -93,7 +93,7 @@ services:
       # SPRING_JWT_REFRESH_TOKEN_VALIDITY_IN_SECONDS도 .env에서 읽음
       
     ports:
-      - "8080:8081"
+      - "8080:8080"
     networks:
       - modaba-net
     depends_on:

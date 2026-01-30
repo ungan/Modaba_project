@@ -40,28 +40,28 @@ class AuthIntegrationTest implements IntegrationTestUtil {
                 .build();
     }
 
-            @Test
-            @DisplayName("회원가입 성공 및 중복 이메일 가입 시 409 Conflict 반환 검증")
-            void signupAndDuplicateCheck() throws Exception {
-                // Given
-                String email = "test_" + UUID.randomUUID() + "@example.com";
-                SignupRequest request = new SignupRequest(email, "TestUser", "password123!");
-        
-                // 1. First Signup - Should be 201 Created
-                mockMvc.perform(post("/api/v0/auth")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request)))
-                        .andDo(print())
-                        .andExpect(status().isCreated())
-                        .andExpect(jsonPath("$.message").value("회원가입 완료"));
-        
-                // 2. Duplicate Signup - Should be 409 Conflict
-                mockMvc.perform(post("/api/v0/auth")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request)))
-                        .andDo(print())
-                        .andExpect(status().isConflict())
-                        // AuthExceptionHandler returns {"message": "..."} in ErrorResponse
-                        .andExpect(jsonPath("$.message").value("이미 사용 중인 이메일입니다."));
-            }
-        }
+    @Test
+    @DisplayName("회원가입 성공 및 중복 이메일 가입 시 409 Conflict 반환 검증")
+    void signupAndDuplicateCheck() throws Exception {
+        // Given
+        String email = "test_" + UUID.randomUUID() + "@example.com";
+        SignupRequest request = new SignupRequest(email, "TestUser", "password123!");
+
+        // 1. First Signup - Should be 201 Created
+        mockMvc.perform(post("/api/v0/auth")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.message").value("회원가입 완료"));
+
+        // 2. Duplicate Signup - Should be 409 Conflict
+        mockMvc.perform(post("/api/v0/auth")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isConflict())
+                // GlobalExceptionHandler 메시지와 일치시킴
+                .andExpect(jsonPath("$.message").value("이미 사용 중인 이메일입니다."));
+    }
+}

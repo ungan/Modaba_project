@@ -102,4 +102,16 @@ public class AuthExceptionHandler {
                         "internal_error",
                         "서버 내부 오류가 발생했습니다."));
     }
+
+    // AuthExceptionHandler 클래스 안에 추가
+
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<ErrorResponse> handleResponseStatusException(
+            org.springframework.web.server.ResponseStatusException ex) {
+
+        log.warn("응답 상태 예외 발생: {}", ex.getReason());
+
+        return ResponseEntity.status(ex.getStatusCode())
+                .body(new ErrorResponse("resource_conflict", ex.getReason()));
+    }
 }
