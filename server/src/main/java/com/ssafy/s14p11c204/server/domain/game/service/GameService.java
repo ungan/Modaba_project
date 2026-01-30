@@ -14,7 +14,6 @@ public interface GameService {
     void ready(Long roomId, Long userId, boolean isReady);
     void tagProcess(Long roomId, Long userId, TagRequest tagRequest);
     void refreshPosition(Long roomId, Long userId, MyPosition myPosition);
-    void tagProcess(Long roomId, long userId, TagRequest tagRequest);
-    void refreshPosition(Long roomId, long userId, MyPosition myPosition);
+
     com.ssafy.s14p11c204.server.domain.game.dto.GameRoomDetailDto getRoomDetail(Long roomId);
 }
