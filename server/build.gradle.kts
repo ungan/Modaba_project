@@ -36,7 +36,10 @@ dependencies {
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.1")
     // Source: https://mvnrepository.com/artifact/io.swagger.core.v3/swagger-annotations
     implementation("io.swagger.core.v3:swagger-annotations:2.2.41")
-
+    implementation("com.fasterxml.jackson.core:jackson-databind")
+    implementation("com.fasterxml.jackson.module:jackson-module-kotlin") // Kotlin 사용 시 권장
+    // Redis를 사용 중이라면 이것도 확인
+    implementation("org.springframework.boot:spring-boot-starter-data-redis")
     // === Security & Authentication (보안 및 인증) ===
     // 애플리케이션 보안 처리(인증 및 인가) 총괄 담당
     implementation("org.springframework.boot:spring-boot-starter-security")
@@ -89,13 +92,22 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
     // JUnit 5 환경에서 테스트 컨테이너를 제어하기 위한 의존성
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
+
+        // === Web & Documentation (웹 개발 및 문서화) ===
+    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-webflux") // 추가
 }
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    jvmArgs("-XX:+EnableDynamicAgentLoading", "-Xshare:off")
 }
 
 
 tasks.withType<JavaCompile> {
     options.compilerArgs.add("-parameters")
+}
+
+tasks.bootRun {
+    jvmArgs = listOf("-Dfile.encoding=UTF-8", "-Dconsole.encoding=UTF-8")
 }

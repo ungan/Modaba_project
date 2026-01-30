@@ -9,5 +9,5 @@ import jakarta.validation.constraints.Email;
 public record SignupRequest(
                 @Email @Schema(description = "사용자 이메일", example = "example@example.com") @JsonProperty("email") String email,
                 @NicknameFormat @Schema(description = "사용자 닉네임 (2~10자, 특수문자 불가)", example = "포돌이123") @JsonProperty("nickname") String nickname,
-                @PasswordFormat @Schema(description = "사용자 비밀번호", example = "p455!") @JsonProperty("password") String password) {
+                @PasswordFormat @Schema(description = "사용자 비밀번호", example = "p455w0rd!") @JsonProperty("password") String password) {
 }

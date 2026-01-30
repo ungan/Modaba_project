@@ -3,7 +3,7 @@ name: modaba-project
 services:
   # --- 1. PostgreSQL 컨테이너 ---
   modaba-postgres:
-    image: postgres:17-alpine
+    image: postgis/postgis:17-3.5-apine
     container_name: modaba-postgres
     restart: always
     ports:

@@ -11,7 +11,6 @@ import java.lang.annotation.*;
 @Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.RECORD_COMPONENT})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = {})
-@NotBlank(message = "닉네임을 입력해주세요.")
 @Size(min = 2, max = 10, message = "닉네임은 2~10자 사이여야 합니다.")
 @Pattern(
         regexp = "^[가-힣a-zA-Z0-9]++$",

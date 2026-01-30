@@ -2,6 +2,7 @@ package com.ssafy.s14p11c204.server.domain.game.dao;
 
 import com.ssafy.s14p11c204.server.domain.game.ParticipantStatus;
 import com.ssafy.s14p11c204.server.domain.game.RoomStatus;
+import com.ssafy.s14p11c204.server.domain.game.dto.GameStartResponseDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomRequestDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto;
@@ -84,4 +85,22 @@ public interface RoomMapper {
 
     // 참가자 역할 업데이트
     void updateParticipantRole(@Param("roomId") Long roomId, @Param("userId") Long userId, @Param("role") PlayerRole role);
+
+    // 게임 구역(Boundary) 업데이트
+    void updateRoomBoundary(@Param("roomId") Long roomId, @Param("wkt") String wkt);
+
+    // 방의 모든 참가자 상태 업데이트
+    void updateAllParticipantsStatus(@Param("roomId") Long roomId, @Param("status") ParticipantStatus status);
+
+    // 내가 참여 중인 다른 방 ID 목록 조회
+    List<Long> findOtherParticipatingRooms(@Param("userId") Long userId, @Param("currentRoomId") Long currentRoomId);
+
+    // 특정 역할(도둑)의 모든 참가자 상태 업데이트
+    void updateAllThievesStatus(@Param("roomId") Long roomId, @Param("status") ParticipantStatus status);
+
+    // 참가자 정보(ID, 닉네임) 조회
+    List<GameStartResponseDto.ParticipantInfo> findParticipantsWithNickname(@Param("roomId") Long roomId);
+
+    // 시간 초과된 방 조회 (추가됨)
+    List<Long> findTimeOverRooms(@Param("timeLimit") LocalDateTime timeLimit);
 }

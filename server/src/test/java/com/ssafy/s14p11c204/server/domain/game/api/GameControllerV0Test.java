@@ -56,7 +56,7 @@ class GameControllerV0Test {
         @Test
         @DisplayName("방장은 게임을 시작할 수 있다")
         void gameStart() throws Exception {
-            mockMvc.perform(post("/api/v0/games/{roomId}", roomId)
+            mockMvc.perform(post("/api/v0/game/{roomId}", roomId) // games -> game 수정
                             .with(user(FRANK))
                             .with(csrf()))
                     .andExpect(status().isOk());
@@ -67,7 +67,7 @@ class GameControllerV0Test {
         @Test
         @DisplayName("참가자는 준비/준비 취소할 수 있다")
         void ready() throws Exception {
-            mockMvc.perform(patch("/api/v0/games/{roomId}", roomId)
+            mockMvc.perform(patch("/api/v0/game/{roomId}", roomId) // games -> game 수정
                             .param("isReady", "true")
                             .with(user(FRANK))
                             .with(csrf()))
@@ -79,9 +79,9 @@ class GameControllerV0Test {
         @Test
         @DisplayName("참가자는 다른 참가자를 태그할 수 있다")
         void tag() throws Exception {
-            TagRequest tagRequest = new TagRequest(roomId, "dummyPacketData"); // Tagging user with ID 2 (simulated via packet)
+            TagRequest tagRequest = new TagRequest(roomId, "dummyPacketData");
 
-            mockMvc.perform(patch("/api/v0/games/{roomId}/tagging", roomId)
+            mockMvc.perform(patch("/api/v0/game/{roomId}/tagging", roomId) // games -> game 수정
                             .with(user(FRANK))
                             .with(csrf())
                             .contentType(MediaType.APPLICATION_JSON)
@@ -96,7 +96,7 @@ class GameControllerV0Test {
         void position() throws Exception {
             MyPosition myPosition = new MyPosition(37.5, 127.5);
 
-            mockMvc.perform(patch("/api/v0/games/{roomId}/position", roomId)
+            mockMvc.perform(patch("/api/v0/game/{roomId}/position", roomId) // games -> game 수정
                             .with(user(FRANK))
                             .with(csrf())
                             .contentType(MediaType.APPLICATION_JSON)
