@@ -105,6 +105,19 @@ CREATE TABLE IF NOT EXISTS users (
     device_token VARCHAR(255)
 );
 
+CREATE TABLE gyeongdo_records (
+                                  user_id INT NOT NULL PRIMARY KEY,
+                                  police_win INT NOT NULL DEFAULT 0,
+                                  police_lose INT NOT NULL DEFAULT 0,
+                                  imprisoning_cnt INT NOT NULL DEFAULT 0,
+                                  thief_win INT NOT NULL DEFAULT 0,
+                                  thief_lose INT NOT NULL DEFAULT 0,
+                                  rescuing_cnt INT NOT NULL DEFAULT 0,
+                                  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                  FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
 -- Column comments for users table (safe to re-run)
 COMMENT ON COLUMN users.user_id IS '고유 식별자';
 COMMENT ON COLUMN users.nickname IS '사용자 닉네임';
