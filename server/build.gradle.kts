@@ -36,7 +36,10 @@ dependencies {
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.1")
     // Source: https://mvnrepository.com/artifact/io.swagger.core.v3/swagger-annotations
     implementation("io.swagger.core.v3:swagger-annotations:2.2.41")
-
+    implementation("com.fasterxml.jackson.core:jackson-databind")
+    implementation("com.fasterxml.jackson.module:jackson-module-kotlin") // Kotlin 사용 시 권장
+    // Redis를 사용 중이라면 이것도 확인
+    implementation("org.springframework.boot:spring-boot-starter-data-redis")
     // === Security & Authentication (보안 및 인증) ===
     // 애플리케이션 보안 처리(인증 및 인가) 총괄 담당
     implementation("org.springframework.boot:spring-boot-starter-security")
