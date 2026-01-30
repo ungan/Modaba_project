@@ -1,18 +1,10 @@
-#application-test.yml도 같은 구조로 기본값 설정하는 거 잊지 마세요!!!!!
 server:
   port: ${SERVER_PORT:8080}
 
 spring:
-  sql:
-    init:
-
-      schema-locations: classpath:database/schema.sql
-      data-locations: classpath:database/data.sql
-      continue-on-error: true
   config:
     import:
       - optional:file:.env[.properties]
-      - optional:application-secret.yml
   application:
     name: server
   datasource:
@@ -21,8 +13,8 @@ spring:
     password: '${DB_PASSWORD}'
   data:
     redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:10002}
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
   jwt:
     secret: ${JWT_SECRET}
     access-token-validity-in-seconds: ${JWT_ACCESS_TOKEN_VALIDITY_IN_SECONDS:3600}
