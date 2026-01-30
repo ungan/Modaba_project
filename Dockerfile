@@ -4,14 +4,13 @@ FROM gradle:8.5-jdk21-alpine AS builder
 WORKDIR /app
 
 # Gradle 래퍼 및 빌드 파일 복사
-COPY gradlew .
-COPY gradle gradle
-COPY build.gradle.kts .
-COPY settings.gradle.kts .
-#COPY gradle.properties .
+COPY server/gradlew .
+COPY server/gradle gradle
+COPY server/build.gradle.kts .
+COPY server/settings.gradle.kts .
 
 # 소스 코드 복사
-COPY src src
+COPY server/src src
 
 # JAR 빌드
 RUN chmod +x gradlew && \
