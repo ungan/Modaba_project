@@ -24,6 +24,12 @@ public class GameControllerV0 {
     private final GameService gameService;
     private final GameResultService gameResultService;
 
+    @GetMapping
+    @Operation(summary = "게임 방 상세 조회", description = "참여자 목록, 역할(경찰/도둑), 준비 상태 등을 포함한 상세 정보를 조회합니다.")
+    public ResponseEntity<com.ssafy.s14p11c204.server.domain.game.dto.GameRoomDetailDto> getRoomDetail(@PathVariable Long roomId) {
+        return ResponseEntity.ok(gameService.getRoomDetail(roomId));
+    }
+
     @PostMapping
     @Operation(summary = "게임 시작", description = "방장이 전원이 준비가 완료됐을 때 게임을 시작합니다.")
     @ApiResponses({

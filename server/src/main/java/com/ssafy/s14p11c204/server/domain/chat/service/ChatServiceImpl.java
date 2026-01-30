@@ -2,7 +2,9 @@ package com.ssafy.s14p11c204.server.domain.chat.service;
 
 import com.ssafy.s14p11c204.server.domain.chat.dao.ChatDao;
 import com.ssafy.s14p11c204.server.domain.chat.dto.ChatMessageDto;
+import com.ssafy.s14p11c204.server.domain.chat.dto.MessageType;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ChatServiceImpl implements ChatService {
@@ -24,16 +27,34 @@ public class ChatServiceImpl implements ChatService {
     @Override
     @Transactional
     public void saveMessage(ChatMessageDto messageDto) {
+        log.info("ChatService saveMessage: {}", messageDto);
+
         // 컨트롤러에서 senderId를 보장하므로, 여기서 다시 조회할 필요 없음
         if (messageDto.getSenderId() == null) {
             throw new IllegalArgumentException("발신자 정보(senderId)가 없습니다.");
         }
 
-        // 시간 설정 및 저장
-        messageDto.setCreatedAt(LocalDateTime.now());
+        if (MessageType.ENTER.equals(messageDto.getType())) {
+            messageDto.setMessage(messageDto.getSenderNickname() + "님이 입장하셨습니다.");
+        } else if (MessageType.QUIT.equals(messageDto.getType())) {
+            messageDto.setMessage(messageDto.getSenderNickname() + "님이 퇴장하셨습니다.");
+        }
+
+        if (messageDto.getCreatedAt() == null) {
+            messageDto.setCreatedAt(LocalDateTime.now());
+        }
+
         chatDao.save(messageDto);
-        
-        // Redis 발행
+        redisPublisher.publish(channelTopic, messageDto);
+    }
+
+    @Override
+    public void publishMessage(ChatMessageDto messageDto) {
+        // DB 저장 없이 생성 시간만 설정하고 즉시 발행
+        if (messageDto.getCreatedAt() == null) {
+            messageDto.setCreatedAt(LocalDateTime.now());
+        }
+        log.info("ChatService publishing volatile message (type: {}): {}", messageDto.getType(), messageDto);
         redisPublisher.publish(channelTopic, messageDto);
     }
 

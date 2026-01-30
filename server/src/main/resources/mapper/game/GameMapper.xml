@@ -4,7 +4,37 @@
 
 <mapper namespace="com.ssafy.s14p11c204.server.domain.game.dao.GameMapper">
 
-    <!-- 게임 참가자 정보 조회 -->
+    <!-- 참가자 역할 조회 -->
+    <select id="findParticipantRole" resultType="com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole">
+        SELECT role FROM room_participants
+        WHERE room_id = #{roomId} AND user_id = #{userId}
+    </select>
+
+    <!-- 게임 방 상세 정보 조회 -->
+    <select id="findGameRoomDetail" resultType="com.ssafy.s14p11c204.server.domain.game.dto.GameRoomDetailDto">
+        SELECT
+            r.room_id as roomId,
+            r.title,
+            r.status,
+            r.host_id as hostId
+        FROM rooms r
+        WHERE r.room_id = #{roomId}
+    </select>
+
+    <!-- 게임 방 참가자 상세 목록 조회 -->
+    <select id="findDetailedParticipants" resultType="com.ssafy.s14p11c204.server.domain.game.dto.GameParticipantDto">
+        SELECT
+            u.user_id as userId,
+            u.nickname,
+            u.profile_image_url as profileImage,
+            rp.role,
+            rp.status
+        FROM room_participants rp
+        JOIN users u ON rp.user_id = u.user_id
+        WHERE rp.room_id = #{roomId}
+    </select>
+
+    <!-- 게임 참가자 정보 조회 (결과 정산용) -->
     <select id="findGameParticipants" resultType="com.ssafy.s14p11c204.server.domain.game.dto.GameResultDto$PlayerResultDto">
         SELECT
             rp.user_id as userId,

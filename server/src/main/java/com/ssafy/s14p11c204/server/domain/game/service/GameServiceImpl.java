@@ -30,7 +30,7 @@ public class GameServiceImpl implements GameService {
 
     private final RoomDao roomDao;
     private final RoomMapper roomMapper;
-    private final GameMapper gameMapper; // 추가됨
+    private final GameMapper gameMapper;
     private final RedisPublisher redisPublisher;
     private final ChannelTopic channelTopic;
 
@@ -171,5 +171,27 @@ public class GameServiceImpl implements GameService {
     @Override
     public void refreshPosition(Long roomId, Long userId, MyPosition myPosition) {
         log.info("Position refresh for user {} in room {}", userId, roomId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public com.ssafy.s14p11c204.server.domain.game.dto.GameRoomDetailDto getRoomDetail(Long roomId) {
+        log.info("Fetching details for room {}", roomId);
+        
+        // 1. 방 기본 정보 조회 (Optional 사용)
+        com.ssafy.s14p11c204.server.domain.game.dto.GameRoomDetailDto detail = 
+                java.util.Optional.ofNullable(gameMapper.findGameRoomDetail(roomId))
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 방입니다: " + roomId));
+
+        // 2. 참여자 상세 정보 조회
+        List<com.ssafy.s14p11c204.server.domain.game.dto.GameParticipantDto> participants = gameMapper.findDetailedParticipants(roomId);
+        
+        return com.ssafy.s14p11c204.server.domain.game.dto.GameRoomDetailDto.builder()
+                .roomId(detail.getRoomId())
+                .title(detail.getTitle())
+                .status(detail.getStatus())
+                .hostId(detail.getHostId())
+                .participants(participants)
+                .build();
     }
 }

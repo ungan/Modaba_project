@@ -7,9 +7,20 @@ import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
+import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
+
 @Mapper
 public interface GameMapper {
-    // 게임 참가자 정보 조회 (MMR, 역할, 탈주 여부 등)
+    // 참가자 역할 조회
+    PlayerRole findParticipantRole(@Param("roomId") Long roomId, @Param("userId") Long userId);
+
+    // 게임 방 상세 정보 조회
+    com.ssafy.s14p11c204.server.domain.game.dto.GameRoomDetailDto findGameRoomDetail(@Param("roomId") Long roomId);
+
+    // 게임 방 참가자 상세 목록 조회 (이름 변경: findDetailedParticipants)
+    List<com.ssafy.s14p11c204.server.domain.game.dto.GameParticipantDto> findDetailedParticipants(@Param("roomId") Long roomId);
+
+    // 게임 참가자 정보 조회 (결과 정산용 - 기존 유지)
     List<GameResultDto.PlayerResultDto> findGameParticipants(@Param("roomId") Long roomId);
 
     // 유저 MMR 업데이트 (Integer -> Long으로 변경)
