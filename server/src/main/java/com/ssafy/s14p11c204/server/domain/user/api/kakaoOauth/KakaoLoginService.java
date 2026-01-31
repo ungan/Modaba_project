@@ -41,6 +41,9 @@ public class KakaoLoginService {
         @Value("${api.kakao.redirect_uri}")
         private String redirectUri;
 
+        @Value("${api.kakao.client_secret}")
+        private String clientSecret;
+
         public KakaoLoginService(
                         WebClient webClient,
                         UserMapper userMapper,
@@ -67,12 +70,16 @@ public class KakaoLoginService {
                         Map<String, String> resValue,
                         String grantType) {
 
+                System.out.println("카카오 rest API Key:" + restApiKey);
+                System.out.println("카카오 client Secret Key:" + clientSecret);
+                System.out.println("카카오 리다이렉트 URL:" + redirectUri);
                 // ✅ 카카오는 POST + application/x-www-form-urlencoded 방식
                 MultiValueMap<String, String> formData = new LinkedMultiValueMap<>();
                 formData.add("grant_type", grantType);
                 formData.add("client_id", restApiKey);
                 formData.add("redirect_uri", redirectUri);
                 formData.add("code", resValue.get("code"));
+                formData.add("client_secret", clientSecret); // ⭐ 추가 필요
 
                 return webClient
                                 .post()
