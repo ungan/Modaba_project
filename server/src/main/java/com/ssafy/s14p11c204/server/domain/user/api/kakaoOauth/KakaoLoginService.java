@@ -12,6 +12,7 @@ import com.ssafy.s14p11c204.server.global.util.JwtTokenProvider;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -21,6 +22,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 import java.util.UUID;
@@ -40,6 +42,9 @@ public class KakaoLoginService {
 
         @Value("${api.kakao.redirect_uri}")
         private String redirectUri;
+
+        @Value("${api.kakao.client_secret}")
+        private String clientSecret;
 
         public KakaoLoginService(
                         WebClient webClient,
@@ -67,12 +72,16 @@ public class KakaoLoginService {
                         Map<String, String> resValue,
                         String grantType) {
 
+                System.out.println("카카오 rest API Key:" + restApiKey);
+                System.out.println("카카오 client Secret Key:" + clientSecret);
+                System.out.println("카카오 리다이렉트 URL:" + redirectUri);
                 // ✅ 카카오는 POST + application/x-www-form-urlencoded 방식
                 MultiValueMap<String, String> formData = new LinkedMultiValueMap<>();
                 formData.add("grant_type", grantType);
                 formData.add("client_id", restApiKey);
                 formData.add("redirect_uri", redirectUri);
                 formData.add("code", resValue.get("code"));
+                formData.add("client_secret", clientSecret); // ⭐ 추가 필요
 
                 return webClient
                                 .post()
@@ -136,9 +145,12 @@ public class KakaoLoginService {
                                 });
 
                 // 2. Provider 검증 (선택사항 - 다른 Provider로 가입된 이메일인지 확인)
-                if (user.getProvider() != User.Provider.KAKAO && user.getProvider() != User.Provider.LOCAL) {
-                        log.warn("다른 Provider로 가입된 이메일 - email: {}, provider: {}", email, user.getProvider());
-                        // 필요시 예외 처리
+                if (user.getProvider() != User.Provider.KAKAO) {
+                        log.error("다른 Provider로 가입된 이메일로 카카오 로그인 시도 - email: {}, provider: {}",
+                                        email, user.getProvider());
+                        throw new ResponseStatusException(
+                                        HttpStatus.CONFLICT,
+                                        String.format("해당 이메일은 이미 %s 계정으로 가입되어 있습니다.", user.getProvider()));
                 }
 
                 // 3. JWT 토큰 발급

@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.Map;
 
@@ -18,6 +19,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+@Slf4j
 @RequiredArgsConstructor
 @RequestMapping("/api/v0/auth")
 @Tag(name = "AuthController", description = "가입된 사용자의 인증을 위한 API")
@@ -54,26 +56,57 @@ class AuthControllerV0 {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/forgot-pw")
-    @Operation(summary = "비밀번호 초기화 메일 요청", description = "비밀번호 초기화 페이지 링크가 포함된 메일을 요청합니다.")
+    @PostMapping("/send-code")
+    @Operation(summary = "비밀번호 초기화 메일 요청", description = "비밀번호 초기화 인증코드가 포함된 메일을 전송.")
     @ApiResponses({
-            @ApiResponse(responseCode = "202", description = "ACCEPTED : 이메일을 보냈습니다? (아니더라도 비밀)"),
+            @ApiResponse(responseCode = "202", description = "ACCEPTED : 이메일을 보냈습니다. (없는 이메일이더라도 사용자에게는 비밀)"),
             @ApiResponse(responseCode = "400", description = "BAD REQUEST : 이메일 형식이 잘못됐습니다."),
     })
-    ResponseEntity<Void> forgotPw(@Valid @RequestBody PwForgotRequest request) {
-        // TODO 서비스 단 로직
-        return ResponseEntity.accepted().build();
+    ResponseEntity<?> sendCode(@Valid @RequestBody PwForgotRequest request) {
+        // 성공/실패 여부와 관계없이 항상 202 반환
+        authService.sendCode(request.email());
+        return ResponseEntity.accepted()
+                .body(Map.of("message", "요청이 처리되었습니다"));
     }
 
-    @PatchMapping("/reset-pw")
-    @Operation(summary = "비밀번호 실제 초기화", description = "메일로 보낸 비밀번호 페이지에서 받은 비밀번호로 재설정합니다.")
+    @PostMapping("/verify-code")
+    @Operation(summary = "비밀번호 초기화 인증 코드 검증", description = "비밀번호 초기화 페이지 링크가 포함된 메일을 요청합니다.")
     @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "NO CONTENT : 비밀번호 재설정이 완료되었습니다!"),
+            @ApiResponse(responseCode = "202", description = "ACCEPTED : 초기화 인증 코드 검증 통과."),
+            @ApiResponse(responseCode = "400", description = "BAD REQUEST : 인증코드가 올바르지 않습니다."),
+    })
+    ResponseEntity<?> verifyCode(@Valid @RequestBody PwResetCodeRequest request) {
+        try {
+            authService.verifyCode(request.email(), request.code());
+        } catch (Exception e) {
+            log.error("비밀번호 초기화 인증코드 검증 실패", e);
+            return ResponseEntity
+                    .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(new ErrorResponse(
+                            "verify-code-error",
+                            e.getMessage()));
+        }
+        return ResponseEntity.accepted().body(Map.of("message", "비밀번호 초기화 인증코드 검증 통과"));
+    }
+
+    @PostMapping("/reset-pw")
+    @Operation(summary = "비밀번호 실제 초기화", description = "사용자가 보내온 비밀번호를 새로운 비밀번호로 재설정")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "OK : 비밀번호 재설정이 완료되었습니다!"),
             @ApiResponse(responseCode = "400", description = "BAD REQUEST : 비밀번호 형식이 잘못됐습니다."),
     })
-    ResponseEntity<Void> resetPw(@Valid @RequestBody PwResetRequest request) {
-        // TODO 서비스 단 로직
-        return ResponseEntity.noContent().build();
+    ResponseEntity<?> resetPw(@Valid @RequestBody PwResetRequest request) {
+        try {
+            authService.resetPw(request.email(), request.code(), request.password());
+        } catch (Exception e) {
+            log.error("비밀번호 재설정 실패", e);
+            return ResponseEntity
+                    .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(new ErrorResponse(
+                            "reset-password_error",
+                            e.getMessage()));
+        }
+        return ResponseEntity.ok(Map.of("message", "비밀번호 재설정 완료"));
     }
 
     @PostMapping("/reissue")

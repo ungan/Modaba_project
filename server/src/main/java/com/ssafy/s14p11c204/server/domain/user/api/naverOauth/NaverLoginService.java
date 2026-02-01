@@ -203,6 +203,13 @@ public class NaverLoginService {
                                         log.info("신규 네이버 소셜 로그인 사용자 가입: {}", email);
                                         return newUser;
                                 });
+                if (user.getProvider() != User.Provider.NAVER) {
+                        log.error("다른 Provider로 가입된 이메일로 네이버 로그인 시도 - email: {}, provider: {}",
+                                        email, user.getProvider());
+                        throw new ResponseStatusException(
+                                        HttpStatus.CONFLICT,
+                                        String.format("해당 이메일은 이미 %s 계정으로 가입되어 있습니다.", user.getProvider()));
+                }
 
                 // 2. 네이버 인증이 완료되었으므로 바로 JWT 토큰 발급
                 UserDetails userDetails = new CurrentUser(

@@ -35,6 +35,23 @@ spring:
     protected-paths:
       - "/api/v0/**"
 
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: teammodaba@gmail.com
+    password: ${GOOGLE_APPLICATION_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+    default-encoding: UTF-8
+
 api: 
   naver:
    client_id: ${NAVER_CLIENT_ID} 

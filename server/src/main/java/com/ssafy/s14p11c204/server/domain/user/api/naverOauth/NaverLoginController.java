@@ -171,7 +171,7 @@ public class NaverLoginController {
                                         .status(HttpStatus.INTERNAL_SERVER_ERROR)
                                         .body(new ErrorResponse(
                                                         "login_error",
-                                                        "로그인 처리에 실패했습니다."));
+                                                        e.getMessage()));
                 }
 
                 log.info("네이버 소셜 로그인 완료 - email: {}, nickname: {}",
