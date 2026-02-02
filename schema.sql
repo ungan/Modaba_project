@@ -259,6 +259,25 @@ CREATE TABLE IF NOT EXISTS mmr_history (
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
+-- --------------------------------------------------------
+-- 2.12 User Game Activities Table (Comprehensive Activity & Trajectory)
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS user_game_activities (
+    activity_id SERIAL PRIMARY KEY,
+    session_id INT NOT NULL,
+    user_id INT NOT NULL,
+    -- Time-series trajectory data: [{"t": timestamp, "lat": lat, "lng": lng, "spd": speed}, ...]
+    trajectory JSONB NOT NULL,
+    total_distance NUMERIC(12,2) DEFAULT 0.0, -- Total distance in meters (up to 9.9B meters)
+    avg_speed NUMERIC(10,2) DEFAULT 0.0,      -- Average speed in km/h
+    max_speed NUMERIC(10,2) DEFAULT 0.0,      -- Max speed recorded in km/h
+    active_time_sec INT DEFAULT 0,            -- Total time spent moving in seconds
+    activity_score INT DEFAULT 0,             -- Computed activity score for rankings
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (session_id) REFERENCES game_sessions(session_id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
 -- ========================================================
 -- SECTION 3: Indexes for Performance Optimization (Safe)
 -- ========================================================

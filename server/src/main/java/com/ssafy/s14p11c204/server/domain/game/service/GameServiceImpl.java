@@ -5,7 +5,6 @@ import com.ssafy.s14p11c204.server.domain.chat.dto.MessageType;
 import com.ssafy.s14p11c204.server.domain.chat.service.RedisPublisher;
 import com.ssafy.s14p11c204.server.domain.game.ParticipantStatus;
 import com.ssafy.s14p11c204.server.domain.game.dao.GameMapper;
-import com.ssafy.s14p11c204.server.domain.game.dao.RoomDao;
 import com.ssafy.s14p11c204.server.domain.game.dao.RoomMapper;
 import com.ssafy.s14p11c204.server.domain.game.dto.GameBoundaryDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.GameStartResponseDto;
@@ -21,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -28,10 +28,10 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class GameServiceImpl implements GameService {
 
-    private final RoomDao roomDao;
     private final RoomMapper roomMapper;
     private final GameMapper gameMapper;
     private final RedisPublisher redisPublisher;
+    private final ActivityService activityService;
     private final ChannelTopic channelTopic;
 
     @Override
@@ -40,13 +40,13 @@ public class GameServiceImpl implements GameService {
         log.info("Starting game for room {}", roomId);
 
         // 1. 방 상태 변경 (WAITING -> PLAYING)
-        roomDao.updateRoomStatus(roomId, "PLAYING");
+        roomMapper.updateRoomStatus(roomId, "PLAYING");
 
         // 1-1. 게임 세션 생성 (시작 시간 기록)
         gameMapper.createGameSession(roomId);
 
         // 2. 참여자 리스트 조회
-        List<Long> participantIds = roomDao.findParticipantIds(roomId);
+        List<Long> participantIds = roomMapper.findParticipantIds(roomId);
         int totalCount = participantIds.size();
 
         // 3. 다른 방 정리 (모든 참가자에 대해 수행)
@@ -62,7 +62,7 @@ public class GameServiceImpl implements GameService {
         for (int i = 0; i < totalCount; i++) {
             Long userId = participantIds.get(i);
             PlayerRole role = (i < policeCount) ? PlayerRole.POLICE : PlayerRole.THIEF;
-            roomDao.updateParticipantRole(roomId, userId, role);
+            roomMapper.updateParticipantRole(roomId, userId, role);
         }
 
         // 5. 참가자 상태 변경 (IN_GAME)
@@ -101,24 +101,23 @@ public class GameServiceImpl implements GameService {
         for (Long otherRoomId : otherRoomIds) {
             log.info("Cleaning up user {} from other room {}", userId, otherRoomId);
 
-            // 1. 방장 여부 확인
-            Long hostId = roomDao.findHostIdByRoomId(otherRoomId);
+            // 1. 방장 여부 확인 (Optional 적용)
+            Long hostId = roomMapper.findHostIdByRoomId(otherRoomId).orElse(null);
             boolean isHost = userId.equals(hostId);
 
             // 2. 퇴장 처리
-            roomDao.deleteParticipant(otherRoomId, userId);
+            roomMapper.deleteParticipant(otherRoomId, userId);
 
             // 3. 방장 위임 또는 방 삭제
-            int remainingCount = roomDao.countParticipants(otherRoomId);
+            int remainingCount = roomMapper.countParticipants(otherRoomId);
             if (remainingCount == 0) {
-                roomDao.deleteRoom(otherRoomId);
+                roomMapper.deleteRoom(otherRoomId);
                 log.info("Room {} deleted (no participants left)", otherRoomId);
             } else if (isHost) {
-                Long newHostId = roomDao.findOldestParticipant(otherRoomId);
-                if (newHostId != null) {
-                    roomDao.updateRoomHost(otherRoomId, newHostId);
+                roomMapper.findOldestParticipant(otherRoomId).ifPresent(newHostId -> {
+                    roomMapper.updateRoomHost(otherRoomId, newHostId);
                     log.info("Host of room {} changed to user {}", otherRoomId, newHostId);
-                }
+                });
             }
 
             // 4. 퇴장 알림 전송 (선택 사항)
@@ -170,28 +169,35 @@ public class GameServiceImpl implements GameService {
 
     @Override
     public void refreshPosition(Long roomId, Long userId, MyPosition myPosition) {
-        log.info("Position refresh for user {} in room {}", userId, roomId);
+        log.debug("Position refresh for user {} in room {}", userId, roomId);
+
+        // Optional을 활용하여 현재 진행 중인 세션이 있을 때만 활동량 기록
+        gameMapper.findCurrentSessionId(roomId)
+                .ifPresent(sessionId ->
+                        activityService.recordMovement(sessionId, userId, myPosition.latitude(), myPosition.longitude())
+                );
     }
 
     @Override
     @Transactional(readOnly = true)
     public com.ssafy.s14p11c204.server.domain.game.dto.GameRoomDetailDto getRoomDetail(Long roomId) {
         log.info("Fetching details for room {}", roomId);
-        
-        // 1. 방 기본 정보 조회 (Optional 사용)
-        com.ssafy.s14p11c204.server.domain.game.dto.GameRoomDetailDto detail = 
-                java.util.Optional.ofNullable(gameMapper.findGameRoomDetail(roomId))
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 방입니다: " + roomId));
 
-        // 2. 참여자 상세 정보 조회
-        List<com.ssafy.s14p11c204.server.domain.game.dto.GameParticipantDto> participants = gameMapper.findDetailedParticipants(roomId);
-        
-        return com.ssafy.s14p11c204.server.domain.game.dto.GameRoomDetailDto.builder()
-                .roomId(detail.getRoomId())
-                .title(detail.getTitle())
-                .status(detail.getStatus())
-                .hostId(detail.getHostId())
-                .participants(participants)
-                .build();
+        // 1. 방 기본 정보 조회 (Optional 활용)
+        return gameMapper.findGameRoomDetail(roomId)
+                .map(detail -> {
+                    // 2. 참여자 상세 정보 조회
+                    List<com.ssafy.s14p11c204.server.domain.game.dto.GameParticipantDto> participants =
+                            gameMapper.findDetailedParticipants(roomId);
+
+                    return com.ssafy.s14p11c204.server.domain.game.dto.GameRoomDetailDto.builder()
+                            .roomId(detail.getRoomId())
+                            .title(detail.getTitle())
+                            .status(detail.getStatus())
+                            .hostId(detail.getHostId())
+                            .participants(participants)
+                            .build();
+                })
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 방입니다: " + roomId));
     }
 }

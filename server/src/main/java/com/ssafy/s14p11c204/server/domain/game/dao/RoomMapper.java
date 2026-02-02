@@ -11,6 +11,7 @@ import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Mapper
 public interface RoomMapper {
@@ -21,10 +22,10 @@ public interface RoomMapper {
     void insertParticipant(@Param("roomId") Long roomId, @Param("userId") Long userId, @Param("status") ParticipantStatus status);
 
     // 유저가 참여 중인 방 ID 조회
-    Long findRoomIdByUserId(@Param("userId") Long userId);
+    Optional<Long> findRoomIdByUserId(@Param("userId") Long userId);
 
     // 방장 ID 조회
-    Long findHostIdByRoomId(@Param("roomId") Long roomId);
+    Optional<Long> findHostIdByRoomId(@Param("roomId") Long roomId);
 
     // 참가자 삭제
     void deleteParticipant(@Param("roomId") Long roomId, @Param("userId") Long userId);
@@ -33,7 +34,7 @@ public interface RoomMapper {
     int countParticipants(@Param("roomId") Long roomId);
 
     // 다음 방장 후보 조회 (가장 먼저 들어온 사람)
-    Long findOldestParticipant(@Param("roomId") Long roomId);
+    Optional<Long> findOldestParticipant(@Param("roomId") Long roomId);
 
     // 방장 변경
     void updateRoomHost(@Param("roomId") Long roomId, @Param("newHostId") Long newHostId);
@@ -42,7 +43,7 @@ public interface RoomMapper {
     void deleteRoom(@Param("roomId") Long roomId);
 
     // 방 정보 조회
-    RoomRequestDto findRoomById(@Param("roomId") Long roomId);
+    Optional<RoomRequestDto> findRoomById(@Param("roomId") Long roomId);
 
     // 이미 참가 중인지 확인
     boolean existsParticipant(@Param("roomId") Long roomId, @Param("userId") Long userId);
@@ -54,13 +55,13 @@ public interface RoomMapper {
     void insertTestRegion(@Param("regionId") Integer regionId, @Param("city") String city, @Param("district") String district, @Param("neighborhood") String neighborhood);
 
     // 이메일로 유저 ID 조회
-    Long findUserIdByEmail(@Param("email") String email);
+    Optional<Long> findUserIdByEmail(@Param("email") String email);
 
     // 닉네임으로 유저 ID 조회
-    Long findUserIdByNickname(@Param("nickname") String nickname);
+    Optional<Long> findUserIdByNickname(@Param("nickname") String nickname);
 
     // 유저 MMR 조회
-    Integer findUserMmr(@Param("userId") Long userId);
+    Optional<Integer> findUserMmr(@Param("userId") Long userId);
 
     // 내가 참여 중인 방 목록 조회
     List<RoomResponseDto> findMyRooms(@Param("userId") Long userId);

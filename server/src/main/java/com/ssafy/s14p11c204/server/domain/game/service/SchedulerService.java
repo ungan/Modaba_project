@@ -3,7 +3,6 @@ package com.ssafy.s14p11c204.server.domain.game.service;
 import com.ssafy.s14p11c204.server.domain.chat.dto.ChatMessageDto;
 import com.ssafy.s14p11c204.server.domain.chat.dto.MessageType;
 import com.ssafy.s14p11c204.server.domain.chat.service.RedisPublisher;
-import com.ssafy.s14p11c204.server.domain.game.dao.RoomDao;
 import com.ssafy.s14p11c204.server.domain.game.dao.RoomMapper;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +20,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SchedulerService {
 
-    private final RoomDao roomDao;
     private final RoomMapper roomMapper;
     private final GameResultService gameResultService;
     private final RedisPublisher redisPublisher;
@@ -37,7 +35,7 @@ public class SchedulerService {
 
         log.info("Scheduler running at {}. Searching rooms between {} and {}", now, oneHourLater, oneHourLaterPlusOneMinute);
 
-        List<RoomResponseDto> rooms = roomDao.findRoomsStartingSoon(oneHourLater, oneHourLaterPlusOneMinute);
+        List<RoomResponseDto> rooms = roomMapper.findRoomsStartingSoon(oneHourLater, oneHourLaterPlusOneMinute);
         
         if (rooms.isEmpty()) {
             log.info("Found 0 rooms starting soon.");

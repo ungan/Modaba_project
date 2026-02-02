@@ -5,7 +5,7 @@ import com.ssafy.s14p11c204.server.domain.chat.dto.ChatMessageDto;
 import com.ssafy.s14p11c204.server.domain.chat.dto.MessageType;
 import com.ssafy.s14p11c204.server.domain.chat.service.RedisPublisher;
 import com.ssafy.s14p11c204.server.domain.game.dao.GameMapper;
-import com.ssafy.s14p11c204.server.domain.game.dao.RoomDao;
+import com.ssafy.s14p11c204.server.domain.game.dao.RoomMapper;
 import com.ssafy.s14p11c204.server.domain.game.dto.GameResultDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
 import com.ssafy.s14p11c204.server.domain.user.dto.MmrHistoryDto;
@@ -24,8 +24,9 @@ import java.util.List;
 public class GameResultServiceImpl implements GameResultService {
 
     private final GameMapper gameMapper;
-    private final RoomDao roomDao;
+    private final RoomMapper roomMapper; // RoomDao 대신 주입
     private final RedisPublisher redisPublisher;
+    private final ActivityService activityService;
     private final ChannelTopic channelTopic;
     private final ObjectMapper objectMapper; // 직렬화를 위한 Jackson Mapper
 
@@ -36,6 +37,14 @@ public class GameResultServiceImpl implements GameResultService {
 
         // 1. 참가자 정보 조회
         List<GameResultDto.PlayerResultDto> players = gameMapper.findGameParticipants(roomId);
+
+        // 1-1. 활동량 데이터 정산 및 저장
+        gameMapper.findCurrentSessionId(roomId)
+                .ifPresent(sessionId -> {
+                    for (GameResultDto.PlayerResultDto player : players) {
+                        activityService.finalizeActivity(sessionId, player.getUserId());
+                    }
+                });
 
         // 2. 평균 MMR 계산
         int totalMmr = players.stream().mapToInt(GameResultDto.PlayerResultDto::getOldMmr).sum();
@@ -61,8 +70,8 @@ public class GameResultServiceImpl implements GameResultService {
             gameMapper.insertMmrHistory(history);
         }
 
-        // 4. 방 상태 변경 및 세션 업데이트
-        roomDao.updateRoomStatus(roomId, "FINISHED");
+        // 4. 방 상태 변경 및 세션 업데이트 (roomDao -> roomMapper)
+        roomMapper.updateRoomStatus(roomId, "FINISHED");
         gameMapper.updateGameSession(roomId, avgMmr, winnerTeam);
 
         // 5. [중요] 실시간 종료 알림 전송 (직렬화 포함)

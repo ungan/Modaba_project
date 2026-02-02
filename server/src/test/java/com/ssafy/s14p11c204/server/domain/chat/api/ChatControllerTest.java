@@ -124,7 +124,7 @@ class ChatControllerTest {
 
         // When
         TestStompSessionHandler sessionHandler = new TestStompSessionHandler();
-        StompSession stompSession = stompClient.connectAsync(URL, (WebSocketHttpHeaders) null, connectHeaders, sessionHandler).get(1, TimeUnit.SECONDS);
+        StompSession stompSession = stompClient.connectAsync(URL, (WebSocketHttpHeaders) null, connectHeaders, sessionHandler).get(5, TimeUnit.SECONDS);
 
         if (sessionHandler.getFailure() != null) {
             throw new Exception("STOMP connection failed: " + sessionHandler.getFailure().getMessage(), sessionHandler.getFailure());
@@ -133,9 +133,9 @@ class ChatControllerTest {
         stompSession.send("/pub/chat/message", maliciousMessage);
 
         // Then
-        // Verify that chatService.saveMessage was called
+        // 처리는 0.5초 이내에 완료되어야 함 (게임 수준의 실시간 성능 검증)
         ArgumentCaptor<ChatMessageDto> messageCaptor = ArgumentCaptor.forClass(ChatMessageDto.class);
-        verify(chatService, timeout(2000)).saveMessage(messageCaptor.capture());
+        verify(chatService, timeout(500)).saveMessage(messageCaptor.capture());
 
         ChatMessageDto capturedMessage = messageCaptor.getValue();
 

@@ -2,7 +2,7 @@ package com.ssafy.s14p11c204.server.domain.game.api;
 
 import com.ssafy.s14p11c204.server.domain.game.ParticipantStatus;
 import com.ssafy.s14p11c204.server.domain.game.RoomStatus;
-import com.ssafy.s14p11c204.server.domain.game.dao.RoomDao;
+import com.ssafy.s14p11c204.server.domain.game.dao.RoomMapper;
 import com.ssafy.s14p11c204.server.domain.game.dao.GameMapper;
 import com.ssafy.s14p11c204.server.domain.game.dto.GameResultDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
@@ -32,7 +32,7 @@ class GameTestControllerTest {
     private RoomService roomService;
 
     @Autowired
-    private RoomDao roomDao;
+    private RoomMapper roomMapper;
 
     @Autowired
     private GameMapper gameMapper;
@@ -43,7 +43,7 @@ class GameTestControllerTest {
     @BeforeEach
     void setUp() {
         // 0. 테스트용 지역 생성
-        roomDao.insertTestRegion(960, "광주광역시", "북구", "용봉동");
+        roomMapper.insertTestRegion(960, "광주광역시", "북구", "용봉동");
 
         // 1. 유저 4명 생성
         for (int i = 1; i <= MAX_USER; i++) {

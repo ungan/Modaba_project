@@ -1,6 +1,6 @@
 package com.ssafy.s14p11c204.server.domain.game.service;
 
-import com.ssafy.s14p11c204.server.domain.game.dao.RoomDao;
+import com.ssafy.s14p11c204.server.domain.game.dao.RoomMapper;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomRequestDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,7 +23,7 @@ class RoomServiceTest {
     private RoomService roomService;
 
     @Autowired
-    private RoomDao roomDao;
+    private RoomMapper roomMapper;
 
     private String hostNickname = "테스트방장";
     private String userNickname = "테스트참가자";
@@ -31,7 +31,7 @@ class RoomServiceTest {
     @BeforeEach
     void setUp() {
         // 테스트용 지역 및 유저 생성
-        roomDao.insertTestRegion(960, "광주광역시", "북구", "용봉동");
+        roomMapper.insertTestRegion(960, "광주광역시", "북구", "용봉동");
         roomService.createTestUser("host@test.com", hostNickname);
         roomService.createTestUser("user@test.com", userNickname);
     }
@@ -82,7 +82,7 @@ class RoomServiceTest {
         assertEquals(1, myRooms.size());
         assertEquals(roomId, myRooms.get(0).getRoomId());
         
-        int count = roomDao.countParticipants(roomId);
+        int count = roomMapper.countParticipants(roomId);
         assertEquals(2, count); // 방장 + 참가자
     }
 
@@ -125,7 +125,8 @@ class RoomServiceTest {
         List<RoomResponseDto> myRooms = roomService.findMyRooms(userNickname);
         assertTrue(myRooms.isEmpty());
 
-        int count = roomDao.countParticipants(roomId);
+        int count = roomMapper.countParticipants(roomId);
         assertEquals(1, count); // 방장만 남음
     }
 }
+
