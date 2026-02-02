@@ -3,9 +3,11 @@ package com.ssafy.s14p11c204.server.domain.social.mapper;
 import com.ssafy.s14p11c204.server.domain.social.Friendship;
 import com.ssafy.s14p11c204.server.domain.user.dto.ProfileSimpleResponse;
 import com.ssafy.s14p11c204.server.global.util.IntegrationTestUtil;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -19,6 +21,22 @@ class FriendMapperTest implements IntegrationTestUtil {
 
     @Autowired
     private FriendMapper friendMapper;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @BeforeEach
+    void setUp() {
+        // Ensure users exist
+        insertUser(EVE.id(), EVE.email(), EVE.nickname());
+        insertUser(FRANK.id(), FRANK.email(), FRANK.nickname());
+        insertUser(GRACE.id(), GRACE.email(), GRACE.nickname());
+    }
+
+    private void insertUser(Long id, String email, String nickname) {
+        jdbcTemplate.update("INSERT INTO users (user_id, email, nickname, password, role) VALUES (?, ?, ?, 'pass1234', 'USER') ON CONFLICT (user_id) DO NOTHING",
+                id, email, nickname);
+    }
 
     @Test
     @DisplayName("upsert: 새로운 관계를 생성하거나 기존 상태를 업데이트해야 한다")

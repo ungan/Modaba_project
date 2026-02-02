@@ -1,16 +1,19 @@
 package com.ssafy.s14p11c204.server.domain.game.service;
 
 import com.ssafy.s14p11c204.server.domain.game.dto.UserLocationDto;
+import com.ssafy.s14p11c204.server.global.config.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.RedisTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
+@Import(TestcontainersConfiguration.class)
 class RedisGeoServiceTest {
 
     @Autowired

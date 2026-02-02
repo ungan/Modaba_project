@@ -1,30 +1,15 @@
 server:
-  port: 8080
+  port: 0
 
 spring:
-  sql:
-    init:
-      # 항상 초기화 스크립트를 실행하도록 설정
-      mode: always
-      schema-locations: classpath:database/schema.sql
-      data-locations: classpath:database/data.sql
-      # 혹시 테이블이 이미 있을 때 에러 나는 걸 방지
-      continue-on-error: false
-  test:
-    database:
-      replace: none
   application:
-    name: server
-  datasource:
-    username: test
-    password: test
-  data:
-    redis:
-      host: localhost
+    name: server-test
+  
   jwt:
     secret: this_is_a_temporary_test_secret_key_at_least_32_chars_long
     access-token-validity-in-seconds: 3600
     refresh-token-validity-in-seconds: 1209600
+
   paths:
     public-paths:
       - "/"
@@ -37,5 +22,35 @@ spring:
       - "/swagger-ui.html"
       - "/swagger-resources/**"
       - "/error/**"
+      - "/radio-test.html"
     protected-paths:
       - "/api/v0/**"
+
+  mail:
+    host: localhost
+    port: 1025
+    username: test
+    password: test
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+            required: false
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+    default-encoding: UTF-8
+
+api:
+  naver:
+    client_id: test_naver_client_id
+    client_secret: test_naver_client_secret
+  kakao:
+    rest_api_key: test_kakao_rest_api_key
+    client_secret: test_kakao_client_secret
+    redirect_uri: http://localhost:8080/login/oauth2/code/kakao
+
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
