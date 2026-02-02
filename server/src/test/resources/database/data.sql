@@ -1,135 +1,21 @@
--- ==========================================
--- A-Z 사용자 데이터 (보안/암호학 표준 이름)
--- ==========================================
+-- 기존 데이터 삭제 (중복 방지)
+DELETE FROM room_participants;
+DELETE FROM rooms;
+DELETE FROM users;
 
--- A: Alice (일반 사용자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (1, 'alice@ssafy.com', 'Alice', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
+-- 테스트 유저 1 (ID: 6, FRANK 역할 대용)
+-- 비밀번호: password123! (BCrypt: $2a$10$8.UnVuG9HHgffUDAlk8qfOuVGkqRzgVymGe07xd00DMxs.TVuHOn2)
+INSERT INTO users (user_id, email, nickname, password, role, created_at)
+VALUES (6, 'test@example.com', '테스트유저1', '$2a$10$8.UnVuG9HHgffUDAlk8qfOuVGkqRzgVymGe07xd00DMxs.TVuHOn2', 'USER', NOW());
 
--- B: Bob (일반 사용자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (2, 'bob@ssafy.com', 'Bob', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
+-- 테스트 유저 2 (ID: 7)
+INSERT INTO users (user_id, email, nickname, password, role, created_at)
+VALUES (7, 'test2@example.com', '테스트유저2', '$2a$10$8.UnVuG9HHgffUDAlk8qfOuVGkqRzgVymGe07xd00DMxs.TVuHOn2', 'USER', NOW());
 
--- C: Charlie (일반 사용자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (3, 'charlie@ssafy.com', 'Charlie', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
+-- 테스트용 방 생성 (RadioIntegrationTest 등에서 참조하는 구조)
+INSERT INTO rooms (room_id, host_id, type, title, status)
+VALUES (1, 6, 'KYUNGDO', 'Radio Test Room', 'PLAYING');
 
--- D: Dave (일반 사용자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (4, 'dave@ssafy.com', 'Dave', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- E: Eve (Eavesdropper - 도청자/빌런)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (5, 'eve@ssafy.com', 'Eve', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- F: Frank (일반 사용자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (6, 'frank@ssafy.com', 'Frank', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- G: Grace (일반 사용자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (7, 'grace@ssafy.com', 'Grace', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- H: Heidi (일반 사용자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (8, 'heidi@ssafy.com', 'Heidi', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- I: Ivan (일반 사용자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (9, 'ivan@ssafy.com', 'Ivan', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- J: Judy (일반 사용자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (10, 'judy@ssafy.com', 'Judy', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- K: Kevin (일반 사용자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (11, 'kevin@ssafy.com', 'Kevin', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- L: Larry (일반 사용자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (12, 'larry@ssafy.com', 'Larry', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- M: Mallory (Malicious - 악의적 공격자/빌런)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (13, 'mallory@ssafy.com', 'Mallory', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- N: Nancy (일반 사용자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (14, 'nancy@ssafy.com', 'Nancy', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- O: Oscar (Opponent - 적대자/빌런)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (15, 'oscar@ssafy.com', 'Oscar', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- P: Peggy (Prover - 증명자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (16, 'peggy@ssafy.com', 'Peggy', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- Q: Quentin (일반 사용자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (17, 'quentin@ssafy.com', 'Quentin', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- R: Rupert (일반 사용자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (18, 'rupert@ssafy.com', 'Rupert', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- S: Sybil (Sybil Attack - 다중 계정 공격자/빌런)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (19, 'sybil@ssafy.com', 'Sybil', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- T: Trudy (Intruder - 침입자/빌런)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (20, 'trudy@ssafy.com', 'Trudy', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- U: Ursula (일반 사용자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (21, 'ursula@ssafy.com', 'Ursula', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- V: Victor (Verifier - 검증자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (22, 'victor@ssafy.com', 'Victor', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- W: Walter (Warden - 감시자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (23, 'walter@ssafy.com', 'Walter', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- X: Xavier (일반 사용자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (24, 'xavier@ssafy.com', 'Xavier', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- Y: Yves (일반 사용자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (25, 'yves@ssafy.com', 'Yves', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
--- Z: Zelda (일반 사용자)
-INSERT INTO users (user_id, email, nickname, password)
-VALUES (26, 'zelda@ssafy.com', 'Zelda', 'pass1234')
-    ON CONFLICT (user_id) DO NOTHING;
-
-SELECT setval('users_user_id_seq', 27, false);
+-- 방 참가자 설정 (테스트유저1을 POLICE 팀으로)
+INSERT INTO room_participants (room_id, user_id, role)
+VALUES (1, 6, 'POLICE');

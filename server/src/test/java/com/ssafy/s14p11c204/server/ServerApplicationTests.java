@@ -8,7 +8,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 @SpringBootTest
 @ActiveProfiles("test")
-@Import(TestcontainersConfiguration.class) // 작성하신 Redis 설정을 가져옵니다.
+@Import(TestcontainersConfiguration.class)
 class ServerApplicationTests {
 
     @Test
