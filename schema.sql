@@ -17,7 +17,7 @@ END $$;
 
 -- Authentication provider types
 DO $$ BEGIN
-    CREATE TYPE provider_type AS ENUM ('LOCAL', 'KAKAO', 'GOOGLE');
+    CREATE TYPE provider_type AS ENUM ('LOCAL', 'KAKAO', 'NAVER', 'GOOGLE');
 EXCEPTION
     WHEN duplicate_object THEN null;
 END $$;
