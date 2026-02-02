@@ -111,9 +111,9 @@ class AuthControllerV0 {
 
     @PostMapping("/reissue")
     @Operation(summary = "Access Token을 재발급받습니다.", description = "받은 Refresh Token이 정확한지 확인하고, 맞다면 현재 Refresh Token을 파기하고 새로운 Refresh Token과 Access Token을 발급해줍니다.")
-    ResponseEntity<TokenReissueResponse> reissue(@RequestBody TokenReissueRequest request) {
-        TokenReissueResponse response = new TokenReissueResponse("a", "b");
-        // TODO 서비스 로직 필요
-        return ResponseEntity.ok().body(response);
+    ResponseEntity<Map<String, String>> reissue(@RequestBody TokenReissueRequest request) {
+
+        String accessToken = authService.reissue(request.refreshToken());
+        return ResponseEntity.ok().body(Map.of("accessToken", accessToken));
     }
 }

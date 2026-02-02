@@ -137,11 +137,6 @@ class AuthServiceImpl implements AuthService { // 👈 implements UserDetailsSer
     }
 
     @Override
-    public TokenReissueResponse reissue(TokenReissueRequest request) {
-        throw new UnsupportedOperationException("Unimplemented method 'reissue'");
-    }
-
-    @Override
     public void sendCode(String email) {
 
         // 1. 사용자 존재 여부 확인 (없어도 예외 던지지 않음)
@@ -272,4 +267,27 @@ class AuthServiceImpl implements AuthService { // 👈 implements UserDetailsSer
                 </html>
                 """.formatted(code);
     }
+
+    @Override
+    public String reissue(String refreshToken) {
+        String email = jwtTokenProvider.getUsername(refreshToken);
+        String savedToken = refreshTokenRepo.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("잘못된 리프레시 토큰입니다."));
+        if (!refreshToken.equals(savedToken)) {
+            throw new RuntimeException("잘못된 리프레시 토큰");
+        }
+
+        User user = userMapper.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("해당 사용자가 존재하지 않습니다."));
+
+        UserDetails userDetails = new CurrentUser(
+                user.getId(),
+                user.getEmail(),
+                user.getNickname(),
+                user.getPassword(),
+                user.getRole());
+        return jwtTokenProvider.createAccessToken(userDetails);
+
+    }
+
 }

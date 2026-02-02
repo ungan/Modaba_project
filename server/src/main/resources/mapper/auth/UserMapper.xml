@@ -14,6 +14,9 @@
         <result property="imageLink" column="profile_image_url"/>
         <result property="provider" column="provider"/>
         <result property="isActive" column="is_active"/>
+        <result property="mmr" column="mmr"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="deviceToken" column="device_token"/>
     </resultMap>
 
     <!-- 이메일 중복 체크 -->
@@ -28,8 +31,8 @@
     <!-- 사용자 저장 (회원가입) -->
     <insert id="signup" parameterType="com.ssafy.s14p11c204.server.domain.user.User" 
             useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO users (email, nickname, password, role, provider, is_active)
-        VALUES (#{email}, #{nickname}, #{password}, #{role}::user_role, #{provider}::provider_type , #{isActive})
+        INSERT INTO users (email, nickname, password, role, provider, is_active, profile_image_url, mmr, created_at, device_token)
+        VALUES (#{email}, #{nickname}, #{password}, #{role}::user_role, #{provider}::provider_type , #{isActive}, #{mmr}, CURRENT_TIMESTAMP, #{deviceToken},)
     </insert>
 
     <!-- 이메일로 사용자 조회 (로그인 시 사용) -->
@@ -50,10 +53,22 @@
     <!-- 사용자 정보 업데이트 -->
     <update id="update" parameterType="com.ssafy.s14p11c204.server.domain.user.User">
         UPDATE users 
-        SET password = #{password}, 
-            profile_image_url = #{imageLink}, 
-            is_active = #{isActive}
-        WHERE user_id = #{id}
+        SET profile_image_url = #{imageLink}, 
+            device_token = deviceToken
+        WHERE email = #{email}
     </update>
+
+    <!-- 사용자 비밀번호 업데이트 -->
+    <update id="updatePassword" parameterType="com.ssafy.s14p11c204.server.domain.user.User">
+        UPDATE users 
+        SET password = #{password}
+        WHERE email = #{email}
+    </update>
+
+    <!-- 사용자 회원탈퇴 -->
+    <delete id="unregister" parameterType="string">
+        DELETE FROM users
+        WHERE email = #{email}
+    </delete>
 
 </mapper>

@@ -15,7 +15,7 @@ public interface AuthService {
 
     void logout(String refreshToken);
 
-    TokenReissueResponse reissue(TokenReissueRequest request);
+    String reissue(String refreshToken);
 
     void sendCode(String email);
 

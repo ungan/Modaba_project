@@ -32,7 +32,7 @@ public class RedisRepository {
                 timeType);
     }
 
-    public String get(String email) {
-        return redisTemplate.opsForValue().get(email);
+    public String get(String key) {
+        return redisTemplate.opsForValue().get(key);
     }
 }
