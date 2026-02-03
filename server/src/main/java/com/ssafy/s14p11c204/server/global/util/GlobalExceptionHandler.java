@@ -6,9 +6,11 @@ import jakarta.validation.ConstraintViolation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.redis.RedisSystemException;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -19,6 +21,27 @@ import org.springframework.web.server.ResponseStatusException;
 @Slf4j
 @RestControllerAdvice
 class GlobalExceptionHandler {
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleHttpRequestMethodNotSupportedException(HttpRequestMethodNotSupportedException e) {
+        String supportedMethods = e.getSupportedHttpMethods() == null
+                ? "None"
+                : e.getSupportedHttpMethods().stream()
+                .map(HttpMethod::name)
+                .collect(java.util.stream.Collectors.joining(", "));
+
+        // 서버 로그 기록: 어떤 메서드로 요청했고, 무엇이 허용되는지 남김
+        log.warn("Method Not Allowed: {} - Supported: {}", e.getMethod(), supportedMethods);
+
+        // 클라이언트에게 반환할 에러 응답
+        ErrorResponse response = new ErrorResponse(
+                "method_not_allowed",
+                "지원하지 않는 요청 메서드입니다. 허용된 메서드: " + supportedMethods
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body(response);
+    }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleConflict(DataIntegrityViolationException e) {
