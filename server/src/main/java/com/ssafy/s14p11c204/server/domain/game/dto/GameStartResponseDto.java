@@ -17,6 +17,12 @@ public class GameStartResponseDto {
     private int policeCount;
     private int thiefCount;
     private List<ParticipantInfo> participants;
+    
+    // 게임 구역 정보 (도넛 모양 지원)
+    private List<List<List<Double>>> coordinates;
+    
+    // 감옥 구역 정보 (단일 다각형)
+    private List<List<Double>> jailCoordinates;
 
     @Getter
     @Builder

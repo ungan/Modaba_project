@@ -5,8 +5,8 @@
 <mapper namespace="com.ssafy.s14p11c204.server.domain.chat.mapper.ChatMapper">
 
     <insert id="insertMessage" useGeneratedKeys="true" keyProperty="logId" keyColumn="log_id">
-        INSERT INTO chat_logs (room_id, sender_id, message, type, created_at)
-        VALUES (#{roomId}, #{senderId}, #{message}, CAST(#{type} AS VARCHAR), NOW())
+        INSERT INTO chat_logs (room_id, sender_id, message, type, target_role, created_at)
+        VALUES (#{roomId}, #{senderId}, #{message}, CAST(#{type} AS VARCHAR), #{targetRole}::player_role, NOW())
     </insert>
 
     <select id="findMessagesByRoomId" resultType="com.ssafy.s14p11c204.server.domain.chat.dto.ChatMessageDto">
@@ -17,6 +17,7 @@
             u.nickname as senderNickname,
             c.message,
             c.type,
+            c.target_role as targetRole,
             c.created_at as createdAt
         FROM chat_logs c
         LEFT JOIN users u ON c.sender_id = u.user_id

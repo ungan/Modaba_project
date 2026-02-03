@@ -1,5 +1,6 @@
 package com.ssafy.s14p11c204.server.domain.game.api;
 
+import com.ssafy.s14p11c204.server.domain.game.dto.GameBoundaryDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.GameResultDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.GameResultRequestDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.MyPosition;
@@ -8,6 +9,9 @@ import com.ssafy.s14p11c204.server.domain.game.service.GameResultService;
 import com.ssafy.s14p11c204.server.domain.game.service.GameService;
 import com.ssafy.s14p11c204.server.domain.user.dto.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -18,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/api/v0/game/{roomId}")
+@RequestMapping("/api/v0/games/{roomId}") // games로 통일 (테스트 코드와 일치)
 @Tag(name = "GameController", description = "게임 진행 및 결과 처리 API")
 public class GameControllerV0 {
     private final GameService gameService;
@@ -31,15 +35,36 @@ public class GameControllerV0 {
     }
 
     @PostMapping
-    @Operation(summary = "게임 시작", description = "방장이 전원이 준비가 완료됐을 때 게임을 시작합니다.")
+    @Operation(
+        summary = "게임 시작 (구역 설정 포함)", 
+        description = "방장이 게임을 시작합니다. 도넛 모양의 게임 구역과 다각형 감옥 구역을 설정할 수 있습니다.",
+        requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = GameBoundaryDto.class),
+                examples = @ExampleObject(
+                    name = "도넛 모양 구역 예시",
+                    value = "{\"roomId\": 1, \"coordinates\": [[[127.0, 37.0], [127.1, 37.0], [127.1, 37.1], [127.0, 37.1]], [[127.04, 37.04], [127.06, 37.04], [127.06, 37.06], [127.04, 37.06]]], \"jailCoordinates\": [[127.02, 37.02], [127.03, 37.02], [127.03, 37.03], [127.02, 37.03]]}"
+                )
+            )
+        )
+    )
     @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "CREATED : 게임이 시작되었습니다!"),
+            @ApiResponse(responseCode = "200", description = "OK : 게임이 시작되었습니다!"),
             @ApiResponse(responseCode = "400", description = "BAD REQUEST : 이미 시작된 게임입니다."),
             @ApiResponse(responseCode = "403", description = "FORBIDDEN : 방장이 아닙니다."),
             @ApiResponse(responseCode = "409", description = "CONFLICT : 전원의 준비가 안 됐습니다."),
     })
-    public ResponseEntity<Void> gameStart(@PathVariable Long roomId, @AuthenticationPrincipal CurrentUser user) {
-        gameService.gameStart(roomId, user.id());
+    public ResponseEntity<Void> gameStart(
+            @PathVariable Long roomId, 
+            @AuthenticationPrincipal CurrentUser user,
+            @RequestBody(required = false) GameBoundaryDto boundaryDto) {
+        
+        if (boundaryDto != null) {
+            gameService.gameStart(roomId, user.id(), boundaryDto);
+        } else {
+            gameService.gameStart(roomId, user.id());
+        }
         return ResponseEntity.ok().build();
     }
 

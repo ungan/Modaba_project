@@ -42,6 +42,9 @@ public interface RoomMapper {
     // 방 삭제
     void deleteRoom(@Param("roomId") Long roomId);
 
+    // 게임 세션 삭제
+    void deleteGameSessionsByRoomId(@Param("roomId") Long roomId);
+
     // 방 정보 조회
     Optional<RoomRequestDto> findRoomById(@Param("roomId") Long roomId);
 
@@ -87,11 +90,17 @@ public interface RoomMapper {
     // 참가자 역할 업데이트
     void updateParticipantRole(@Param("roomId") Long roomId, @Param("userId") Long userId, @Param("role") PlayerRole role);
 
-    // 게임 구역(Boundary) 업데이트
-    void updateRoomBoundary(@Param("roomId") Long roomId, @Param("wkt") String wkt);
+    // 게임 구역(Boundary) 및 감옥 구역(Jail Boundary) 업데이트
+    void updateRoomBoundary(@Param("roomId") Long roomId, @Param("boundaryWkt") String boundaryWkt, @Param("jailWkt") String jailWkt);
 
     // 방의 모든 참가자 상태 업데이트
     void updateAllParticipantsStatus(@Param("roomId") Long roomId, @Param("status") ParticipantStatus status);
+
+    // 특정 참가자 상태 업데이트
+    void updateParticipantStatus(@Param("roomId") Long roomId, @Param("userId") Long userId, @Param("status") ParticipantStatus status);
+
+    // 특정 참가자 상태 조회
+    ParticipantStatus findParticipantStatus(@Param("roomId") Long roomId, @Param("userId") Long userId);
 
     // 내가 참여 중인 다른 방 ID 목록 조회
     List<Long> findOtherParticipatingRooms(@Param("userId") Long userId, @Param("currentRoomId") Long currentRoomId);
@@ -99,9 +108,28 @@ public interface RoomMapper {
     // 특정 역할(도둑)의 모든 참가자 상태 업데이트
     void updateAllThievesStatus(@Param("roomId") Long roomId, @Param("status") ParticipantStatus status);
 
-    // 참가자 정보(ID, 닉네임) 조회
+    // 참가자 정보(ID, 닉네임, 역할) 조회
     List<GameStartResponseDto.ParticipantInfo> findParticipantsWithNickname(@Param("roomId") Long roomId);
 
-    // 시간 초과된 방 조회 (추가됨)
+    // 시간 초과된 방 조회
     List<Long> findTimeOverRooms(@Param("timeLimit") LocalDateTime timeLimit);
+
+    // 유저 역할 조회
+    PlayerRole findUserRole(@Param("roomId") Long roomId, @Param("nickname") String nickname);
+
+    // 서버 타겟팅 전송을 위한 이메일 및 역할 조회
+    List<ParticipantEmailInfo> findParticipantsWithEmail(@Param("roomId") Long roomId);
+
+    // 유저 ID로 이메일 조회
+    String findEmailByUserId(@Param("userId") Long userId);
+    
+    // 감옥에 있는 모든 도둑 상태 변경 (탈옥)
+    void updateAllArrestedThievesToAlive(@Param("roomId") Long roomId);
+    
+    // 방의 구역 정보 조회 (WKT)
+    Optional<RoomBoundaryInfo> findRoomBoundary(@Param("roomId") Long roomId);
+
+    record ParticipantEmailInfo(String email, PlayerRole role) {}
+    
+    record RoomBoundaryInfo(String boundaryWkt, String jailWkt) {}
 }

@@ -8,6 +8,7 @@ import com.ssafy.s14p11c204.server.domain.game.dao.GameMapper;
 import com.ssafy.s14p11c204.server.domain.game.dao.RoomMapper;
 import com.ssafy.s14p11c204.server.domain.game.dto.GameBoundaryDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.GameStartResponseDto;
+import com.ssafy.s14p11c204.server.domain.game.dto.LocationMessageDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.MyPosition;
 import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
 import com.ssafy.s14p11c204.server.domain.game.dto.TagRequest;
@@ -18,9 +19,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -33,6 +38,7 @@ public class GameServiceImpl implements GameService {
     private final RedisPublisher redisPublisher;
     private final ActivityService activityService;
     private final ChannelTopic channelTopic;
+    private final GameResultService gameResultService;
 
     @Override
     @Transactional
@@ -70,6 +76,16 @@ public class GameServiceImpl implements GameService {
 
         // 6. 게임 시작 알림 전송 (역할 정보 포함)
         List<GameStartResponseDto.ParticipantInfo> participants = roomMapper.findParticipantsWithNickname(roomId);
+        
+        // 구역 정보 조회 (전파용)
+        RoomMapper.RoomBoundaryInfo boundaryInfo = roomMapper.findRoomBoundary(roomId).orElse(null);
+        List<List<List<Double>>> coordinates = null;
+        List<List<Double>> jailCoordinates = null;
+        
+        if (boundaryInfo != null) {
+            coordinates = parsePolygonWkt(boundaryInfo.boundaryWkt());
+            jailCoordinates = parseSingleRingWkt(boundaryInfo.jailWkt());
+        }
 
         GameStartResponseDto gameStartDto = GameStartResponseDto.builder()
                 .type("GAME_START")
@@ -77,6 +93,8 @@ public class GameServiceImpl implements GameService {
                 .policeCount(policeCount)
                 .thiefCount(thiefCount)
                 .participants(participants)
+                .coordinates(coordinates)
+                .jailCoordinates(jailCoordinates)
                 .build();
 
         redisPublisher.publish(channelTopic, gameStartDto);
@@ -94,7 +112,6 @@ public class GameServiceImpl implements GameService {
         redisPublisher.publish(channelTopic, message);
     }
 
-    // ... (나머지 메서드는 그대로 유지)
     private void cleanupOtherRooms(Long userId, Long currentRoomId) {
         List<Long> otherRoomIds = roomMapper.findOtherParticipatingRooms(userId, currentRoomId);
 
@@ -134,26 +151,102 @@ public class GameServiceImpl implements GameService {
     @Override
     @Transactional
     public void saveBoundary(Long roomId, GameBoundaryDto boundaryDto) {
-        List<List<Double>> coords = boundaryDto.getCoordinates();
-        if (coords == null || coords.size() < 3) {
-            throw new IllegalArgumentException("유효하지 않은 구역 데이터입니다. (최소 3개의 점 필요)");
+        // 1. 게임 구역 WKT 변환 (도넛 모양 지원)
+        String boundaryWkt = convertToPolygonWkt(boundaryDto.getCoordinates());
+        
+        // 2. 감옥 구역 WKT 변환 (단일 다각형)
+        String jailWkt = convertSingleRingToWkt(boundaryDto.getJailCoordinates());
+        
+        log.info("Saving boundaries for room {}: Game={}, Jail={}", roomId, boundaryWkt, jailWkt);
+        
+        roomMapper.updateRoomBoundary(roomId, boundaryWkt, jailWkt);
+    }
+
+    // 도넛 모양(구멍 뚫린 다각형)을 위한 WKT 변환
+    private String convertToPolygonWkt(List<List<List<Double>>> coordinates) {
+        if (coordinates == null || coordinates.isEmpty()) {
+            throw new IllegalArgumentException("유효하지 않은 구역 데이터입니다.");
         }
-        List<Double> first = coords.get(0);
-        List<Double> last = coords.get(coords.size() - 1);
-        if (!first.equals(last)) {
-            coords.add(first);
-        }
-        String coordString = coords.stream()
-                .map(point -> point.get(0) + " " + point.get(1))
+        
+        String rings = coordinates.stream()
+                .map(this::formatRing)
                 .collect(Collectors.joining(", "));
-        String wkt = "POLYGON((" + coordString + "))";
-        log.info("Saving boundary for room {}: {}", roomId, wkt);
-        roomMapper.updateRoomBoundary(roomId, wkt);
+        
+        return "POLYGON(" + rings + ")";
+    }
+
+    // 단일 다각형(감옥 등)을 위한 WKT 변환
+    private String convertSingleRingToWkt(List<List<Double>> coordinates) {
+        if (coordinates == null || coordinates.isEmpty()) {
+            return null;
+        }
+        return "POLYGON(" + formatRing(coordinates) + ")";
+    }
+
+    // 하나의 링(외곽선 또는 구멍)을 "(x y, x y, ...)" 형식으로 변환
+    private String formatRing(List<List<Double>> ring) {
+        if (ring.size() < 3) {
+            throw new IllegalArgumentException("다각형의 링은 최소 3개의 점이 필요합니다.");
+        }
+        
+        List<List<Double>> closedRing = new java.util.ArrayList<>(ring);
+        List<Double> first = closedRing.get(0);
+        List<Double> last = closedRing.get(closedRing.size() - 1);
+        if (!first.equals(last)) {
+            closedRing.add(first);
+        }
+        
+        String points = closedRing.stream()
+                .map(p -> p.get(0) + " " + p.get(1))
+                .collect(Collectors.joining(", "));
+        
+        return "(" + points + ")";
+    }
+    
+    // WKT 파싱: POLYGON((...)) -> List<List<List<Double>>>
+    private List<List<List<Double>>> parsePolygonWkt(String wkt) {
+        if (wkt == null || !wkt.startsWith("POLYGON")) return null;
+        
+        List<List<List<Double>>> polygon = new ArrayList<>();
+        String content = wkt.substring(wkt.indexOf("(") + 1, wkt.lastIndexOf(")"));
+        
+        Pattern pattern = Pattern.compile("\\(([^)]+)\\)");
+        Matcher matcher = pattern.matcher(content);
+        
+        while (matcher.find()) {
+            String ringStr = matcher.group(1);
+            List<List<Double>> ring = Arrays.stream(ringStr.split(","))
+                    .map(String::trim)
+                    .map(point -> {
+                        String[] xy = point.split("\\s+");
+                        return Arrays.asList(Double.parseDouble(xy[0]), Double.parseDouble(xy[1]));
+                    })
+                    .collect(Collectors.toList());
+            polygon.add(ring);
+        }
+        return polygon;
+    }
+    
+    // WKT 파싱: POLYGON((...)) -> List<List<Double>> (첫 번째 링만)
+    private List<List<Double>> parseSingleRingWkt(String wkt) {
+        List<List<List<Double>>> polygon = parsePolygonWkt(wkt);
+        if (polygon != null && !polygon.isEmpty()) {
+            return polygon.get(0);
+        }
+        return null;
     }
 
     @Override
     public void gameStart(Long roomId, Long userId) {
         log.info("Game start requested by user {} for room {}", userId, roomId);
+        startGame(roomId);
+    }
+
+    @Override
+    @Transactional
+    public void gameStart(Long roomId, Long userId, GameBoundaryDto boundaryDto) {
+        log.info("Game start with boundary requested by user {} for room {}", userId, roomId);
+        saveBoundary(roomId, boundaryDto);
         startGame(roomId);
     }
 
@@ -189,6 +282,16 @@ public class GameServiceImpl implements GameService {
                     // 2. 참여자 상세 정보 조회
                     List<com.ssafy.s14p11c204.server.domain.game.dto.GameParticipantDto> participants =
                             gameMapper.findDetailedParticipants(roomId);
+                            
+                    // 3. 구역 정보 조회 및 파싱 (데이터 복구용)
+                    RoomMapper.RoomBoundaryInfo boundaryInfo = roomMapper.findRoomBoundary(roomId).orElse(null);
+                    List<List<List<Double>>> coordinates = null;
+                    List<List<Double>> jailCoordinates = null;
+                    
+                    if (boundaryInfo != null) {
+                        coordinates = parsePolygonWkt(boundaryInfo.boundaryWkt());
+                        jailCoordinates = parseSingleRingWkt(boundaryInfo.jailWkt());
+                    }
 
                     return com.ssafy.s14p11c204.server.domain.game.dto.GameRoomDetailDto.builder()
                             .roomId(detail.getRoomId())
@@ -196,8 +299,95 @@ public class GameServiceImpl implements GameService {
                             .status(detail.getStatus())
                             .hostId(detail.getHostId())
                             .participants(participants)
+                            .coordinates(coordinates)
+                            .jailCoordinates(jailCoordinates)
                             .build();
                 })
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 방입니다: " + roomId));
+    }
+
+    @Override
+    @Transactional
+    public void handleArrest(Long roomId, String thiefNickname) {
+        Long thiefId = roomMapper.findUserIdByNickname(thiefNickname).orElse(null);
+        if (thiefId == null) return;
+
+        roomMapper.updateParticipantStatus(roomId, thiefId, ParticipantStatus.ARRESTED);
+        log.info("User {} (ID: {}) status updated to ARRESTED in room {}", thiefNickname, thiefId, roomId);
+
+        // 남은 도둑 수 계산 (추가됨)
+        int aliveThiefCount = countAliveThieves(roomId);
+        
+        // 검거 결과 메시지 전송 (aliveThiefCount 포함) - LocationController에서 보내는 메시지와 별개로 여기서도 보낼 수 있지만,
+        // LocationController에서 이미 보내고 있으므로, 거기서 aliveThiefCount를 조회해서 넣도록 하거나,
+        // 여기서 보내는 방식을 통일해야 함.
+        // 현재 구조상 LocationController에서 handleArrest를 호출하고, 그 결과를 받아서 메시지를 보냄.
+        // 하지만 handleArrest는 void임.
+        // 따라서 LocationController에서 countAliveThieves를 호출할 수 있도록 public으로 열거나,
+        // handleArrest가 count를 반환하도록 수정하는 것이 좋음.
+        
+        // 여기서는 checkGameEnd만 호출하고, LocationController에서 count를 조회하도록 수정하는 것이 깔끔함.
+        // 하지만 LocationController는 GameService에 의존하므로, GameService에 countAliveThieves 메서드를 추가해야 함.
+
+        checkGameEnd(roomId);
+    }
+    
+    @Override
+    @Transactional
+    public void handleUnleash(Long roomId, String rescuerNickname) {
+        log.info("Unleash requested by {} for room {}", rescuerNickname, roomId);
+        
+        // 1. 감옥에 있는 모든 도둑 상태 변경 (ARRESTED -> IN_GAME)
+        roomMapper.updateAllArrestedThievesToAlive(roomId);
+        
+        // 2. 남은 도둑 수 계산 (추가됨)
+        int aliveThiefCount = countAliveThieves(roomId);
+        
+        // 3. 탈옥 알림 전송 (공용 채널)
+        LocationMessageDto unleashMsg = LocationMessageDto.builder()
+                .type(LocationMessageDto.MessageType.UNLEASH_RESULT)
+                .roomId(roomId)
+                .senderNickname(rescuerNickname)
+                .message("도둑들이 탈옥했습니다! (구출자: " + rescuerNickname + ")")
+                .success(true)
+                .aliveThiefCount(aliveThiefCount) // 인원 수 추가
+                .build();
+        
+        redisPublisher.publish(channelTopic, unleashMsg);
+    }
+
+    private void checkGameEnd(Long roomId) {
+        int aliveThiefCount = countAliveThieves(roomId);
+
+        if (aliveThiefCount == 0) {
+            log.info("All thieves arrested in room {}. Police win!", roomId);
+            endGame(roomId, "POLICE");
+        }
+    }
+    
+    // 살아있는 도둑 수 계산 (Helper)
+    private int countAliveThieves(Long roomId) {
+        List<Long> participantIds = roomMapper.findParticipantIds(roomId);
+        int count = 0;
+        for (Long userId : participantIds) {
+            PlayerRole role = gameMapper.findParticipantRole(roomId, userId).orElse(null);
+            ParticipantStatus status = roomMapper.findParticipantStatus(roomId, userId);
+            if (role == PlayerRole.THIEF && status != ParticipantStatus.ARRESTED) {
+                count++;
+            }
+        }
+        return count;
+    }
+    
+    // LocationController에서 호출할 수 있도록 public 메서드 추가 (인터페이스에도 추가 필요)
+    public int getAliveThiefCount(Long roomId) {
+        return countAliveThieves(roomId);
+    }
+
+    @Override
+    @Transactional
+    public void endGame(Long roomId, String winnerTeam) {
+        log.info("Ending game for room {}. Winner: {}", roomId, winnerTeam);
+        gameResultService.processGameResult(roomId, winnerTeam);
     }
 }

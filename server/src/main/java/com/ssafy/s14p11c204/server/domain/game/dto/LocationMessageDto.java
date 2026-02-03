@@ -15,23 +15,31 @@ import lombok.ToString;
 @ToString
 public class LocationMessageDto {
     public enum MessageType {
-        LOCATION,       // 위치 업데이트
+        LOCATION,       // 위치 업데이트 (클라 -> 서버)
         ARREST_REQUEST, // 검거 요청 (경찰 -> 도둑)
-        ESCAPE_REQUEST, // 탈출 요청 (도둑 -> 본부?)
-        LOCATION_UPDATE, // (서버->클라) 위치 정보 전파
-        ARREST_RESULT   // (서버->클라) 검거 결과
+        ESCAPE_REQUEST, // 탈출 요청 (도둑 -> 본부)
+        UNLEASH_REQUEST, // 탈옥 요청 (도둑 -> 감옥)
+        
+        LOCATION_UPDATE, // 위치 정보 전파 (서버 -> 클라)
+        ARREST_RESULT,   // 검거 결과 (서버 -> 클라)
+        UNLEASH_RESULT   // 탈옥 결과 (서버 -> 클라)
     }
 
     private MessageType type;
     private Long roomId;
-    private String senderNickname; // 보낸 사람
+    private String senderNickname;
     private Double lat;
     private Double lng;
+    private PlayerRole role; // 역할 필드 추가
     
-    // 검거 요청 시 사용
-    private String targetNickname; // 잡으려는 대상
+    // 4단계: 확장성을 위한 상태값
+    @Builder.Default
+    private String status = "NORMAL"; // NORMAL, ITEM_ACTIVE 등
     
-    // 응답 시 사용
-    private String message; // 결과 메시지 ("검거 성공!", "거리가 멉니다" 등)
-    private boolean success; // 성공 여부
+    private String targetNickname;
+    private String message;
+    private Boolean success; // boolean -> Boolean 변경 (null 허용)
+    
+    // 인원 변동 정보 (추가됨)
+    private Integer aliveThiefCount;
 }
