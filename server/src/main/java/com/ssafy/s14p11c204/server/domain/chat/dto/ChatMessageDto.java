@@ -1,5 +1,7 @@
 package com.ssafy.s14p11c204.server.domain.chat.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -13,6 +15,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class ChatMessageDto {
     private Long logId;           // 로그 ID (DB 저장 후 생성)
     private Long roomId;          // 방 번호
@@ -22,4 +25,11 @@ public class ChatMessageDto {
     private String message;       // 메시지 내용
     private MessageType type;     // 메시지 타입
     private LocalDateTime createdAt; // 생성 시간
+
+    // 팀 채팅을 위한 필드 추가
+    private PlayerRole targetRole; // POLICE, THIEF, null(전체)
+    
+    // 4단계: 확장성을 위한 상태값 (추후 사용)
+    @Builder.Default
+    private String status = "NORMAL";
 }

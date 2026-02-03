@@ -8,6 +8,7 @@ import com.ssafy.s14p11c204.server.domain.game.dao.GameMapper;
 import com.ssafy.s14p11c204.server.domain.game.dao.RoomMapper;
 import com.ssafy.s14p11c204.server.domain.game.dto.GameBoundaryDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.GameStartResponseDto;
+import com.ssafy.s14p11c204.server.domain.game.dto.LocationMessageDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.MyPosition;
 import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
 import com.ssafy.s14p11c204.server.domain.game.dto.TagRequest;
@@ -33,6 +34,7 @@ public class GameServiceImpl implements GameService {
     private final RedisPublisher redisPublisher;
     private final ActivityService activityService;
     private final ChannelTopic channelTopic;
+    private final GameResultService gameResultService;
 
     @Override
     @Transactional
@@ -94,7 +96,6 @@ public class GameServiceImpl implements GameService {
         redisPublisher.publish(channelTopic, message);
     }
 
-    // ... (나머지 메서드는 그대로 유지)
     private void cleanupOtherRooms(Long userId, Long currentRoomId) {
         List<Long> otherRoomIds = roomMapper.findOtherParticipatingRooms(userId, currentRoomId);
 
@@ -134,26 +135,69 @@ public class GameServiceImpl implements GameService {
     @Override
     @Transactional
     public void saveBoundary(Long roomId, GameBoundaryDto boundaryDto) {
-        List<List<Double>> coords = boundaryDto.getCoordinates();
-        if (coords == null || coords.size() < 3) {
-            throw new IllegalArgumentException("유효하지 않은 구역 데이터입니다. (최소 3개의 점 필요)");
+        // 1. 게임 구역 WKT 변환 (도넛 모양 지원)
+        String boundaryWkt = convertToPolygonWkt(boundaryDto.getCoordinates());
+        
+        // 2. 감옥 구역 WKT 변환 (단일 다각형)
+        String jailWkt = convertSingleRingToWkt(boundaryDto.getJailCoordinates());
+        
+        log.info("Saving boundaries for room {}: Game={}, Jail={}", roomId, boundaryWkt, jailWkt);
+        
+        roomMapper.updateRoomBoundary(roomId, boundaryWkt, jailWkt);
+    }
+
+    // 도넛 모양(구멍 뚫린 다각형)을 위한 WKT 변환
+    private String convertToPolygonWkt(List<List<List<Double>>> coordinates) {
+        if (coordinates == null || coordinates.isEmpty()) {
+            throw new IllegalArgumentException("유효하지 않은 구역 데이터입니다.");
         }
-        List<Double> first = coords.get(0);
-        List<Double> last = coords.get(coords.size() - 1);
-        if (!first.equals(last)) {
-            coords.add(first);
-        }
-        String coordString = coords.stream()
-                .map(point -> point.get(0) + " " + point.get(1))
+        
+        String rings = coordinates.stream()
+                .map(this::formatRing)
                 .collect(Collectors.joining(", "));
-        String wkt = "POLYGON((" + coordString + "))";
-        log.info("Saving boundary for room {}: {}", roomId, wkt);
-        roomMapper.updateRoomBoundary(roomId, wkt);
+        
+        return "POLYGON(" + rings + ")";
+    }
+
+    // 단일 다각형(감옥 등)을 위한 WKT 변환
+    private String convertSingleRingToWkt(List<List<Double>> coordinates) {
+        if (coordinates == null || coordinates.isEmpty()) {
+            return null;
+        }
+        return "POLYGON(" + formatRing(coordinates) + ")";
+    }
+
+    // 하나의 링(외곽선 또는 구멍)을 "(x y, x y, ...)" 형식으로 변환
+    private String formatRing(List<List<Double>> ring) {
+        if (ring.size() < 3) {
+            throw new IllegalArgumentException("다각형의 링은 최소 3개의 점이 필요합니다.");
+        }
+        
+        List<List<Double>> closedRing = new java.util.ArrayList<>(ring);
+        List<Double> first = closedRing.get(0);
+        List<Double> last = closedRing.get(closedRing.size() - 1);
+        if (!first.equals(last)) {
+            closedRing.add(first);
+        }
+        
+        String points = closedRing.stream()
+                .map(p -> p.get(0) + " " + p.get(1))
+                .collect(Collectors.joining(", "));
+        
+        return "(" + points + ")";
     }
 
     @Override
     public void gameStart(Long roomId, Long userId) {
         log.info("Game start requested by user {} for room {}", userId, roomId);
+        startGame(roomId);
+    }
+
+    @Override
+    @Transactional
+    public void gameStart(Long roomId, Long userId, GameBoundaryDto boundaryDto) {
+        log.info("Game start with boundary requested by user {} for room {}", userId, roomId);
+        saveBoundary(roomId, boundaryDto);
         startGame(roomId);
     }
 
@@ -199,5 +243,65 @@ public class GameServiceImpl implements GameService {
                             .build();
                 })
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 방입니다: " + roomId));
+    }
+
+    @Override
+    @Transactional
+    public void handleArrest(Long roomId, String thiefNickname) {
+        Long thiefId = roomMapper.findUserIdByNickname(thiefNickname).orElse(null);
+        if (thiefId == null) return;
+
+        roomMapper.updateParticipantStatus(roomId, thiefId, ParticipantStatus.ARRESTED);
+        log.info("User {} (ID: {}) status updated to ARRESTED in room {}", thiefNickname, thiefId, roomId);
+
+        checkGameEnd(roomId);
+    }
+    
+    @Override
+    @Transactional
+    public void handleUnleash(Long roomId, String rescuerNickname) {
+        log.info("Unleash requested by {} for room {}", rescuerNickname, roomId);
+        
+        // 1. 감옥에 있는 모든 도둑 상태 변경 (ARRESTED -> IN_GAME)
+        roomMapper.updateAllArrestedThievesToAlive(roomId);
+        
+        // 2. 탈옥 알림 전송 (공용 채널)
+        LocationMessageDto unleashMsg = LocationMessageDto.builder()
+                .type(LocationMessageDto.MessageType.UNLEASH_RESULT)
+                .roomId(roomId)
+                .senderNickname(rescuerNickname)
+                .message("도둑들이 탈옥했습니다! (구출자: " + rescuerNickname + ")")
+                .success(true)
+                .build();
+        
+        redisPublisher.publish(channelTopic, unleashMsg);
+    }
+
+    private void checkGameEnd(Long roomId) {
+        List<Long> participantIds = roomMapper.findParticipantIds(roomId);
+        boolean anyThiefAlive = false;
+
+        for (Long userId : participantIds) {
+            // Optional 처리 추가
+            PlayerRole role = gameMapper.findParticipantRole(roomId, userId).orElse(null);
+            ParticipantStatus status = roomMapper.findParticipantStatus(roomId, userId);
+
+            if (role == PlayerRole.THIEF && status != ParticipantStatus.ARRESTED) {
+                anyThiefAlive = true;
+                break;
+            }
+        }
+
+        if (!anyThiefAlive) {
+            log.info("All thieves arrested in room {}. Police win!", roomId);
+            endGame(roomId, "POLICE");
+        }
+    }
+
+    @Override
+    @Transactional
+    public void endGame(Long roomId, String winnerTeam) {
+        log.info("Ending game for room {}. Winner: {}", roomId, winnerTeam);
+        gameResultService.processGameResult(roomId, winnerTeam);
     }
 }

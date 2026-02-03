@@ -1,6 +1,9 @@
 package com.ssafy.s14p11c204.server.domain.game.api;
 
+import com.ssafy.s14p11c204.server.domain.game.dao.RoomMapper;
 import com.ssafy.s14p11c204.server.domain.game.dto.LocationMessageDto;
+import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
+import com.ssafy.s14p11c204.server.domain.game.service.GameService;
 import com.ssafy.s14p11c204.server.domain.game.service.RedisGeoService;
 import com.ssafy.s14p11c204.server.domain.user.dto.CurrentUser;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +16,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.stereotype.Controller;
 
 import java.security.Principal;
+import java.util.List;
 
 @Slf4j
 @Controller
@@ -21,68 +25,102 @@ public class LocationController {
 
     private final SimpMessagingTemplate messagingTemplate;
     private final RedisGeoService redisGeoService;
+    private final GameService gameService;
+    private final RoomMapper roomMapper;
     
-    // 검거 성공 거리 기준 (미터)
     private static final double ARREST_DISTANCE_LIMIT = 5.0;
 
     @MessageMapping("/room/{roomId}/location")
     public void handleLocation(@DestinationVariable Long roomId, 
                                @Payload LocationMessageDto message,
-                               Principal principal) { // @AuthenticationPrincipal 대신 Principal 사용
+                               Principal principal) {
         
+        // [디버깅용 로그] 메서드 진입 확인
+        log.info("LocationController received message for room {}: {}", roomId, message);
+
         String senderNickname = message.getSenderNickname();
+        String senderEmail = null;
         
-        if (principal instanceof UsernamePasswordAuthenticationToken) {
-            CurrentUser currentUser = (CurrentUser) ((UsernamePasswordAuthenticationToken) principal).getPrincipal();
+        if (principal instanceof UsernamePasswordAuthenticationToken auth) {
+            CurrentUser currentUser = (CurrentUser) auth.getPrincipal();
             senderNickname = currentUser.nickname();
+            senderEmail = currentUser.getUsername();
+            log.info("Authenticated user: {}, Nickname: {}", senderEmail, senderNickname);
+        } else {
+            log.warn("Unauthenticated principal: {}", principal);
         }
 
         message.setSenderNickname(senderNickname);
         message.setRoomId(roomId);
 
         if (message.getType() == LocationMessageDto.MessageType.LOCATION) {
-            // 1. 위치 업데이트
             redisGeoService.saveUserLocation(roomId, senderNickname, message.getLat(), message.getLng());
             
-            // 2. 같은 방 구독자들에게 전파 (나 포함 or 나 제외는 프론트 처리)
+            PlayerRole senderRole = roomMapper.findUserRole(roomId, senderNickname);
+            message.setRole(senderRole);
             message.setType(LocationMessageDto.MessageType.LOCATION_UPDATE);
-            messagingTemplate.convertAndSend("/sub/room/" + roomId + "/location", message);
+
+            broadcastLocation(roomId, message, senderEmail);
             
         } else if (message.getType() == LocationMessageDto.MessageType.ARREST_REQUEST) {
-            // 3. 검거 요청 처리
             handleArrestRequest(roomId, senderNickname, message);
+        }
+    }
+
+    private void broadcastLocation(Long roomId, LocationMessageDto message, String senderEmail) {
+        List<RoomMapper.ParticipantEmailInfo> participants = roomMapper.findParticipantsWithEmail(roomId);
+        log.info("Broadcasting location to {} participants in room {}", participants.size(), roomId);
+        
+        for (RoomMapper.ParticipantEmailInfo p : participants) {
+            boolean shouldSend = false;
+
+            // 1. 본인인 경우
+            if (senderEmail != null && p.email().equals(senderEmail)) { 
+                 shouldSend = true; 
+            }
+            
+            // 2. 같은 팀인 경우 (경찰-경찰, 도둑-도둑)
+            if (p.role() == message.getRole()) {
+                shouldSend = true;
+            }
+
+            // 3. 경찰이 도둑을 보는 경우 (선택 사항)
+            if (p.role() == PlayerRole.POLICE && message.getRole() == PlayerRole.THIEF) {
+                shouldSend = true; 
+            }
+
+            if (shouldSend) {
+                String destination = "/sub/game/" + roomId + "/location";
+                // 로그가 너무 많으면 주석 처리
+                // log.info("Sending location to user: {}, destination: {}", p.email(), destination);
+                messagingTemplate.convertAndSendToUser(p.email(), destination, message);
+            }
         }
     }
 
     private void handleArrestRequest(Long roomId, String policeNickname, LocationMessageDto request) {
         String thiefNickname = request.getTargetNickname();
-        
-        // 거리 계산
         Double distance = redisGeoService.getDistance(roomId, policeNickname, thiefNickname);
         
-        LocationMessageDto result = new LocationMessageDto();
-        result.setType(LocationMessageDto.MessageType.ARREST_RESULT);
-        result.setRoomId(roomId);
-        result.setSenderNickname(policeNickname);
-        result.setTargetNickname(thiefNickname);
+        LocationMessageDto result = LocationMessageDto.builder()
+                .type(LocationMessageDto.MessageType.ARREST_RESULT)
+                .roomId(roomId)
+                .senderNickname(policeNickname)
+                .targetNickname(thiefNickname)
+                .build();
 
         if (distance != null && distance <= ARREST_DISTANCE_LIMIT) {
-            // 검거 성공
             result.setSuccess(true);
-            result.setMessage(thiefNickname + "님을 검거했습니다! (거리: " + String.format("%.2f", distance) + "m)");
-            log.info("ARREST SUCCESS: {} caught {} (dist: {}m)", policeNickname, thiefNickname, distance);
-            
-            // TODO: DB에 검거 상태 업데이트 및 로그 저장 (GamePlayService 호출)
-            
+            result.setMessage(thiefNickname + "님을 검거했습니다!");
+            gameService.handleArrest(roomId, thiefNickname);
         } else {
-            // 검거 실패
             result.setSuccess(false);
-            String msg = (distance == null) ? "상대방 위치를 찾을 수 없습니다." : "거리가 너무 멉니다. (거리: " + String.format("%.2f", distance) + "m)";
-            result.setMessage(msg);
-            log.info("ARREST FAIL: {} failed to catch {} (dist: {}m)", policeNickname, thiefNickname, distance);
+            result.setMessage("거리가 너무 멉니다.");
         }
 
-        // 결과 전송 (모두에게 알림)
-        messagingTemplate.convertAndSend("/sub/room/" + roomId + "/location", result);
+        List<RoomMapper.ParticipantEmailInfo> participants = roomMapper.findParticipantsWithEmail(roomId);
+        for (RoomMapper.ParticipantEmailInfo p : participants) {
+            messagingTemplate.convertAndSendToUser(p.email(), "/sub/game/" + roomId + "/location", result);
+        }
     }
 }
