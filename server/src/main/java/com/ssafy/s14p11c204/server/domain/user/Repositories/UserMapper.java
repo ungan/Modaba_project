@@ -16,5 +16,9 @@ public interface UserMapper {
 
     Optional<User> findKakaoByEmail(String email);
 
-    void update(User user);
+    int update(User user);
+
+    int updatePassword(String email, String password);
+
+    int unregister(String email);
 }
