@@ -2,7 +2,7 @@ package com.ssafy.s14p11c204.server.domain.chat.service;
 
 import com.ssafy.s14p11c204.server.domain.chat.dto.ChatMessageDto;
 import com.ssafy.s14p11c204.server.domain.chat.dto.MessageType;
-import com.ssafy.s14p11c204.server.domain.game.dao.RoomDao;
+import com.ssafy.s14p11c204.server.domain.game.dao.RoomMapper;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomRequestDto;
 import com.ssafy.s14p11c204.server.domain.game.service.RoomService;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,7 +29,7 @@ class ChatServiceTest {
     private RoomService roomService;
 
     @Autowired
-    private RoomDao roomDao;
+    private RoomMapper roomMapper;
 
     private String nickname = "채팅테스트유저";
     private Long userId;
@@ -38,7 +38,7 @@ class ChatServiceTest {
     @BeforeEach
     void setUp() {
         // 0. 테스트용 지역 생성
-        roomDao.insertTestRegion(960, "광주광역시", "북구", "용봉동");
+        roomMapper.insertTestRegion(960, "광주광역시", "북구", "용봉동");
 
         // 1. 유저 생성
         roomService.createTestUser("chat@test.com", nickname);

@@ -74,4 +74,11 @@
         VALUES (#{roomId}, NOW())
     </insert>
 
+    <!-- 현재 진행 중인 세션 ID 조회 -->
+    <select id="findCurrentSessionId" resultType="long">
+        SELECT session_id FROM game_sessions
+        WHERE room_id = #{roomId} AND winner_team IS NULL
+        ORDER BY session_id DESC LIMIT 1
+    </select>
+
 </mapper>

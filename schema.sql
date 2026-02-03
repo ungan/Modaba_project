@@ -24,14 +24,14 @@ END $$;
 
 -- Friendship status
 DO $$ BEGIN
-    CREATE TYPE friendship_status AS ENUM ('PENDING', 'ACCEPTED');
+    CREATE TYPE friendship_status AS ENUM ('PENDING', 'ACCEPTED', 'REJECTED');
 EXCEPTION
     WHEN duplicate_object THEN null;
 END $$;
 
 -- Room type classification
 DO $$ BEGIN
-    CREATE TYPE room_type AS ENUM ('GENERAL', 'GAME', 'FOCUS');
+    CREATE TYPE room_type AS ENUM ('KYUNGDO', 'APPOINTMENT', 'FOCUS');
 EXCEPTION
     WHEN duplicate_object THEN null;
 END $$;
@@ -45,7 +45,7 @@ END $$;
 
 -- Participant status
 DO $$ BEGIN
-    CREATE TYPE participant_status AS ENUM ('준비', '이동', '도착');
+    CREATE TYPE participant_status AS ENUM ('READY', 'MOVING', 'ARRIVED', 'IN_GAME', 'ARRESTED');
 EXCEPTION
     WHEN duplicate_object THEN null;
 END $$;
@@ -137,6 +137,7 @@ CREATE TABLE IF NOT EXISTS friendships (
     receiver_id INT NOT NULL,
     status friendship_status DEFAULT 'PENDING',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (requester_id, receiver_id),
     FOREIGN KEY (requester_id) REFERENCES users(user_id) ON DELETE CASCADE,
     FOREIGN KEY (receiver_id) REFERENCES users(user_id) ON DELETE CASCADE
@@ -168,7 +169,7 @@ CREATE TABLE IF NOT EXISTS rooms (
 CREATE TABLE IF NOT EXISTS room_participants (
     room_id INT NOT NULL,
     user_id INT NOT NULL,
-    status participant_status DEFAULT '준비',
+    status participant_status DEFAULT 'READY',
     rank_pos INT,
     role player_role,
     is_escaped BOOLEAN DEFAULT FALSE,
@@ -255,6 +256,25 @@ CREATE TABLE IF NOT EXISTS mmr_history (
     final_mmr INT NOT NULL,
     reason VARCHAR(100),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+-- --------------------------------------------------------
+-- 2.12 User Game Activities Table (Comprehensive Activity & Trajectory)
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS user_game_activities (
+    activity_id SERIAL PRIMARY KEY,
+    session_id INT NOT NULL,
+    user_id INT NOT NULL,
+    -- Time-series trajectory data: [{"t": timestamp, "lat": lat, "lng": lng, "spd": speed}, ...]
+    trajectory JSONB NOT NULL,
+    total_distance NUMERIC(12,2) DEFAULT 0.0, -- Total distance in meters (up to 9.9B meters)
+    avg_speed NUMERIC(10,2) DEFAULT 0.0,      -- Average speed in km/h
+    max_speed NUMERIC(10,2) DEFAULT 0.0,      -- Max speed recorded in km/h
+    active_time_sec INT DEFAULT 0,            -- Total time spent moving in seconds
+    activity_score INT DEFAULT 0,             -- Computed activity score for rankings
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (session_id) REFERENCES game_sessions(session_id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 

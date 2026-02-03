@@ -1,7 +1,7 @@
 package com.ssafy.s14p11c204.server.domain.game.api;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.ssafy.s14p11c204.server.domain.game.dao.RoomDao;
+import com.ssafy.s14p11c204.server.domain.game.dao.RoomMapper;
 import com.ssafy.s14p11c204.server.domain.game.dto.LocationMessageDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.RoomRequestDto;
 import com.ssafy.s14p11c204.server.domain.game.service.RoomService;
@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.messaging.converter.MappingJackson2MessageConverter;
+import org.springframework.messaging.converter.JacksonJsonMessageConverter;
 import org.springframework.messaging.simp.stomp.*;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -38,7 +38,7 @@ class LocationControllerTest {
     private RoomService roomService;
 
     @Autowired
-    private RoomDao roomDao;
+    private RoomMapper roomMapper;
 
     @Autowired
     private JwtTokenProvider jwtTokenProvider;
@@ -50,8 +50,8 @@ class LocationControllerTest {
     private String policeToken;
     private String thiefToken;
     private Long roomId;
-    private String policeNickname = "경찰맨";
-    private String thiefNickname = "도둑맨";
+    private final String policeNickname = "경찰맨";
+    private final String thiefNickname = "도둑맨";
 
     @BeforeEach
     void setUp() {
@@ -59,12 +59,11 @@ class LocationControllerTest {
         stompClient = new WebSocketStompClient(new StandardWebSocketClient());
         
         // ObjectMapper 명시적 주입 (경고 해결 시도)
-        MappingJackson2MessageConverter converter = new MappingJackson2MessageConverter();
-        converter.setObjectMapper(new ObjectMapper());
+        JacksonJsonMessageConverter converter = new JacksonJsonMessageConverter();
         stompClient.setMessageConverter(converter);
 
         // 2. 테스트 데이터 생성 (지역, 유저, 방)
-        roomDao.insertTestRegion(960, "광주광역시", "북구", "용봉동");
+        roomMapper.insertTestRegion(960, "광주광역시", "북구", "용봉동");
         roomService.createTestUser("police@test.com", policeNickname);
         roomService.createTestUser("thief@test.com", thiefNickname);
 

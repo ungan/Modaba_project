@@ -13,6 +13,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal; // 이 부분 추가됨
 import org.springframework.web.bind.annotation.*;
 
+import com.ssafy.s14p11c204.server.domain.game.dto.ActivityRecord;
+import com.ssafy.s14p11c204.server.domain.game.service.ActivityService;
+import java.util.List;
+
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/v0/games")
@@ -21,6 +25,22 @@ public class GameController {
 
     private final GameResultService gameResultService;
     private final GameService gameService;
+    private final ActivityService activityService;
+
+    @GetMapping("/activities")
+    @Operation(summary = "내 활동 기록 목록 조회", description = "로그인한 사용자의 모든 게임 활동 기록(요약)을 조회합니다.")
+    public ResponseEntity<List<ActivityRecord>> getMyActivities(@AuthenticationPrincipal CurrentUser user) {
+        return ResponseEntity.ok(activityService.getUserActivities(user.id()));
+    }
+
+    @GetMapping("/activities/{sessionId}")
+    @Operation(summary = "상세 활동 기록 조회", description = "특정 게임 세션의 내 상세 활동 기록(궤적 포함)을 조회합니다.")
+    public ResponseEntity<ActivityRecord> getActivityDetail(
+            @PathVariable Long sessionId,
+            @AuthenticationPrincipal CurrentUser user) {
+        
+        return ResponseEntity.ok(activityService.getActivityDetail(sessionId, user.id()));
+    }
 
     @PostMapping("/{roomId}")
     @Operation(summary = "게임 시작", description = "방장이 전원이 준비가 완료됐을 때 게임을 시작합니다.")

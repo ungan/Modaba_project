@@ -6,16 +6,19 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
+import com.ssafy.s14p11c204.server.domain.game.dto.GameResultDto;
+import com.ssafy.s14p11c204.server.domain.user.dto.MmrHistoryDto;
 
 @Mapper
 public interface GameMapper {
     // 참가자 역할 조회
-    PlayerRole findParticipantRole(@Param("roomId") Long roomId, @Param("userId") Long userId);
+    Optional<PlayerRole> findParticipantRole(@Param("roomId") Long roomId, @Param("userId") Long userId);
 
     // 게임 방 상세 정보 조회
-    com.ssafy.s14p11c204.server.domain.game.dto.GameRoomDetailDto findGameRoomDetail(@Param("roomId") Long roomId);
+    Optional<com.ssafy.s14p11c204.server.domain.game.dto.GameRoomDetailDto> findGameRoomDetail(@Param("roomId") Long roomId);
 
     // 게임 방 참가자 상세 목록 조회 (이름 변경: findDetailedParticipants)
     List<com.ssafy.s14p11c204.server.domain.game.dto.GameParticipantDto> findDetailedParticipants(@Param("roomId") Long roomId);
@@ -34,4 +37,7 @@ public interface GameMapper {
 
     // 게임 세션 생성 (추가됨)
     void createGameSession(@Param("roomId") Long roomId);
+
+    // 현재 진행 중인 세션 ID 조회
+    Optional<Long> findCurrentSessionId(@Param("roomId") Long roomId);
 }

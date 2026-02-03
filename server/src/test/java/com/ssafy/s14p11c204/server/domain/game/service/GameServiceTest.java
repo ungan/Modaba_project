@@ -1,7 +1,6 @@
 package com.ssafy.s14p11c204.server.domain.game.service;
 
 import com.ssafy.s14p11c204.server.domain.game.RoomStatus;
-import com.ssafy.s14p11c204.server.domain.game.dao.RoomDao;
 import com.ssafy.s14p11c204.server.domain.game.dao.GameMapper;
 import com.ssafy.s14p11c204.server.domain.game.dto.GameResultDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.GameStartResponseDto;
@@ -32,9 +31,6 @@ class GameServiceTest {
     private GameResultService gameResultService;
 
     @Autowired
-    private RoomDao roomDao;
-
-    @Autowired
     private GameMapper gameMapper;
     
     @Autowired
@@ -46,7 +42,7 @@ class GameServiceTest {
     @BeforeEach
     void setUp() {
         // 0. 테스트용 지역 생성
-        roomDao.insertTestRegion(960, "광주광역시", "북구", "용봉동");
+        roomMapper.insertTestRegion(960, "광주광역시", "북구", "용봉동");
 
         // 1. 유저 5명 생성
         for (int i = 1; i <= MAX_USER + 1; i++) {
@@ -167,15 +163,15 @@ class GameServiceTest {
         assertThat(myRoomsAfter.get(0).getStatus()).isEqualTo(RoomStatus.PLAYING);
 
         // 2. Room A 확인: 유저1이 나갔으므로 유저2가 방장이 되어야 함
-        Long hostIdA = roomDao.findHostIdByRoomId(roomA_Id);
-        Long user2Id = roomDao.findUserIdByNickname("유저2");
+        Long hostIdA = roomMapper.findHostIdByRoomId(roomA_Id).orElse(null);
+        Long user2Id = roomMapper.findUserIdByNickname("유저2").orElse(null);
         assertThat(hostIdA).isEqualTo(user2Id);
-        assertThat(roomDao.countParticipants(roomA_Id)).isEqualTo(1); // 유저2만 남음
+        assertThat(roomMapper.countParticipants(roomA_Id)).isEqualTo(1); // 유저2만 남음
 
         // 3. Room B 확인: 유저1만 나감 (방장은 여전히 유저2)
-        Long hostIdB = roomDao.findHostIdByRoomId(roomB_Id);
+        Long hostIdB = roomMapper.findHostIdByRoomId(roomB_Id).orElse(null);
         assertThat(hostIdB).isEqualTo(user2Id);
-        assertThat(roomDao.countParticipants(roomB_Id)).isEqualTo(1); // 유저2만 남음
+        assertThat(roomMapper.countParticipants(roomB_Id)).isEqualTo(1); // 유저2만 남음
     }
 
     @Test

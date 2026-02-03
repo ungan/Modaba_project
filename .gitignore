@@ -1,1 +1,44 @@
+# IDEs and Editors
 .idea/
+.vscode/
+*.swp
+*.swo
+
+# OS Generated
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Environment Variables & Secrets (CRITICAL)
+.env
+.env.*
+!*.example
+
+# Database Local Volumes (Huge binary files)
+/postgres_data/
+/redis_data/
+
+# Application Logs
+*.log
+/logs/
+
+# Build Artifacts & Dependencies
+/build/
+/dist/
+/out/
+node_modules/
+
+# Gradle / Java (If not handled in sub-directories)
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android
+local.properties
+.gradle/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+signing/

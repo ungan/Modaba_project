@@ -27,16 +27,16 @@ public class RadioService {
             return;
         }
 
+
         // 1. 발신자의 역할(팀) 조회 (DB 조회)
-        PlayerRole role = gameMapper.findParticipantRole(voiceDto.getRoomId(), voiceDto.getSenderId());
-        
-        if (role != null) {
-            voiceDto.setTeam(role.name());
-        } else {
-            // [테스트용] DB에 정보가 없으면 기본적으로 POLICE 팀으로 설정하여 루프백 허용
-            log.warn("[RadioService] 역할을 찾을 수 없어 테스트용으로 'POLICE' 팀 할당 (User: {})", voiceDto.getSenderId());
-            voiceDto.setTeam("POLICE");
-        }
+        PlayerRole role = gameMapper.findParticipantRole(voiceDto.getRoomId(), voiceDto.getSenderId())
+                .orElseGet(() -> {
+                    // [테스트용] DB에 정보가 없으면 기본적으로 POLICE 팀으로 설정하여 루프백 허용
+                    log.warn("[RadioService] 역할을 찾을 수 없어 테스트용으로 'POLICE' 팀 할당 (User: {})", voiceDto.getSenderId());
+                    return PlayerRole.POLICE;
+                });
+
+        voiceDto.setTeam(role.name());
 
         // 2. Redis 채널 결정 (radio:room:{roomId}:team:{team})
         String topicName = String.format("radio:room:%d:team:%s", voiceDto.getRoomId(), voiceDto.getTeam());

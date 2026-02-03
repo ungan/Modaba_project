@@ -29,8 +29,13 @@ import java.util.concurrent.TimeUnit;
 
 import static com.ssafy.s14p11c204.server.domain.user.DefaultUsers.FRANK;
 import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.AfterEach;
 import static org.mockito.BDDMockito.given;
 
+// @Transactional을 사용하지 않습니다.
+// 이유: 통합 테스트(RANDOM_PORT) 환경에서 별도의 스레드(WebSocket/STOMP 서버)가 DB에 접근합니다.
+// @Transactional을 사용하면 테스트 메서드의 트랜잭션이 커밋되지 않아, 서버 스레드에서 데이터를 볼 수 없습니다 (Isolation 문제).
+// 따라서 데이터를 수동으로 생성하고 @AfterEach에서 수동으로 정리(tearDown)해야 합니다.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(com.ssafy.s14p11c204.server.global.config.TestcontainersConfiguration.class)
 class ChatIntegrationTest {
@@ -48,7 +53,7 @@ class ChatIntegrationTest {
     private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
     
     @Autowired
-    private javax.sql.DataSource dataSource; // Use javax.sql standard interface (part of JDK)
+    private javax.sql.DataSource dataSource;
 
     @MockitoBean
     private UserDetailsService userDetailsService;
@@ -65,11 +70,21 @@ class ChatIntegrationTest {
 
         given(userDetailsService.loadUserByUsername(FRANK.getUsername())).willReturn(FRANK);
         
-        // 중앙 초기화(TestcontainersConfiguration) 덕분에 이제 여기서 스키마 실행 안 해도 됨!
-        // 필요한 경우 테스트 전용 기초 데이터(방 생성 등)만 간단히 수행
+        // Ensure user exists (Frank, ID 6)
+        jdbcTemplate.execute("INSERT INTO users (user_id, email, nickname, password, role) " +
+                "VALUES (6, 'frank@ssafy.com', 'Frank', 'pass1234', 'USER') " +
+                "ON CONFLICT (user_id) DO NOTHING");
+
         jdbcTemplate.execute("INSERT INTO rooms (room_id, host_id, type, title) " +
-                "VALUES (1, 1, 'KYUNGDO'::room_type, 'Test Room') " +
+                "VALUES (1, 6, 'KYUNGDO'::room_type, 'Test Room') " +
                 "ON CONFLICT (room_id) DO NOTHING");
+    }
+
+    @AfterEach
+    void tearDown() {
+        jdbcTemplate.execute("DELETE FROM chat_logs");
+        jdbcTemplate.execute("DELETE FROM rooms WHERE room_id = 1");
+        jdbcTemplate.execute("DELETE FROM users WHERE user_id = 6");
     }
 
     @Test
