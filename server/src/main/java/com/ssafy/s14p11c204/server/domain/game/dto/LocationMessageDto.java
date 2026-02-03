@@ -39,4 +39,7 @@ public class LocationMessageDto {
     private String targetNickname;
     private String message;
     private Boolean success; // boolean -> Boolean 변경 (null 허용)
+    
+    // 인원 변동 정보 (추가됨)
+    private Integer aliveThiefCount;
 }

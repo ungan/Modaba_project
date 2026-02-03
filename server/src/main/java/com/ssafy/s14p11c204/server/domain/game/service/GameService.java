@@ -24,8 +24,11 @@ public interface GameService {
     // 검거 처리
     void handleArrest(Long roomId, String thiefNickname);
     
-    // 탈옥 처리 (추가됨)
+    // 탈옥 처리
     void handleUnleash(Long roomId, String rescuerNickname);
+    
+    // 살아있는 도둑 수 조회 (추가됨)
+    int getAliveThiefCount(Long roomId);
 
     // 게임 종료 처리
     void endGame(Long roomId, String winnerTeam);

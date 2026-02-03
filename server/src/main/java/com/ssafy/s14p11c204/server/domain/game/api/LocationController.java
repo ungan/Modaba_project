@@ -64,6 +64,9 @@ public class LocationController {
             
         } else if (message.getType() == LocationMessageDto.MessageType.ARREST_REQUEST) {
             handleArrestRequest(roomId, senderNickname, message);
+        } else if (message.getType() == LocationMessageDto.MessageType.UNLEASH_REQUEST) {
+            // 탈옥 요청 처리
+            gameService.handleUnleash(roomId, senderNickname);
         }
     }
 
@@ -113,6 +116,11 @@ public class LocationController {
             result.setSuccess(true);
             result.setMessage(thiefNickname + "님을 검거했습니다!");
             gameService.handleArrest(roomId, thiefNickname);
+            
+            // 남은 도둑 수 조회 및 설정 (추가됨)
+            int aliveThiefCount = gameService.getAliveThiefCount(roomId);
+            result.setAliveThiefCount(aliveThiefCount);
+
         } else {
             result.setSuccess(false);
             result.setMessage("거리가 너무 멉니다.");
