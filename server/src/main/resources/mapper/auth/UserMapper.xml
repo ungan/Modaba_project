@@ -32,7 +32,7 @@
     <insert id="signup" parameterType="com.ssafy.s14p11c204.server.domain.user.User" 
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO users (email, nickname, password, role, provider, is_active, profile_image_url, mmr, created_at, device_token)
-        VALUES (#{email}, #{nickname}, #{password}, #{role}::user_role, #{provider}::provider_type , #{isActive}, #{mmr}, CURRENT_TIMESTAMP, #{deviceToken},)
+        VALUES (#{email}, #{nickname}, #{password}, #{role}::user_role, #{provider}::provider_type , #{isActive}, #{imageLink}, #{mmr}, CURRENT_TIMESTAMP, #{deviceToken})
     </insert>
 
     <!-- 이메일로 사용자 조회 (로그인 시 사용) -->

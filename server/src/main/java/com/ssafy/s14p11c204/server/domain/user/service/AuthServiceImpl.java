@@ -14,7 +14,7 @@ import io.jsonwebtoken.JwtException;
 import org.springframework.data.redis.RedisSystemException;
 import org.springframework.data.redis.core.RedisTemplate;
 
-// Mail - ✅ jakarta 사용
+// Mail
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -41,7 +41,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Service
-class AuthServiceImpl implements AuthService { // 👈 implements UserDetailsService 제거됨 (Good!)
+class AuthServiceImpl implements AuthService {
 
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
@@ -50,7 +50,6 @@ class AuthServiceImpl implements AuthService { // 👈 implements UserDetailsSer
     private final RedisRepository redisRepository;
     private final JavaMailSender mailSender;
 
-    // 1. 생성자에서 UserDetails 제거 (필요 없음)
     public AuthServiceImpl(UserMapper userMapper, PasswordEncoder passwordEncoder, JwtTokenProvider jwtTokenProvider,
             RefreshTokenRepository refreshTokenRepo, RedisRepository redisRepository, JavaMailSender mailSender) {
         this.userMapper = userMapper;
@@ -73,6 +72,9 @@ class AuthServiceImpl implements AuthService { // 👈 implements UserDetailsSer
                 .nickname(request.nickname())
                 .password(passwordEncoder.encode(request.password()))
                 .role(User.Role.USER)
+                .provider(User.Provider.LOCAL) // Provider 설정 추가 (LOCAL)
+                .isActive(true) // 활성화 상태 기본값 true
+                .mmr(1000) // 기본 MMR 설정 (선택 사항)
                 .build();
 
         userMapper.signup(user);
@@ -122,59 +124,44 @@ class AuthServiceImpl implements AuthService { // 👈 implements UserDetailsSer
 
     @Transactional
     public void logout(String refreshToken) {
-        // 1. 토큰 유효성 검증 및 이메일 추출
-        // 여기서 발생하는 예외(예: 토큰 만료)는 호출한 컨트롤러의 ExceptionHandler가 처리하게 됩니다.
         String email = jwtTokenProvider.getUsername(refreshToken);
 
-        // 2. Redis에 해당 이메일로 저장된 리프레시 토큰이 있는지 확인
         if (refreshTokenRepo.hasKey(email)) {
-            // 3. 있으면 삭제
             refreshTokenRepo.delete(email);
         } else {
-            // 4. 없으면 이미 로그아웃된 상태로 간주하고 경고만 로깅
             log.warn("이미 로그아웃되었거나 만료된 리프레시 토큰에 대한 로그아웃 요청: {}", email);
         }
     }
 
     @Override
     public void sendCode(String email) {
-
-        // 1. 사용자 존재 여부 확인 (없어도 예외 던지지 않음)
         Optional<User> userOpt = userMapper.findByEmail(email);
         if (userOpt.isEmpty()) {
             log.info("Password reset requested for non-existent email: {}", email);
-            return; // 조용히 반환
+            return;
         }
 
-        // 2. 6자리 랜덤 인증 코드 생성
         String code = createVerificationCode();
-
-        // 3. Redis에 인증 코드 저장 (5분 TTL)
         redisRepository.save("password-reset:" + email, code, 5, TimeUnit.MINUTES);
 
-        // 4. 이메일 발송
         try {
             sendPasswordResetEmail(email, code);
             log.info("패스워드 재설정 인증코드 전송: {}", email);
         } catch (MessagingException e) {
             log.error("패스워드 재설정 인증코드 전송 실패: {}", email, e);
-            // Redis에서 코드 삭제 (이메일 발송 실패 시)
             redisRepository.delete("password-reset:" + email);
-            return; // 조용히 반환
+            return;
         }
     }
 
     @Override
     public void verifyCode(String email, String code) {
-        // 1. Redis에서 저장된 코드 조회
         String savedCode = redisRepository.get("password-reset:" + email);
 
-        // 2. 저장된 코드가 없거나 만료됨
         if (savedCode == null) {
             throw new RuntimeException("인증 코드가 만료되었거나 존재하지 않습니다");
         }
 
-        // 3. 입력한 코드와 저장된 코드가 일치하는지 확인
         if (!savedCode.equals(code)) {
             throw new RuntimeException("인증 코드가 일치하지 않습니다");
         }
@@ -185,31 +172,24 @@ class AuthServiceImpl implements AuthService { // 👈 implements UserDetailsSer
     @Override
     @Transactional
     public void resetPw(String email, String code, String newPw) {
-        // 1. 코드 재검증 (필수!)
         String savedCode = redisRepository.get("password-reset:" + email);
 
         if (savedCode == null) {
             throw new RuntimeException("인증 코드가 만료되었거나 존재하지 않습니다");
         }
 
-        // 2. 입력한 코드와 저장된 코드가 일치하는지 확인
         if (!savedCode.equals(code)) {
             throw new RuntimeException("인증 코드가 일치하지 않습니다");
         }
 
-        // 3. 사용자 조회
         User user = userMapper.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("사용자를 찾을 수 없습니다"));
 
-        // 4. 비밀번호 암호화 및 업데이트
         String encodedPassword = passwordEncoder.encode(newPw);
         user.setPassword(encodedPassword);
         userMapper.update(user);
 
-        // 5. 인증 코드 즉시 삭제 (재사용 방지)
         redisRepository.delete("password-reset:" + email);
-
-        // 6. 모든 리프레시 토큰 삭제 (기존 세션 무효화)
         refreshTokenRepo.delete(email);
 
         log.info("비밀번호 재설정 완료: {}", email);
@@ -227,7 +207,6 @@ class AuthServiceImpl implements AuthService { // 👈 implements UserDetailsSer
         helper.setTo(to);
         helper.setSubject("비밀번호 재설정 인증 코드");
 
-        // HTML 형식 이메일 본문
         String htmlContent = buildEmailContent(code);
         helper.setText(htmlContent, true);
 

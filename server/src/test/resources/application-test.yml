@@ -54,3 +54,14 @@ api:
 
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml
+
+logging:
+  level:
+    root: info
+    # 우리 서비스의 패키지 로그를 DEBUG로 설정
+    com.ssafy.s14p11c204.server: debug
+    # SQL 쿼리와 파라미터를 보여줌
+    org.springframework.jdbc: debug
+    org.mybatis: debug
+    # 구체적인 SQL 실행 로그 확인
+    com.ssafy.s14p11c204.server.domain.user.dao: debug
