@@ -51,6 +51,9 @@ public class GameResultServiceImpl implements GameResultService {
         int avgMmr = players.isEmpty() ? 1000 : totalMmr / players.size();
 
         // 3. 각 플레이어별 MMR 변동 계산 및 업데이트
+        // 현재 세션 ID 조회 (MMR 히스토리에 저장하기 위해)
+        Long gameId = gameMapper.findCurrentSessionId(roomId).orElse(null);
+
         for (GameResultDto.PlayerResultDto player : players) {
             int changeValue = calculateMmrChange(player, winnerTeam, avgMmr);
             int newMmr = Math.max(0, player.getOldMmr() + changeValue);
@@ -60,14 +63,18 @@ public class GameResultServiceImpl implements GameResultService {
 
             gameMapper.updateUserMmr(player.getUserId(), newMmr);
 
-            MmrHistoryDto history = MmrHistoryDto.builder()
-                    .userId(player.getUserId())
-                    .changeValue(changeValue)
-                    .finalMmr(newMmr)
-                    .reason(player.isEscaped() ? "ESCAPE_PENALTY" : "GAME_RESULT")
-                    .createdAt(LocalDateTime.now())
-                    .build();
-            gameMapper.insertMmrHistory(history);
+            // [주석 해제] MMR 히스토리 저장
+            if (gameId != null) {
+                MmrHistoryDto history = MmrHistoryDto.builder()
+                        .userId(player.getUserId())
+                        .gameId(gameId) // gameId 설정
+                        .changeValue(changeValue)
+                        .finalMmr(newMmr)
+                        .reason(player.isEscaped() ? "ESCAPE_PENALTY" : "GAME_RESULT")
+                        .createdAt(LocalDateTime.now())
+                        .build();
+                gameMapper.insertMmrHistory(history);
+            }
         }
 
         // 4. 방 상태 변경 및 세션 업데이트 (roomDao -> roomMapper)

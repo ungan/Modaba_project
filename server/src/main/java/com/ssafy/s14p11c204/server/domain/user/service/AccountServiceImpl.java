@@ -5,6 +5,7 @@ import com.ssafy.s14p11c204.server.domain.user.Repositories.RefreshTokenReposito
 import com.ssafy.s14p11c204.server.domain.user.Repositories.UserMapper;
 import com.ssafy.s14p11c204.server.domain.user.dao.UserMapperTemp;
 import com.ssafy.s14p11c204.server.domain.user.dto.CurrentUser;
+import com.ssafy.s14p11c204.server.domain.user.dto.MmrHistoryDto;
 import com.ssafy.s14p11c204.server.domain.user.dto.ProfileDetailResponse;
 import com.ssafy.s14p11c204.server.domain.user.dto.ProfileUpdateRequest;
 import com.ssafy.s14p11c204.server.domain.user.dto.PwUpdateRequest;
@@ -15,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.NoSuchElementException;
 
 @RequiredArgsConstructor
@@ -84,5 +86,13 @@ public class AccountServiceImpl implements AccountService {
 
         refreshTokenRepo.delete(email);
         log.warn("사용자 {} 회원 탈퇴 완료.", email);
+    }
+    
+    @Override
+    @Transactional(readOnly = true)
+    public List<MmrHistoryDto> getMmrHistory(String email) {
+        User user = userMapper.findByEmail(email)
+                .orElseThrow(() -> new NoSuchElementException("사용자를 찾을 수 없습니다."));
+        return userMapper.findMmrHistoryByUserId(user.getId());
     }
 }

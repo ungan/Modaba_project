@@ -187,11 +187,12 @@ CREATE TABLE IF NOT EXISTS room_participants (
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS game_sessions (
     session_id SERIAL PRIMARY KEY,
-    room_id INT NOT NULL,
+    room_id,
     voice_channel_id VARCHAR(100),
     winner_team VARCHAR(50),
     start_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     avg_mmr INT,
+    end_time TIMESTAMP,
     FOREIGN KEY (room_id) REFERENCES rooms(room_id)
 );
 

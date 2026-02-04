@@ -28,7 +28,8 @@ public class LocationController {
     private final GameService gameService;
     private final RoomMapper roomMapper;
     
-    private static final double ARREST_DISTANCE_LIMIT = 5.0;
+    // 테스트를 위해 50.0m로 유지
+    private static final double ARREST_DISTANCE_LIMIT = 50.0;
 
     @MessageMapping("/room/{roomId}/location")
     public void handleLocation(@DestinationVariable Long roomId, 
@@ -105,6 +106,8 @@ public class LocationController {
         String thiefNickname = request.getTargetNickname();
         Double distance = redisGeoService.getDistance(roomId, policeNickname, thiefNickname);
         
+        log.info("Arrest request: Police={}, Thief={}, Distance={}", policeNickname, thiefNickname, distance);
+        
         LocationMessageDto result = LocationMessageDto.builder()
                 .type(LocationMessageDto.MessageType.ARREST_RESULT)
                 .roomId(roomId)
@@ -117,18 +120,22 @@ public class LocationController {
             result.setMessage(thiefNickname + "님을 검거했습니다!");
             gameService.handleArrest(roomId, thiefNickname);
             
-            // 남은 도둑 수 조회 및 설정 (추가됨)
+            // 남은 도둑 수 조회 및 설정
             int aliveThiefCount = gameService.getAliveThiefCount(roomId);
             result.setAliveThiefCount(aliveThiefCount);
-
+            
+            log.info("Arrest SUCCESS: {} caught {}. Alive thieves: {}", policeNickname, thiefNickname, aliveThiefCount);
+            
         } else {
             result.setSuccess(false);
-            result.setMessage("거리가 너무 멉니다.");
+            result.setMessage("거리가 너무 멉니다. (현재 거리: " + (distance != null ? String.format("%.2f", distance) : "알 수 없음") + "m)");
+            log.info("Arrest FAILED: Distance too far or unknown.");
         }
 
         List<RoomMapper.ParticipantEmailInfo> participants = roomMapper.findParticipantsWithEmail(roomId);
         for (RoomMapper.ParticipantEmailInfo p : participants) {
             messagingTemplate.convertAndSendToUser(p.email(), "/sub/game/" + roomId + "/location", result);
         }
+        log.info("Sent arrest result to {} participants", participants.size());
     }
 }

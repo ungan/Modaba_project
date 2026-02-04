@@ -39,6 +39,8 @@ public class GameServiceImpl implements GameService {
     private final ActivityService activityService;
     private final ChannelTopic channelTopic;
     private final GameResultService gameResultService;
+    
+    private static final int GAME_DURATION_MINUTES = 15; // 게임 제한 시간 (15분)
 
     @Override
     @Transactional
@@ -50,6 +52,9 @@ public class GameServiceImpl implements GameService {
 
         // 1-1. 게임 세션 생성 (시작 시간 기록)
         gameMapper.createGameSession(roomId);
+        
+        // 종료 예정 시간 계산
+        LocalDateTime endTime = LocalDateTime.now().plusMinutes(GAME_DURATION_MINUTES);
 
         // 2. 참여자 리스트 조회
         List<Long> participantIds = roomMapper.findParticipantIds(roomId);
@@ -62,7 +67,9 @@ public class GameServiceImpl implements GameService {
 
         // 4. 역할 배정 (Shuffle)
         Collections.shuffle(participantIds);
-        int policeCount = totalCount <= 3 ? 1 : 2;
+        
+        // 경찰 비율 30% (최소 1명 보장)
+        int policeCount = Math.max(1, (int) (totalCount * 0.3));
         int thiefCount = totalCount - policeCount;
 
         for (int i = 0; i < totalCount; i++) {
@@ -95,6 +102,7 @@ public class GameServiceImpl implements GameService {
                 .participants(participants)
                 .coordinates(coordinates)
                 .jailCoordinates(jailCoordinates)
+                .endTime(endTime) // 종료 시간 추가
                 .build();
 
         redisPublisher.publish(channelTopic, gameStartDto);
@@ -128,6 +136,8 @@ public class GameServiceImpl implements GameService {
             // 3. 방장 위임 또는 방 삭제
             int remainingCount = roomMapper.countParticipants(otherRoomId);
             if (remainingCount == 0) {
+                // [수정] 방 삭제 전 게임 세션 기록 먼저 삭제 (외래 키 제약 조건 해결)
+                roomMapper.deleteGameSessionsByRoomId(otherRoomId);
                 roomMapper.deleteRoom(otherRoomId);
                 log.info("Room {} deleted (no participants left)", otherRoomId);
             } else if (isHost) {
@@ -292,6 +302,11 @@ public class GameServiceImpl implements GameService {
                         coordinates = parsePolygonWkt(boundaryInfo.boundaryWkt());
                         jailCoordinates = parseSingleRingWkt(boundaryInfo.jailWkt());
                     }
+                    
+                    // 4. 게임 종료 예정 시간 조회 (추가됨)
+                    LocalDateTime endTime = gameMapper.findCurrentSessionStartTime(roomId)
+                            .map(startTime -> startTime.plusMinutes(GAME_DURATION_MINUTES))
+                            .orElse(null);
 
                     return com.ssafy.s14p11c204.server.domain.game.dto.GameRoomDetailDto.builder()
                             .roomId(detail.getRoomId())
@@ -301,6 +316,7 @@ public class GameServiceImpl implements GameService {
                             .participants(participants)
                             .coordinates(coordinates)
                             .jailCoordinates(jailCoordinates)
+                            .endTime(endTime) // 종료 시간
                             .build();
                 })
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 방입니다: " + roomId));
@@ -315,20 +331,9 @@ public class GameServiceImpl implements GameService {
         roomMapper.updateParticipantStatus(roomId, thiefId, ParticipantStatus.ARRESTED);
         log.info("User {} (ID: {}) status updated to ARRESTED in room {}", thiefNickname, thiefId, roomId);
 
-        // 남은 도둑 수 계산 (추가됨)
+        // 남은 도둑 수 계산
         int aliveThiefCount = countAliveThieves(roomId);
         
-        // 검거 결과 메시지 전송 (aliveThiefCount 포함) - LocationController에서 보내는 메시지와 별개로 여기서도 보낼 수 있지만,
-        // LocationController에서 이미 보내고 있으므로, 거기서 aliveThiefCount를 조회해서 넣도록 하거나,
-        // 여기서 보내는 방식을 통일해야 함.
-        // 현재 구조상 LocationController에서 handleArrest를 호출하고, 그 결과를 받아서 메시지를 보냄.
-        // 하지만 handleArrest는 void임.
-        // 따라서 LocationController에서 countAliveThieves를 호출할 수 있도록 public으로 열거나,
-        // handleArrest가 count를 반환하도록 수정하는 것이 좋음.
-        
-        // 여기서는 checkGameEnd만 호출하고, LocationController에서 count를 조회하도록 수정하는 것이 깔끔함.
-        // 하지만 LocationController는 GameService에 의존하므로, GameService에 countAliveThieves 메서드를 추가해야 함.
-
         checkGameEnd(roomId);
     }
     
@@ -340,7 +345,7 @@ public class GameServiceImpl implements GameService {
         // 1. 감옥에 있는 모든 도둑 상태 변경 (ARRESTED -> IN_GAME)
         roomMapper.updateAllArrestedThievesToAlive(roomId);
         
-        // 2. 남은 도둑 수 계산 (추가됨)
+        // 2. 남은 도둑 수 계산
         int aliveThiefCount = countAliveThieves(roomId);
         
         // 3. 탈옥 알림 전송 (공용 채널)
@@ -361,7 +366,7 @@ public class GameServiceImpl implements GameService {
 
         if (aliveThiefCount == 0) {
             log.info("All thieves arrested in room {}. Police win!", roomId);
-            endGame(roomId, "POLICE");
+            endGame(roomId, "POLICE"); // [테스트용] 게임 종료 로직 주석 해제 (정상 복구)
         }
     }
     
@@ -388,6 +393,6 @@ public class GameServiceImpl implements GameService {
     @Transactional
     public void endGame(Long roomId, String winnerTeam) {
         log.info("Ending game for room {}. Winner: {}", roomId, winnerTeam);
-        gameResultService.processGameResult(roomId, winnerTeam);
+        gameResultService.processGameResult(roomId, winnerTeam); // 주석 해제
     }
 }

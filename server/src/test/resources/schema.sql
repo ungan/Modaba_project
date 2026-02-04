@@ -83,6 +83,7 @@ CREATE TABLE game_sessions (
     start_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     end_time TIMESTAMP,
     winner_team VARCHAR(50), -- 'POLICE' or 'THIEF'
+    avg_mmr INT, -- 추가됨
     FOREIGN KEY (room_id) REFERENCES rooms(room_id)
 );
 
@@ -123,9 +124,10 @@ CREATE TABLE friendships (
 CREATE TABLE mmr_history (
     id BIGSERIAL PRIMARY KEY,
     user_id BIGINT,
+    game_id BIGINT, -- 추가됨
     change_value INT,
+    result_mmr INT, -- 추가됨
     reason VARCHAR(255),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
-

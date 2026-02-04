@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Getter
@@ -24,4 +25,7 @@ public class GameRoomDetailDto {
     
     // 감옥 구역 정보 (단일 다각형)
     private List<List<Double>> jailCoordinates;
+
+    // 게임 종료 예정 시간 (추가됨)
+    private LocalDateTime endTime;
 }

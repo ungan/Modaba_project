@@ -5,6 +5,7 @@ import com.ssafy.s14p11c204.server.domain.user.dto.MmrHistoryDto;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -40,4 +41,7 @@ public interface GameMapper {
 
     // 현재 진행 중인 세션 ID 조회
     Optional<Long> findCurrentSessionId(@Param("roomId") Long roomId);
+    
+    // 현재 진행 중인 세션의 시작 시간 조회 (추가됨)
+    Optional<LocalDateTime> findCurrentSessionStartTime(@Param("roomId") Long roomId);
 }
