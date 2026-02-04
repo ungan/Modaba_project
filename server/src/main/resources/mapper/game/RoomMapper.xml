@@ -16,33 +16,27 @@
         )
     </insert>
 
-    <!-- 참가자 추가 -->
     <insert id="insertParticipant">
         INSERT INTO Room_Participants (room_id, user_id, status)
         VALUES (#{roomId}, #{userId}, #{status}::participant_status)
     </insert>
 
-    <!-- 유저가 참여 중인 방 ID 조회 -->
     <select id="findRoomIdByUserId" resultType="long">
         SELECT room_id FROM Room_Participants WHERE user_id = #{userId}
     </select>
 
-    <!-- 방장 ID 조회 -->
     <select id="findHostIdByRoomId" resultType="long">
         SELECT host_id FROM Rooms WHERE room_id = #{roomId}
     </select>
 
-    <!-- 참가자 삭제 -->
     <delete id="deleteParticipant">
         DELETE FROM Room_Participants WHERE room_id = #{roomId} AND user_id = #{userId}
     </delete>
 
-    <!-- 남은 참가자 수 조회 -->
     <select id="countParticipants" resultType="int">
         SELECT COUNT(*) FROM Room_Participants WHERE room_id = #{roomId}
     </select>
 
-    <!-- 다음 방장 후보 조회 (user_id 순) -->
     <select id="findOldestParticipant" resultType="long">
         SELECT user_id FROM Room_Participants
         WHERE room_id = #{roomId}
@@ -50,17 +44,18 @@
         LIMIT 1
     </select>
 
-    <!-- 방장 변경 -->
     <update id="updateRoomHost">
         UPDATE Rooms SET host_id = #{newHostId} WHERE room_id = #{roomId}
     </update>
 
-    <!-- 방 삭제 -->
     <delete id="deleteRoom">
         DELETE FROM Rooms WHERE room_id = #{roomId}
     </delete>
 
-    <!-- 방 정보 조회 -->
+    <delete id="deleteGameSessionsByRoomId">
+        DELETE FROM game_sessions WHERE room_id = #{roomId}
+    </delete>
+
     <select id="findRoomById" resultType="com.ssafy.s14p11c204.server.domain.game.dto.RoomRequestDto">
         SELECT
             room_id as roomId,
@@ -73,41 +68,34 @@
         WHERE room_id = #{roomId}
     </select>
 
-    <!-- 이미 참가 중인지 확인 -->
     <select id="existsParticipant" resultType="boolean">
         SELECT EXISTS(SELECT 1 FROM Room_Participants WHERE room_id = #{roomId} AND user_id = #{userId})
     </select>
 
-    <!-- 테스트 유저 생성 -->
     <insert id="insertTestUser">
         INSERT INTO users (email, nickname, password, provider, created_at)
         VALUES (#{email}, #{nickname}, 'password123', 'LOCAL', NOW())
         ON CONFLICT (email) DO NOTHING
     </insert>
 
-    <!-- 테스트 지역 생성 -->
     <insert id="insertTestRegion">
         INSERT INTO regions (region_id, city, district, neighborhood)
         VALUES (#{regionId}, #{city}, #{district}, #{neighborhood})
         ON CONFLICT (region_id) DO NOTHING
     </insert>
 
-    <!-- 이메일로 유저 ID 조회 -->
     <select id="findUserIdByEmail" resultType="long">
         SELECT user_id FROM users WHERE email = #{email}
     </select>
 
-    <!-- 닉네임으로 유저 ID 조회 -->
     <select id="findUserIdByNickname" resultType="long">
         SELECT user_id FROM users WHERE nickname = #{nickname}
     </select>
 
-    <!-- 유저 MMR 조회 -->
     <select id="findUserMmr" resultType="Integer">
         SELECT mmr FROM users WHERE user_id = #{userId}
     </select>
 
-    <!-- 내가 참여 중인 방 목록 조회 -->
     <select id="findMyRooms" resultType="com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto">
         SELECT
             r.room_id as roomId,
@@ -130,7 +118,6 @@
         ORDER BY r.created_at DESC
     </select>
 
-    <!-- 참여하지 않은 방 목록 조회 -->
     <select id="findAvailableRooms" resultType="com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto">
         SELECT
             r.room_id as roomId,
@@ -154,7 +141,6 @@
         ORDER BY r.created_at DESC
     </select>
 
-    <!-- 지역별 방 검색 (동적 쿼리) -->
     <select id="findRoomsByRegion" resultType="com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto">
         SELECT
             r.room_id as roomId,
@@ -186,7 +172,6 @@
         ORDER BY r.created_at DESC
     </select>
 
-    <!-- 곧 시작할 방 조회 (1시간 전) -->
     <select id="findRoomsStartingSoon" resultType="com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto">
         SELECT
             room_id as roomId,
@@ -198,12 +183,10 @@
         AND status = 'WAITING'
     </select>
 
-    <!-- 방 상태 변경 -->
     <update id="updateRoomStatus">
         UPDATE Rooms SET status = #{status}::room_status WHERE room_id = #{roomId}
     </update>
 
-    <!-- MMR 기반 방 검색 -->
     <select id="findRoomsByMmr" resultType="com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto">
         SELECT
             r.room_id as roomId,
@@ -233,46 +216,51 @@
         ORDER BY r.created_at DESC
     </select>
 
-    <!-- 방 참가자 목록 조회 (ID만) -->
     <select id="findParticipantIds" resultType="long">
         SELECT user_id FROM Room_Participants WHERE room_id = #{roomId}
     </select>
 
-    <!-- 참가자 역할 업데이트 -->
     <update id="updateParticipantRole">
         UPDATE Room_Participants
         SET role = #{role}::player_role
         WHERE room_id = #{roomId} AND user_id = #{userId}
     </update>
 
-    <!-- 게임 구역(Boundary) 업데이트 -->
     <update id="updateRoomBoundary">
         UPDATE Rooms
-        SET boundary = ST_GeomFromText(#{wkt}, 4326)
+        SET boundary = ST_GeomFromText(#{boundaryWkt}, 4326),
+            jail_boundary = ST_GeomFromText(#{jailWkt}, 4326)
         WHERE room_id = #{roomId}
     </update>
 
-    <!-- 방의 모든 참가자 상태 업데이트 -->
     <update id="updateAllParticipantsStatus">
         UPDATE Room_Participants
         SET status = #{status}::participant_status
         WHERE room_id = #{roomId}
     </update>
 
-    <!-- 내가 참여 중인 다른 방 ID 목록 조회 -->
+    <update id="updateParticipantStatus">
+        UPDATE Room_Participants
+        SET status = #{status}::participant_status
+        WHERE room_id = #{roomId} AND user_id = #{userId}
+    </update>
+
+    <select id="findParticipantStatus" resultType="com.ssafy.s14p11c204.server.domain.game.ParticipantStatus">
+        SELECT status FROM Room_Participants
+        WHERE room_id = #{roomId} AND user_id = #{userId}
+    </select>
+
     <select id="findOtherParticipatingRooms" resultType="long">
         SELECT room_id FROM Room_Participants
         WHERE user_id = #{userId} AND room_id != #{currentRoomId}
     </select>
 
-    <!-- 특정 역할(도둑)의 모든 참가자 상태 업데이트 -->
     <update id="updateAllThievesStatus">
         UPDATE Room_Participants
         SET status = #{status}::participant_status
         WHERE room_id = #{roomId} AND role = 'THIEF'
     </update>
 
-    <!-- 참가자 정보(ID, 닉네임, 역할) 조회 -->
     <select id="findParticipantsWithNickname" resultType="com.ssafy.s14p11c204.server.domain.game.dto.GameStartResponseDto$ParticipantInfo">
         SELECT
             rp.user_id as userId,
@@ -283,7 +271,6 @@
         WHERE rp.room_id = #{roomId}
     </select>
 
-    <!-- 시간 초과된 방 조회 (추가됨) -->
     <select id="findTimeOverRooms" resultType="long">
         SELECT r.room_id
         FROM Rooms r
@@ -291,6 +278,44 @@
         WHERE r.status = 'PLAYING'
         AND gs.start_time &lt; #{timeLimit}
         AND gs.winner_team IS NULL
+    </select>
+
+    <select id="findUserRole" resultType="com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole">
+        SELECT rp.role
+        FROM Room_Participants rp
+        JOIN Users u ON rp.user_id = u.user_id
+        WHERE rp.room_id = #{roomId} AND u.nickname = #{nickname}
+    </select>
+
+    <select id="findParticipantsWithEmail" resultType="com.ssafy.s14p11c204.server.domain.game.dao.RoomMapper$ParticipantEmailInfo">
+        SELECT
+            u.email,
+            rp.role
+        FROM Room_Participants rp
+        JOIN Users u ON rp.user_id = u.user_id
+        WHERE rp.room_id = #{roomId}
+    </select>
+
+    <select id="findEmailByUserId" resultType="string">
+        SELECT email FROM users WHERE user_id = #{userId}
+    </select>
+
+    <!-- 감옥에 있는 모든 도둑 상태 변경 (탈옥) -->
+    <update id="updateAllArrestedThievesToAlive">
+        UPDATE Room_Participants
+        SET status = 'IN_GAME'::participant_status
+        WHERE room_id = #{roomId}
+        AND role = 'THIEF'::player_role
+        AND status = 'ARRESTED'::participant_status
+    </update>
+
+    <!-- 방의 구역 정보 조회 (WKT) -->
+    <select id="findRoomBoundary" resultType="com.ssafy.s14p11c204.server.domain.game.dao.RoomMapper$RoomBoundaryInfo">
+        SELECT
+            ST_AsText(boundary) as boundaryWkt,
+            ST_AsText(jail_boundary) as jailWkt
+        FROM Rooms
+        WHERE room_id = #{roomId}
     </select>
 
 </mapper>

@@ -75,6 +75,8 @@ END $$;
 -- SECTION 2: Table Definitions (Safe - Skip if exists)
 -- ========================================================
 
+CREATE EXTENSION IF NOT EXISTS postgis;
+
 -- --------------------------------------------------------
 -- 2.1 Regions Master Table
 -- --------------------------------------------------------
@@ -158,6 +160,8 @@ CREATE TABLE IF NOT EXISTS rooms (
     target_lat NUMERIC(10,8),
     target_lng NUMERIC(11,8),
     region_id INT,
+    jail_boundary GEOMETRY(Polygon, 4326),
+    boundary GEOMETRY(Polygon, 4326),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (host_id) REFERENCES users(user_id),
     FOREIGN KEY (region_id) REFERENCES regions(region_id)
@@ -183,11 +187,12 @@ CREATE TABLE IF NOT EXISTS room_participants (
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS game_sessions (
     session_id SERIAL PRIMARY KEY,
-    room_id INT NOT NULL,
+    room_id,
     voice_channel_id VARCHAR(100),
     winner_team VARCHAR(50),
     start_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     avg_mmr INT,
+    end_time TIMESTAMP,
     FOREIGN KEY (room_id) REFERENCES rooms(room_id)
 );
 
@@ -241,6 +246,7 @@ CREATE TABLE IF NOT EXISTS chat_logs (
     sender_id INT NOT NULL,
     message TEXT,
     type VARCHAR(20),
+    target_role player_role,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (room_id) REFERENCES rooms(room_id) ON DELETE CASCADE,
     FOREIGN KEY (sender_id) REFERENCES users(user_id)
@@ -299,6 +305,7 @@ CREATE INDEX IF NOT EXISTS idx_room_participants_user ON room_participants(user_
 -- Regions table indexes
 CREATE INDEX IF NOT EXISTS idx_regions_city_district ON regions(city, district);
 
+CREATE INDEX idx_rooms_boundary ON rooms USING GIST (boundary);
 -- ========================================================
 -- END OF SCHEMA
 -- ========================================================

@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 public class MmrHistoryDto {
     private Long historyId;
     private Long userId;
+    private Long gameId; // gameId 필드 추가
     private Integer changeValue;
     private Integer finalMmr;
     private String reason;

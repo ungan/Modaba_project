@@ -50,6 +50,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v0/rooms/**").permitAll()
                         .requestMatchers("/api/v0/regions/**").permitAll()
                         // Oauth 로그인 및 회원가입용 api
+                        .requestMatchers("/api/v0/auth/**").permitAll()
                         .requestMatchers("/api/v0/oauth/**").permitAll()
                         .requestMatchers("/ws-stomp/**").permitAll() // WebSocket 허용
                         .requestMatchers("/ws-stomp/**").permitAll()

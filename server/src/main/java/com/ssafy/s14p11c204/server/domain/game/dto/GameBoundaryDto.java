@@ -14,8 +14,16 @@ import java.util.List;
 public class GameBoundaryDto {
     private Long roomId;
     
-    // GeoJSON Polygon coordinates: [[[lng, lat], [lng, lat], ...]]
-    // 여기서는 단순화를 위해 List<List<Double>>로 받음 (점들의 리스트)
-    // 예: [[126.9, 35.1], [127.0, 35.1], ...]
-    private List<List<Double>> coordinates;
+    /**
+     * 게임 전체 구역 좌표 (도넛 모양 지원)
+     * 구조: [ [외곽선 좌표들], [구멍1 좌표들], [구멍2 좌표들], ... ]
+     * 각 좌표: [lng, lat]
+     */
+    private List<List<List<Double>>> coordinates;
+
+    /**
+     * 감옥 구역 좌표 (단일 다각형)
+     * 구조: [ [lng, lat], [lng, lat], ... ]
+     */
+    private List<List<Double>> jailCoordinates;
 }
