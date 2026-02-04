@@ -187,7 +187,7 @@ CREATE TABLE IF NOT EXISTS room_participants (
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS game_sessions (
     session_id SERIAL PRIMARY KEY,
-    room_id,
+    room_id INT,
     voice_channel_id VARCHAR(100),
     winner_team VARCHAR(50),
     start_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
