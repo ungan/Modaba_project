@@ -12,6 +12,8 @@ import com.ssafy.s14p11c204.server.global.util.GeometryUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.locationtech.jts.geom.Geometry;
+import com.ssafy.s14p11c204.server.domain.game.event.GameEndEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
@@ -42,8 +44,22 @@ public class LocationController {
     // 구역 이탈 허용 오차 (약 5m)
     private static final double BOUNDARY_BUFFER = 0.00005; 
     
-    // 구역 정보 캐싱 (roomId -> Geometry) - 간단한 인메모리 캐시
+    // 경고 메시지 쿨타임 (밀리초) - 5초
+    private static final long WARNING_COOL_DOWN_MS = 5000;
+
+    // 구역 정보 캐싱 (roomId -> Geometry)
     private final Map<Long, Geometry> roomBoundaries = new ConcurrentHashMap<>();
+    
+    // 경고 메시지 마지막 전송 시간 캐싱 (roomId -> (nickname -> timestamp))
+    private final Map<Long, Map<String, Long>> lastWarningTimes = new ConcurrentHashMap<>();
+
+    @EventListener
+    public void handleGameEndEvent(GameEndEvent event) {
+        Long roomId = event.getRoomId();
+        roomBoundaries.remove(roomId);
+        lastWarningTimes.remove(roomId);
+        log.info("Cleared location cache for room {}", roomId);
+    }
 
     @MessageMapping("/room/{roomId}/location")
     public void handleLocation(@DestinationVariable Long roomId, 
@@ -125,9 +141,19 @@ public class LocationController {
         log.info("Boundary check for {}: lat={}, lng={}, isOut={}", nickname, lat, lng, isOut);
 
         if (isOut) {
+            // 4. 쿨타임 체크
+            Map<String, Long> roomWarnings = lastWarningTimes.computeIfAbsent(roomId, k -> new ConcurrentHashMap<>());
+            long lastTime = roomWarnings.getOrDefault(nickname, 0L);
+            long currentTime = System.currentTimeMillis();
+
+            if (currentTime - lastTime < WARNING_COOL_DOWN_MS) {
+                log.debug("Warning suppressed for {}: Cool-down active", nickname);
+                return;
+            }
+            
             log.warn("User {} is out of bound in room {}", nickname, roomId);
             
-            // 4. 경고 메시지 전송 (개인에게만)
+            // 5. 경고 메시지 전송 (개인에게만)
             LocationMessageDto warningMsg = LocationMessageDto.builder()
                     .type(LocationMessageDto.MessageType.WARNING)
                     .roomId(roomId)
@@ -137,6 +163,7 @@ public class LocationController {
             if (email != null) {
                 messagingTemplate.convertAndSendToUser(email, "/sub/game/" + roomId + "/location", warningMsg);
                 log.info("Sent WARNING message to {}", email);
+                roomWarnings.put(nickname, currentTime); // 마지막 전송 시간 업데이트
             }
         }
     }

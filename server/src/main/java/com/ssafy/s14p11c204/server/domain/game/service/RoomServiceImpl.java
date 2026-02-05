@@ -144,4 +144,13 @@ public class RoomServiceImpl implements RoomService {
     public List<RoomResponseDto> findRoomsByRegion(String city, String district, String neighborhood) {
         return roomMapper.findRoomsByRegion(city, district, neighborhood);
     }
+
+    @Override
+    @Transactional
+    public void updateLocationSharing(Long roomId, String nickname, boolean enabled) {
+        Long userId = roomMapper.findUserIdByNickname(nickname)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 유저입니다: " + nickname));
+
+        roomMapper.updateLocationSharingEnabled(roomId, userId, enabled);
+    }
 }

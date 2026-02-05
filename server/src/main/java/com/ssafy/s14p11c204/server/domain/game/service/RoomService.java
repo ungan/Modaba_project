@@ -17,4 +17,5 @@ public interface RoomService {
     List<RoomResponseDto> findMyRooms(String nickname);
     List<RoomResponseDto> findAvailableRooms(String nickname);
     List<RoomResponseDto> findRoomsByRegion(String city, String district, String neighborhood);
+    void updateLocationSharing(Long roomId, String nickname, boolean enabled);
 }

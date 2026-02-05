@@ -44,18 +44,30 @@ public class SchedulerService {
         }
 
         for (RoomResponseDto room : rooms) {
-            log.info("Sending notification for room {}", room.getRoomId());
+            log.info("Sending notification for room {}. Type: {}", room.getRoomId(), room.getRoomType());
             
+            String content = "약속 시간 1시간 전입니다! 잊지 않으셨죠?";
+            MessageType type = MessageType.EVENT;
+
+            // 스터디(FOCUS) 타입일 경우 위치 공유 요청 타입으로 변경
+            if ("FOCUS".equals(room.getRoomType())) {
+                content = "곧 스터디 시작 시간입니다. 위치 공유를 시작하시겠습니까?";
+                type = MessageType.LOCATION_REQUEST;
+            }
+
             ChatMessageDto message = ChatMessageDto.builder()
                     .roomId(room.getRoomId())
                     .senderId(null)
                     .senderNickname("SYSTEM")
-                    .message("약속 시간 1시간 전입니다! 잊지 않으셨죠?")
-                    .type(MessageType.EVENT)
+                    .message(content)
+                    .type(type)
                     .createdAt(LocalDateTime.now())
                     .build();
 
             redisPublisher.publish(channelTopic, message);
+
+            // 알림 발송 완료 처리 (중복 발송 방지)
+            roomMapper.updateNotiSent(room.getRoomId(), true);
         }
     }
 

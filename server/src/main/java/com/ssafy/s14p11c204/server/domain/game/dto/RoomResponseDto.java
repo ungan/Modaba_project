@@ -2,6 +2,7 @@ package com.ssafy.s14p11c204.server.domain.game.dto;
 
 import com.ssafy.s14p11c204.server.domain.game.RoomStatus;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -10,6 +11,7 @@ import java.time.LocalDateTime;
 @Getter @Setter
 @AllArgsConstructor
 @NoArgsConstructor
+@Builder
 public class RoomResponseDto {
     private Long roomId;
     private String title;

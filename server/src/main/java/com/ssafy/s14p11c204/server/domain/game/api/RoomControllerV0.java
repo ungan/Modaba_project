@@ -100,6 +100,17 @@ public class RoomControllerV0 {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/{roomId}/location-sharing")
+    @Operation(summary = "위치 공유 수락/거절", description = "스터디 시작 전 위치 공유 여부를 설정합니다.")
+    @ApiResponse(responseCode = "200", description = "OK : 설정 완료")
+    public ResponseEntity<Void> updateLocationSharing(
+            @PathVariable Long roomId,
+            @RequestParam boolean enabled,
+            @AuthenticationPrincipal CurrentUser currentUser) {
+        roomService.updateLocationSharing(roomId, currentUser.nickname(), enabled);
+        return ResponseEntity.ok().build();
+    }
+
     @PostMapping("/test-user")
     @Operation(summary = "테스트용 유저 생성", description = "테스트용 유저를 생성하고 ID와 닉네임을 반환합니다.")
     @ApiResponse(responseCode = "200", description = "OK : 생성 성공")

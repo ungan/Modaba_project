@@ -25,6 +25,15 @@
         SELECT room_id FROM Room_Participants WHERE user_id = #{userId}
     </select>
 
+    <select id="findActiveRoomIdByUserId" resultType="long">
+        SELECT r.room_id 
+        FROM Rooms r
+        JOIN Room_Participants rp ON r.room_id = rp.room_id
+        WHERE rp.user_id = #{userId} 
+        AND r.status = 'PLAYING'
+        LIMIT 1
+    </select>
+
     <select id="findHostIdByRoomId" resultType="long">
         SELECT host_id FROM Rooms WHERE room_id = #{roomId}
     </select>
@@ -181,7 +190,18 @@
         FROM Rooms
         WHERE appointment_time BETWEEN #{startTime} AND #{endTime}
         AND status = 'WAITING'
+        AND is_noti_sent = false
     </select>
+
+    <update id="updateNotiSent">
+        UPDATE Rooms SET is_noti_sent = #{isNotiSent} WHERE room_id = #{roomId}
+    </update>
+
+    <update id="updateLocationSharingEnabled">
+        UPDATE Room_Participants
+        SET location_sharing_enabled = #{enabled}
+        WHERE room_id = #{roomId} AND user_id = #{userId}
+    </update>
 
     <update id="updateRoomStatus">
         UPDATE Rooms SET status = #{status}::room_status WHERE room_id = #{roomId}

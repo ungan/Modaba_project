@@ -24,6 +24,9 @@ public interface RoomMapper {
     // 유저가 참여 중인 방 ID 조회
     Optional<Long> findRoomIdByUserId(@Param("userId") Long userId);
 
+    // 유저가 현재 실제 진행(공부) 중인 방 ID 조회
+    Optional<Long> findActiveRoomIdByUserId(@Param("userId") Long userId);
+
     // 방장 ID 조회
     Optional<Long> findHostIdByRoomId(@Param("roomId") Long roomId);
 
@@ -77,6 +80,12 @@ public interface RoomMapper {
 
     // 곧 시작할 방 조회 (1시간 전)
     List<RoomResponseDto> findRoomsStartingSoon(@Param("startTime") LocalDateTime startTime, @Param("endTime") LocalDateTime endTime);
+
+    // 알림 발송 상태 업데이트
+    void updateNotiSent(@Param("roomId") Long roomId, @Param("isNotiSent") boolean isNotiSent);
+
+    // 위치 공유 상태 업데이트
+    void updateLocationSharingEnabled(@Param("roomId") Long roomId, @Param("userId") Long userId, @Param("enabled") boolean enabled);
 
     // 방 상태 변경
     void updateRoomStatus(@Param("roomId") Long roomId, @Param("status") String status);

@@ -59,7 +59,7 @@ END $$;
 
 -- Action types in game
 DO $$ BEGIN
-    CREATE TYPE action_type AS ENUM ('ARREST', 'ESCAPE');
+    CREATE TYPE action_type AS ENUM ('ARREST', 'ESCAPE' , 'TAG');
 EXCEPTION
     WHEN duplicate_object THEN null;
 END $$;
@@ -160,6 +160,7 @@ CREATE TABLE IF NOT EXISTS rooms (
     target_lat NUMERIC(10,8),
     target_lng NUMERIC(11,8),
     region_id INT,
+    is_noti_sent BOOLEAN DEFAULT FALSE,
     jail_boundary GEOMETRY(Polygon, 4326),
     boundary GEOMETRY(Polygon, 4326),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -177,6 +178,7 @@ CREATE TABLE IF NOT EXISTS room_participants (
     rank_pos INT,
     role player_role,
     is_escaped BOOLEAN DEFAULT FALSE,
+    location_sharing_enabled BOOLEAN DEFAULT FALSE,
     PRIMARY KEY (room_id, user_id),
     FOREIGN KEY (room_id) REFERENCES rooms(room_id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
@@ -221,6 +223,7 @@ CREATE TABLE IF NOT EXISTS focus_records (
     user_id INT NOT NULL,
     focus_scores JSONB NOT NULL,
     avg_score NUMERIC(5,2),
+    session_id INT REFERENCES game_sessions(session_id),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
@@ -287,6 +290,17 @@ CREATE TABLE IF NOT EXISTS user_game_activities (
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
+CREATE TABLE study_reports (
+        report_id SERIAL PRIMARY KEY,
+        session_id INT NOT NULL,
+        user_id INT NOT NULL,
+        report_content TEXT, -- AI가 생성한 리포트 본문
+       summary VARCHAR(255), -- 한 줄 요약
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (session_id) REFERENCES game_sessions(session_id) ON DELETE CASCADE,
+       FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+    );
+    
 -- ========================================================
 -- SECTION 3: Indexes for Performance Optimization (Safe)
 -- ========================================================

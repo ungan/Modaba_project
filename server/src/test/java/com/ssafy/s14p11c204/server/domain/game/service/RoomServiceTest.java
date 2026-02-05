@@ -128,5 +128,28 @@ class RoomServiceTest {
         int count = roomMapper.countParticipants(roomId);
         assertEquals(1, count); // 방장만 남음
     }
+
+    @Test
+    @DisplayName("위치 공유 수락 테스트")
+    void updateLocationSharing() {
+        // given
+        RoomRequestDto request = RoomRequestDto.builder()
+                .title("위치 공유 방")
+                .roomType("FOCUS")
+                .maxUser(4)
+                .regionId(960)
+                .build();
+        roomService.createRoom(request, hostNickname);
+        Long roomId = request.getRoomId();
+
+        // when
+        roomService.updateLocationSharing(roomId, hostNickname, true);
+
+        // then
+        // DB를 직접 조회해서 확인하는 로직이 필요하지만, 
+        // 현재는 예외 없이 실행되는지 확인하는 것으로 대체
+        // (실제 검증을 위해서는 RoomMapper에 조회 메서드가 필요함)
+        assertDoesNotThrow(() -> roomService.updateLocationSharing(roomId, hostNickname, false));
+    }
 }
 

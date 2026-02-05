@@ -6,6 +6,7 @@ public enum MessageType {
     QUIT,       // 퇴장
     TALK,       // 일반 대화
     EVENT,      // 기타 이벤트 (시스템 알림 등)
+    LOCATION_REQUEST, // 위치 공유 요청 (스터디 시작 1시간 전)
 
     // 2. 게임 로직 (경도/Smart Tag Game)
     GAME_START, // 게임 시작

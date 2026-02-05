@@ -17,6 +17,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.locationtech.jts.geom.Geometry;
 // import org.locationtech.jts.geom.Point; // 충돌 방지를 위해 제거
+import com.ssafy.s14p11c204.server.domain.game.event.GameEndEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +46,7 @@ public class GameServiceImpl implements GameService {
     private final GameResultService gameResultService;
     private final RedisGeoService redisGeoService;
     private final GeometryUtil geometryUtil;
+    private final ApplicationEventPublisher eventPublisher;
     
     private static final int GAME_DURATION_MINUTES = 15; // 게임 제한 시간 (15분)
     private static final double UNLEASH_DISTANCE_LIMIT = 0.00005; // 탈옥 허용 거리 (약 5m)
@@ -146,6 +149,9 @@ public class GameServiceImpl implements GameService {
                 roomMapper.deleteGameSessionsByRoomId(otherRoomId);
                 roomMapper.deleteRoom(otherRoomId);
                 log.info("Room {} deleted (no participants left)", otherRoomId);
+                
+                // 방 삭제 시 관련 캐시 정리
+                eventPublisher.publishEvent(new GameEndEvent(otherRoomId));
             } else if (isHost) {
                 roomMapper.findOldestParticipant(otherRoomId).ifPresent(newHostId -> {
                     roomMapper.updateRoomHost(otherRoomId, newHostId);
@@ -442,5 +448,8 @@ public class GameServiceImpl implements GameService {
     public void endGame(Long roomId, String winnerTeam) {
         log.info("Ending game for room {}. Winner: {}", roomId, winnerTeam);
         gameResultService.processGameResult(roomId, winnerTeam); // 주석 해제
+        
+        // 게임 종료 이벤트 발행 (캐시 정리 등)
+        eventPublisher.publishEvent(new GameEndEvent(roomId));
     }
 }

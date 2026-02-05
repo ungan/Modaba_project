@@ -44,4 +44,8 @@ public interface GameMapper {
     
     // 현재 진행 중인 세션의 시작 시간 조회 (추가됨)
     Optional<LocalDateTime> findCurrentSessionStartTime(@Param("roomId") Long roomId);
+
+    // 액션 로그 기록 (태그, 체포 등)
+    void insertActionLog(@Param("sessionId") Long sessionId, @Param("actorId") Long actorId, 
+                        @Param("targetId") Long targetId, @Param("type") String type);
 }
