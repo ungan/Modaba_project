@@ -255,14 +255,17 @@ CREATE TABLE IF NOT EXISTS chat_logs (
 -- --------------------------------------------------------
 -- 2.11 MMR History Table
 -- --------------------------------------------------------
+
 CREATE TABLE IF NOT EXISTS mmr_history (
     history_id SERIAL PRIMARY KEY,
     user_id INT NOT NULL,
+    game_id INT, -- 이 컬럼이 누락되어 있었습니다.
     change_value INT NOT NULL,
-    final_mmr INT NOT NULL,
+    result_mmr INT NOT NULL, -- final_mmr 대신 result_mmr로 변경 (코드와 일치)
     reason VARCHAR(100),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+    -- 필요하다면 game_id에 대한 외래키도 추가 가능
 );
 
 -- --------------------------------------------------------
