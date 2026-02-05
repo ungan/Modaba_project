@@ -8,6 +8,8 @@ import org.springframework.data.redis.connection.RedisGeoCommands;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -36,6 +38,17 @@ public class RedisGeoService {
             return distance.getValue();
         }
         return null; // 좌표가 없거나 계산 불가
+    }
+    
+    // 유저 위치 조회 (GEOPOS)
+    public Point getUserLocation(Long roomId, String nickname) {
+        String key = getKey(roomId);
+        List<Point> points = redisTemplate.opsForGeo().position(key, nickname);
+        
+        if (points != null && !points.isEmpty()) {
+            return points.get(0);
+        }
+        return null;
     }
 
     // 유저 위치 삭제 (방 나갈 때)

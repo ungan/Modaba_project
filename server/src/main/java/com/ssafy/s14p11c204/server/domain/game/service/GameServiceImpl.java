@@ -12,8 +12,11 @@ import com.ssafy.s14p11c204.server.domain.game.dto.LocationMessageDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.MyPosition;
 import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
 import com.ssafy.s14p11c204.server.domain.game.dto.TagRequest;
+import com.ssafy.s14p11c204.server.global.util.GeometryUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.locationtech.jts.geom.Geometry;
+// import org.locationtech.jts.geom.Point; // 충돌 방지를 위해 제거
 import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,8 +42,11 @@ public class GameServiceImpl implements GameService {
     private final ActivityService activityService;
     private final ChannelTopic channelTopic;
     private final GameResultService gameResultService;
+    private final RedisGeoService redisGeoService;
+    private final GeometryUtil geometryUtil;
     
     private static final int GAME_DURATION_MINUTES = 15; // 게임 제한 시간 (15분)
+    private static final double UNLEASH_DISTANCE_LIMIT = 0.00005; // 탈옥 허용 거리 (약 5m)
 
     @Override
     @Transactional
@@ -342,13 +348,40 @@ public class GameServiceImpl implements GameService {
     public void handleUnleash(Long roomId, String rescuerNickname) {
         log.info("Unleash requested by {} for room {}", rescuerNickname, roomId);
         
-        // 1. 감옥에 있는 모든 도둑 상태 변경 (ARRESTED -> IN_GAME)
+        // 1. 구출자 위치 조회 (Spring Data Redis Point)
+        org.springframework.data.geo.Point rescuerLocation = redisGeoService.getUserLocation(roomId, rescuerNickname);
+        
+        if (rescuerLocation == null) {
+            log.warn("Unleash failed: Rescuer {} location not found", rescuerNickname);
+            sendUnleashFailMessage(roomId, rescuerNickname, "위치 정보를 찾을 수 없습니다.");
+            return;
+        }
+        
+        // 2. 감옥 구역 조회
+        RoomMapper.RoomBoundaryInfo boundaryInfo = roomMapper.findRoomBoundary(roomId).orElse(null);
+        if (boundaryInfo == null || boundaryInfo.jailWkt() == null) {
+            log.warn("Unleash failed: Jail boundary not found for room {}", roomId);
+            sendUnleashFailMessage(roomId, rescuerNickname, "감옥 구역 정보가 없습니다.");
+            return;
+        }
+        
+        Geometry jailBoundary = geometryUtil.parseWkt(boundaryInfo.jailWkt());
+        
+        // 3. 거리 검증 (감옥 근처 5m 이내인지)
+        // Spring Point -> JTS Point 변환 없이 좌표값(Y=lat, X=lng) 직접 사용
+        if (!geometryUtil.isNear(jailBoundary, rescuerLocation.getY(), rescuerLocation.getX(), UNLEASH_DISTANCE_LIMIT)) {
+            log.warn("Unleash failed: Rescuer {} is too far from jail", rescuerNickname);
+            sendUnleashFailMessage(roomId, rescuerNickname, "감옥과 너무 멉니다. 더 가까이 가세요!");
+            return;
+        }
+        
+        // 4. 감옥에 있는 모든 도둑 상태 변경 (ARRESTED -> IN_GAME)
         roomMapper.updateAllArrestedThievesToAlive(roomId);
         
-        // 2. 남은 도둑 수 계산
+        // 5. 남은 도둑 수 계산
         int aliveThiefCount = countAliveThieves(roomId);
         
-        // 3. 탈옥 알림 전송 (공용 채널)
+        // 6. 탈옥 알림 전송 (공용 채널)
         LocationMessageDto unleashMsg = LocationMessageDto.builder()
                 .type(LocationMessageDto.MessageType.UNLEASH_RESULT)
                 .roomId(roomId)
@@ -360,13 +393,28 @@ public class GameServiceImpl implements GameService {
         
         redisPublisher.publish(channelTopic, unleashMsg);
     }
+    
+    private void sendUnleashFailMessage(Long roomId, String nickname, String reason) {
+        LocationMessageDto failMsg = LocationMessageDto.builder()
+                .type(LocationMessageDto.MessageType.UNLEASH_RESULT)
+                .roomId(roomId)
+                .senderNickname(nickname)
+                .message(reason)
+                .success(false)
+                .build();
+        
+        // 실패 메시지는 개인에게만 보내는 게 좋지만, 현재 구조상 공용 채널로 보내거나
+        // LocationController에서 개인 채널로 보내도록 수정해야 함.
+        // 일단은 공용 채널로 보내되, 클라이언트에서 senderNickname을 보고 필터링하도록 유도.
+        redisPublisher.publish(channelTopic, failMsg);
+    }
 
     private void checkGameEnd(Long roomId) {
         int aliveThiefCount = countAliveThieves(roomId);
 
         if (aliveThiefCount == 0) {
             log.info("All thieves arrested in room {}. Police win!", roomId);
-            endGame(roomId, "POLICE"); // [테스트용] 게임 종료 로직 주석 해제 (정상 복구)
+            endGame(roomId, "POLICE");
         }
     }
     

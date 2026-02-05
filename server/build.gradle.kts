@@ -22,6 +22,7 @@ configurations {
 
 repositories {
     mavenCentral()
+    maven { url = uri("https://repo.spring.io/milestone") }
 }
 
 dependencies {
@@ -45,14 +46,21 @@ dependencies {
     runtimeOnly("org.postgresql:postgresql")
     
     // === Data & Caching ===
-    implementation("org.springframework.boot:spring-boot-starter-data-redis")  // ✅ 중복 제거
+    implementation("org.springframework.boot:spring-boot-starter-data-redis")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     
     // === Mail ===
-    implementation("org.springframework.boot:spring-boot-starter-mail")  // ✅ 문법 수정
+    implementation("org.springframework.boot:spring-boot-starter-mail")
     
     // === WebSocket ===
     implementation("org.springframework.boot:spring-boot-starter-websocket")
+    
+    // === AI ===
+    implementation(platform("org.springframework.ai:spring-ai-bom:1.0.0"))
+    implementation("org.springframework.ai:spring-ai-openai")
+    
+    // === Spatial (JTS) ===
+    implementation("org.locationtech.jts:jts-core:1.19.0")
     
     // === Development & Utility ===
     compileOnly("org.projectlombok:lombok")

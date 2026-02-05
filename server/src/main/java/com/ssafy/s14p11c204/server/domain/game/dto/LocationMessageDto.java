@@ -22,7 +22,9 @@ public class LocationMessageDto {
         
         LOCATION_UPDATE, // 위치 정보 전파 (서버 -> 클라)
         ARREST_RESULT,   // 검거 결과 (서버 -> 클라)
-        UNLEASH_RESULT   // 탈옥 결과 (서버 -> 클라)
+        UNLEASH_RESULT,   // 탈옥 결과 (서버 -> 클라)
+        
+        WARNING          // 경고 (구역 이탈 등)
     }
 
     private MessageType type;
