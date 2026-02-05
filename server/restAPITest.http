@@ -59,3 +59,7 @@ Content-Type: application/json
     "code": "363439",
     "password": "fsdaf!dsfd3"
 }
+
+### =====================================================
+### AI 연결 테스트
+GET http://localhost:8080/api/v0/ai/test

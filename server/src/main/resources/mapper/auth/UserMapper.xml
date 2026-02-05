@@ -42,6 +42,12 @@
         WHERE email = #{email}
     </select>
 
+    <select id="findById" parameterType="long" resultMap="UserResultMap">
+        SELECT *
+        FROM users
+        WHERE user_id = #{userId}
+    </select>
+
     <!-- 이메일로 카카오 사용자 조회 -->
     <select id="findKakaoByEmail" parameterType="map" resultMap="UserResultMap">
         SELECT user_id, email, nickname, password, role, provider

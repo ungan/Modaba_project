@@ -34,6 +34,7 @@ spring:
       - "/radio-test.html"
     protected-paths:
       - "/api/v0/**"
+      - "/api/v0/activities/**"
 
   mail:
     host: smtp.gmail.com
@@ -51,6 +52,15 @@ spring:
           timeout: 5000
           writetimeout: 5000
     default-encoding: UTF-8
+
+  # Spring AI 설정 (SSAFY GMS 게이트웨이 적용)
+  ai:
+    openai:
+      base-url: https://gms.ssafy.io/gmsapi/api.openai.com
+      api-key: ${AI_KEY:sk-dummy-key-for-bean-creation}
+      chat:
+        options:
+          model: gpt-4o-mini
 
 api: 
   naver:

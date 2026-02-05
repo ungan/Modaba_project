@@ -15,6 +15,7 @@
             <arg column="max_speed" name="maxSpeed" javaType="Double"/>
             <arg column="active_time_sec" name="activeTime" javaType="Integer"/>
             <arg column="activity_score" name="score" javaType="Integer"/>
+            <arg column="ai_report" name="aiReport" javaType="String"/>
             <arg column="created_at" name="createdAt" javaType="java.time.LocalDateTime"/>
         </constructor>
     </resultMap>
@@ -23,11 +24,11 @@
         INSERT INTO user_game_activities (
             session_id, user_id, trajectory, 
             total_distance, avg_speed, max_speed, 
-            active_time_sec, activity_score
+            active_time_sec, activity_score, ai_report
         ) VALUES (
             #{sessionId}, #{userId}, #{trajectory}::jsonb, 
             #{totalDistance}, #{avgSpeed}, #{maxSpeed}, 
-            #{activeTime}, #{score}
+            #{activeTime}, #{score}, #{aiReport}
         )
     </insert>
 

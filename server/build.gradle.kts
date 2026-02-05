@@ -56,8 +56,9 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-websocket")
     
     // === AI ===
-    implementation(platform("org.springframework.ai:spring-ai-bom:1.0.0"))
-    implementation("org.springframework.ai:spring-ai-openai")
+    implementation(platform("org.springframework.ai:spring-ai-bom:2.0.0-M2"))
+    implementation("org.springframework.ai:spring-ai-starter-model-openai")
+    implementation("org.springframework.ai:spring-ai-client-chat")
     
     // === Spatial (JTS) ===
     implementation("org.locationtech.jts:jts-core:1.19.0")

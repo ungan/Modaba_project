@@ -140,4 +140,22 @@ public class SwaggerConfig {
                 .addOpenApiCustomizer(securityResponseCustomizer())
                 .build();
     }
+
+    @Bean
+    public GroupedOpenApi aiOpenApi() {
+        return GroupedOpenApi.builder()
+                .group("AI API")
+                .pathsToMatch("/api/v0/ai/**")
+                .addOpenApiCustomizer(securityResponseCustomizer())
+                .build();
+    }
+
+    @Bean
+    public GroupedOpenApi activityOpenApi() {
+        return GroupedOpenApi.builder()
+                .group("Activity API")
+                .pathsToMatch("/api/v0/activities/**")
+                .addOpenApiCustomizer(securityResponseCustomizer())
+                .build();
+    }
 }

@@ -23,6 +23,8 @@ public interface UserMapper {
     int updatePassword(String email, String password);
 
     int unregister(String email);
+
+    Optional<User> findById(Long userId);
     
     // MMR 히스토리 조회 (추가됨)
     List<MmrHistoryDto> findMmrHistoryByUserId(Long userId);

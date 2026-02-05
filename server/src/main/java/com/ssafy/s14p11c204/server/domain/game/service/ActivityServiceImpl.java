@@ -2,9 +2,17 @@ package com.ssafy.s14p11c204.server.domain.game.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ssafy.s14p11c204.server.domain.ai.dto.GameAiRequest;
+import com.ssafy.s14p11c204.server.domain.ai.dto.GameAiResponse;
+import com.ssafy.s14p11c204.server.domain.ai.service.AiTestService;
+import com.ssafy.s14p11c204.server.domain.game.ParticipantStatus;
 import com.ssafy.s14p11c204.server.domain.game.dao.ActivityMapper;
+import com.ssafy.s14p11c204.server.domain.game.dao.RoomMapper;
 import com.ssafy.s14p11c204.server.domain.game.dto.ActivityRecord;
+import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
 import com.ssafy.s14p11c204.server.domain.game.dto.TrajectoryPoint;
+import com.ssafy.s14p11c204.server.domain.user.User;
+import com.ssafy.s14p11c204.server.domain.user.Repositories.UserMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -23,6 +31,9 @@ public class ActivityServiceImpl implements ActivityService {
     private final RedisTemplate<String, Object> redisTemplate;
     private final ObjectMapper objectMapper;
     private final ActivityMapper activityMapper;
+    private final AiTestService aiTestService;
+    private final RoomMapper roomMapper;
+    private final UserMapper userMapper;
 
     private static final String REDIS_KEY_PREFIX = "activity:";
     private static final long REDIS_TTL_HOURS = 2; // 게임 데이터는 2시간 후 자동 삭제
@@ -84,17 +95,47 @@ public class ActivityServiceImpl implements ActivityService {
         double avgSpeed = trajectory.isEmpty() ? 0.0 : sumSpeed / trajectory.size();
         int activityScore = (int) (totalDistance * (1.0 + avgSpeed / 10.0));
 
-        // 2. DB 저장
+        // 2. AI 리포트 생성
+        String aiReportJson = null;
+        try {
+            // 유저 역할 및 게임 결과 조회
+            String nickname = userMapper.findById(userId).map(User::getNickname).orElse("Unknown");
+            PlayerRole role = roomMapper.findUserRole(sessionId, nickname);
+            ParticipantStatus status = roomMapper.findParticipantStatus(sessionId, userId);
+            
+            // 승패 결정 (간단한 예시 로직)
+            String result = (status != ParticipantStatus.ARRESTED) ? "WIN" : "LOSE";
+
+            // 지명 정보 (현재는 수동 고정)
+            List<String> locations = List.of("신창동", "수완동");
+
+            GameAiRequest aiRequest = new GameAiRequest(
+                role != null ? role.name() : "THIEF",
+                result,
+                (int) totalDistance,
+                maxSpeed,
+                (int) (trajectory.size() * 5 / 60), // 대략적인 시간 (5초 주기 가정)
+                locations
+            );
+
+            GameAiResponse aiResponse = aiTestService.generateGameReport(aiRequest);
+            aiReportJson = objectMapper.writeValueAsString(aiResponse);
+        } catch (Exception e) {
+            log.error("AI 리포트 생성 중 오류 발생", e);
+        }
+
+        // 3. DB 저장
         try {
             String trajectoryJson = objectMapper.writeValueAsString(trajectory);
             ActivityRecord record = new ActivityRecord(
                 null, sessionId, userId, trajectoryJson, 
                 totalDistance, avgSpeed, maxSpeed, 
-                trajectory.size(), activityScore, null
+                trajectory.size(), activityScore, aiReportJson, null
             );
 
-            log.info("활동량 저장 시도: Session={}, User={}, Distance={}m, Score={}", 
-                    sessionId, userId, String.format("%.2f", totalDistance), activityScore);
+            log.info("활동량 저장 시도: Session={}, User={}, Distance={}m, Score={}, AI={}", 
+                    sessionId, userId, String.format("%.2f", totalDistance), activityScore,
+                    aiReportJson != null ? "Generated" : "Failed");
             
             activityMapper.insertActivity(record);
             redisTemplate.delete(key); // 저장 성공 시에만 삭제
@@ -115,9 +156,6 @@ public class ActivityServiceImpl implements ActivityService {
                 .orElseThrow(() -> new IllegalArgumentException("해당 게임의 활동 기록을 찾을 수 없습니다. Session: " + sessionId));
     }
 
-    /**
-     * Haversine 공식을 사용한 두 좌표 사이의 거리 계산 (m)
-     */
     private double calculateDistance(double lat1, double lon1, double lat2, double lon2) {
         double R = 6371e3; // 지구 반지름 (m)
         double phi1 = Math.toRadians(lat1);
@@ -133,15 +171,11 @@ public class ActivityServiceImpl implements ActivityService {
         return R * c;
     }
 
-    /**
-     * 두 좌표와 시간차를 이용한 속도 계산 (km/h)
-     */
     private double calculateSpeed(double lat1, double lon1, long t1, double lat2, double lon2, long t2) {
         if (t1 == t2) return 0.0;
         double distanceMeters = calculateDistance(lat1, lon1, lat2, lon2);
         double timeSeconds = t2 - t1;
         
-        // (m/s) -> (km/h) 변환: * 3.6
         return (distanceMeters / timeSeconds) * 3.6;
     }
 }

@@ -12,5 +12,6 @@ public record ActivityRecord(
     Double maxSpeed,
     Integer activeTime,
     Integer score,
+    String aiReport,
     LocalDateTime createdAt
 ) {}

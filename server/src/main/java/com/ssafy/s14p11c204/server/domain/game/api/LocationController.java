@@ -4,6 +4,7 @@ import com.ssafy.s14p11c204.server.domain.game.ParticipantStatus;
 import com.ssafy.s14p11c204.server.domain.game.dao.RoomMapper;
 import com.ssafy.s14p11c204.server.domain.game.dto.LocationMessageDto;
 import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
+import com.ssafy.s14p11c204.server.domain.game.service.ActivityService;
 import com.ssafy.s14p11c204.server.domain.game.service.GameService;
 import com.ssafy.s14p11c204.server.domain.game.service.RedisGeoService;
 import com.ssafy.s14p11c204.server.domain.user.dto.CurrentUser;
@@ -31,6 +32,7 @@ public class LocationController {
     private final SimpMessagingTemplate messagingTemplate;
     private final RedisGeoService redisGeoService;
     private final GameService gameService;
+    private final ActivityService activityService;
     private final RoomMapper roomMapper;
     private final GeometryUtil geometryUtil;
     
@@ -53,11 +55,13 @@ public class LocationController {
 
         String senderNickname = message.getSenderNickname();
         String senderEmail = null;
+        Long userId = null;
         
         if (principal instanceof UsernamePasswordAuthenticationToken auth) {
             CurrentUser currentUser = (CurrentUser) auth.getPrincipal();
             senderNickname = currentUser.nickname();
             senderEmail = currentUser.getUsername();
+            userId = currentUser.id();
             log.info("Authenticated user: {}, Nickname: {}", senderEmail, senderNickname);
         } else {
             log.warn("Unauthenticated principal: {}", principal);
@@ -69,6 +73,11 @@ public class LocationController {
         if (message.getType() == LocationMessageDto.MessageType.LOCATION) {
             redisGeoService.saveUserLocation(roomId, senderNickname, message.getLat(), message.getLng());
             
+            // 활동량 기록 추가
+            if (userId != null) {
+                activityService.recordMovement(roomId, userId, message.getLat(), message.getLng());
+            }
+
             PlayerRole senderRole = roomMapper.findUserRole(roomId, senderNickname);
             message.setRole(senderRole);
             message.setType(LocationMessageDto.MessageType.LOCATION_UPDATE);
@@ -96,19 +105,26 @@ public class LocationController {
                     .orElse(null);
         });
         
-        if (boundary == null) return; // 구역 정보가 없으면 패스
+        if (boundary == null) {
+            log.warn("Boundary check skipped: No boundary info for room {}", roomId);
+            return; 
+        }
         
         // 2. 잡힌 상태인지 확인 (잡힌 사람은 이탈 체크 제외)
-        // 매번 DB 조회는 부담되므로, Redis나 메모리에 상태를 캐싱하는 것이 좋음.
-        // 일단은 DB 조회 (최적화 필요)
         Long userId = roomMapper.findUserIdByNickname(nickname).orElse(null);
         if (userId != null) {
             ParticipantStatus status = roomMapper.findParticipantStatus(roomId, userId);
-            if (status == ParticipantStatus.ARRESTED) return;
+            if (status == ParticipantStatus.ARRESTED) {
+                log.debug("Boundary check skipped: User {} is ARRESTED", nickname);
+                return;
+            }
         }
 
         // 3. 이탈 여부 확인
-        if (geometryUtil.isOutOfBound(boundary, lat, lng, BOUNDARY_BUFFER)) {
+        boolean isOut = geometryUtil.isOutOfBound(boundary, lat, lng, BOUNDARY_BUFFER);
+        log.info("Boundary check for {}: lat={}, lng={}, isOut={}", nickname, lat, lng, isOut);
+
+        if (isOut) {
             log.warn("User {} is out of bound in room {}", nickname, roomId);
             
             // 4. 경고 메시지 전송 (개인에게만)
@@ -120,6 +136,7 @@ public class LocationController {
             
             if (email != null) {
                 messagingTemplate.convertAndSendToUser(email, "/sub/game/" + roomId + "/location", warningMsg);
+                log.info("Sent WARNING message to {}", email);
             }
         }
     }
