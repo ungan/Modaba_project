@@ -86,6 +86,13 @@ public class LocationController {
         message.setSenderNickname(senderNickname);
         message.setRoomId(roomId);
 
+        // [수정] 모든 메시지 타입에 대해 역할 정보 보완 (방어 코드)
+        if (message.getRole() == null && senderNickname != null) {
+            PlayerRole role = roomMapper.findUserRole(roomId, senderNickname);
+            message.setRole(role);
+            // log.debug("Role recovered for {}: {}", senderNickname, role);
+        }
+
         if (message.getType() == LocationMessageDto.MessageType.LOCATION) {
             redisGeoService.saveUserLocation(roomId, senderNickname, message.getLat(), message.getLng());
             
@@ -94,8 +101,8 @@ public class LocationController {
                 activityService.recordMovement(roomId, userId, message.getLat(), message.getLng());
             }
 
-            PlayerRole senderRole = roomMapper.findUserRole(roomId, senderNickname);
-            message.setRole(senderRole);
+            // PlayerRole senderRole = roomMapper.findUserRole(roomId, senderNickname); // 위에서 처리했으므로 제거
+            // message.setRole(senderRole);
             message.setType(LocationMessageDto.MessageType.LOCATION_UPDATE);
 
             // 구역 이탈 체크
@@ -169,6 +176,13 @@ public class LocationController {
     }
 
     private void broadcastLocation(Long roomId, LocationMessageDto message, String senderEmail) {
+        // [수정] 역할 정보가 없으면 DB에서 조회하여 보완 (방어 코드)
+        if (message.getRole() == null) {
+            PlayerRole role = roomMapper.findUserRole(roomId, message.getSenderNickname());
+            message.setRole(role);
+            log.warn("Role missing in message from {}, recovered from DB: {}", message.getSenderNickname(), role);
+        }
+
         List<RoomMapper.ParticipantEmailInfo> participants = roomMapper.findParticipantsWithEmail(roomId);
         log.info("Broadcasting location to {} participants in room {}", participants.size(), roomId);
         
