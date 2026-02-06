@@ -42,6 +42,9 @@ public interface GameMapper {
     // 현재 진행 중인 세션 ID 조회
     Optional<Long> findCurrentSessionId(@Param("roomId") Long roomId);
     
+    // 세션 ID로 방 ID 조회 (추가됨)
+    Optional<Long> findRoomIdBySessionId(@Param("sessionId") Long sessionId);
+    
     // 현재 진행 중인 세션의 시작 시간 조회 (추가됨)
     Optional<LocalDateTime> findCurrentSessionStartTime(@Param("roomId") Long roomId);
 

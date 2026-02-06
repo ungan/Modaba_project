@@ -7,6 +7,7 @@ import com.ssafy.s14p11c204.server.domain.ai.dto.GameAiResponse;
 import com.ssafy.s14p11c204.server.domain.ai.service.AiTestService;
 import com.ssafy.s14p11c204.server.domain.game.ParticipantStatus;
 import com.ssafy.s14p11c204.server.domain.game.dao.ActivityMapper;
+import com.ssafy.s14p11c204.server.domain.game.dao.GameMapper;
 import com.ssafy.s14p11c204.server.domain.game.dao.RoomMapper;
 import com.ssafy.s14p11c204.server.domain.game.dto.ActivityRecord;
 import com.ssafy.s14p11c204.server.domain.game.dto.PlayerRole;
@@ -32,6 +33,7 @@ public class ActivityServiceImpl implements ActivityService {
     private final RedisTemplate<String, Object> redisTemplate;
     private final ObjectMapper objectMapper;
     private final ActivityMapper activityMapper;
+    private final GameMapper gameMapper; // 추가
     private final AiTestService aiTestService;
     private final RoomMapper roomMapper;
     private final UserMapper userMapper;
@@ -99,8 +101,12 @@ public class ActivityServiceImpl implements ActivityService {
         try {
             // 유저 역할 및 게임 결과 조회
             String nickname = userMapper.findById(userId).map(User::getNickname).orElse("Unknown");
-            PlayerRole role = roomMapper.findUserRole(sessionId, nickname);
-            ParticipantStatus status = roomMapper.findParticipantStatus(sessionId, userId);
+            
+            // [수정] sessionId로 진짜 roomId를 찾아와야 정확한 역할 조회가 가능함
+            Long roomId = gameMapper.findRoomIdBySessionId(sessionId).orElse(null);
+            PlayerRole role = (roomId != null) ? roomMapper.findUserRole(roomId, nickname) : PlayerRole.THIEF;
+            
+            ParticipantStatus status = roomMapper.findParticipantStatus(roomId != null ? roomId : sessionId, userId);
             
             // 승패 결정 (간단한 예시 로직)
             String result = (status != ParticipantStatus.ARRESTED) ? "WIN" : "LOSE";
