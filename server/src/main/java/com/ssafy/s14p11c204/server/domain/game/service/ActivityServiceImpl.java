@@ -120,7 +120,19 @@ public class ActivityServiceImpl implements ActivityService {
             GameAiResponse aiResponse = aiTestService.generateGameReport(aiRequest);
             aiReportJson = objectMapper.writeValueAsString(aiResponse);
         } catch (Exception e) {
-            log.error("AI 리포트 생성 중 오류 발생", e);
+            log.error("AI 리포트 생성 실패: {}", e.getMessage());
+            // AI가 실패해도 기본 메시지를 JSON 형태로 생성하여 진행
+            try {
+                GameAiResponse fallbackResponse = new GameAiResponse(
+                    "리포트를 생성할 수 없습니다.", 
+                    "AI 서비스 일시적 오류", 
+                    Collections.emptyList(), 
+                    "나중에 다시 시도해주세요."
+                );
+                aiReportJson = objectMapper.writeValueAsString(fallbackResponse);
+            } catch (Exception jsonEx) {
+                aiReportJson = "{\"summary\": \"리포트 생성 실패\"}";
+            }
         }
 
         // 3. DB 저장

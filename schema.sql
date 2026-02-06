@@ -285,6 +285,7 @@ CREATE TABLE IF NOT EXISTS user_game_activities (
     max_speed NUMERIC(10,2) DEFAULT 0.0,      -- Max speed recorded in km/h
     active_time_sec INT DEFAULT 0,            -- Total time spent moving in seconds
     activity_score INT DEFAULT 0,             -- Computed activity score for rankings
+    ai_report JSONB,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (session_id) REFERENCES game_sessions(session_id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
