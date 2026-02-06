@@ -183,34 +183,12 @@ public class LocationController {
             log.warn("Role missing in message from {}, recovered from DB: {}", message.getSenderNickname(), role);
         }
 
-        List<RoomMapper.ParticipantEmailInfo> participants = roomMapper.findParticipantsWithEmail(roomId);
-        log.info("Broadcasting location to {} participants in room {}", participants.size(), roomId);
+        // [변경] 개별 전송 루프를 제거하고 공용 채널로 한 번에 전송 (Broadcast)
+        // 안드로이드 팀은 /sub/game/{roomId}/location 채널 하나만 구독하면 됩니다.
+        String destination = "/sub/game/" + roomId + "/location";
+        messagingTemplate.convertAndSend(destination, message);
         
-        for (RoomMapper.ParticipantEmailInfo p : participants) {
-            boolean shouldSend = false;
-
-            // 1. 본인인 경우
-            if (senderEmail != null && p.email().equals(senderEmail)) { 
-                 shouldSend = true; 
-            }
-            
-            // 2. 같은 팀인 경우 (경찰-경찰, 도둑-도둑)
-            if (p.role() == message.getRole()) {
-                shouldSend = true;
-            }
-
-            // 3. 경찰이 도둑을 보는 경우 (선택 사항)
-            if (p.role() == PlayerRole.POLICE && message.getRole() == PlayerRole.THIEF) {
-                shouldSend = true; 
-            }
-
-            if (shouldSend) {
-                String destination = "/sub/game/" + roomId + "/location";
-                // 로그가 너무 많으면 주석 처리
-                // log.info("Sending location to user: {}, destination: {}", p.email(), destination);
-                messagingTemplate.convertAndSendToUser(p.email(), destination, message);
-            }
-        }
+        log.info("Broadcasted location from {} to room {}", message.getSenderNickname(), roomId);
     }
 
     private void handleArrestRequest(Long roomId, String policeNickname, LocationMessageDto request) {
@@ -227,7 +205,8 @@ public class LocationController {
                 .roomId(roomId)
                 .senderNickname(policeNickname)
                 .targetNickname(thiefNickname)
-                .sessionId(sessionId) // sessionId 추가
+                .role(PlayerRole.POLICE) // 검거 결과는 경찰이 주체이므로 POLICE 설정
+                .sessionId(sessionId)
                 .build();
 
         if (distance != null && distance <= ARREST_DISTANCE_LIMIT) {
@@ -247,10 +226,10 @@ public class LocationController {
             log.info("Arrest FAILED: Distance too far or unknown.");
         }
 
-        List<RoomMapper.ParticipantEmailInfo> participants = roomMapper.findParticipantsWithEmail(roomId);
-        for (RoomMapper.ParticipantEmailInfo p : participants) {
-            messagingTemplate.convertAndSendToUser(p.email(), "/sub/game/" + roomId + "/location", result);
-        }
-        log.info("Sent arrest result to {} participants", participants.size());
+        // [변경] 개별 전송 루프를 제거하고 공용 채널로 한 번에 전송 (Broadcast)
+        String destination = "/sub/game/" + roomId + "/location";
+        messagingTemplate.convertAndSend(destination, result);
+        
+        log.info("Broadcasted arrest result for room {}", roomId);
     }
 }
