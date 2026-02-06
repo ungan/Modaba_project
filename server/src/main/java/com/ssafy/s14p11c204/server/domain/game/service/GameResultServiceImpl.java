@@ -113,16 +113,6 @@ public class GameResultServiceImpl implements GameResultService {
             log.error("종료 알림 직렬화 중 에러 발생: {}", e.getMessage());
         }
     }
-            String jsonMessage = objectMapper.writeValueAsString(finishMessage);
-
-            // Redis 발행 (문자열 타입으로 전송)
-            redisPublisher.publish(channelTopic, jsonMessage);
-            log.info("게임 종료 직렬화 알림 발송 완료: {}", jsonMessage);
-
-        } catch (Exception e) {
-            log.error("종료 알림 직렬화 중 에러 발생: {}", e.getMessage());
-        }
-    }
 
     private int calculateMmrChange(GameResultDto.PlayerResultDto player, String winnerTeam, int avgMmr) {
         if (player.isEscaped()) return -50;
