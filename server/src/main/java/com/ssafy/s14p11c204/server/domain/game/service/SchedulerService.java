@@ -22,6 +22,7 @@ public class SchedulerService {
 
     private final RoomMapper roomMapper;
     private final GameResultService gameResultService;
+    private final GameService gameService; // 추가
     private final RedisPublisher redisPublisher;
     private final ChannelTopic channelTopic;
 
@@ -85,6 +86,9 @@ public class SchedulerService {
         for (Long roomId : timeOverRoomIds) {
             log.info("Game time over for room {}. Force finish (Thief Win).", roomId);
             
+            // 현재 세션 ID 조회 (종료 처리 전)
+            Long sessionId = gameService.getCurrentSessionId(roomId);
+            
             // 도둑 승리로 게임 종료 처리
             gameResultService.processGameResult(roomId, "THIEF");
             
@@ -95,6 +99,7 @@ public class SchedulerService {
                     .senderNickname("SYSTEM")
                     .message("제한 시간이 초과되었습니다. 도둑 팀 승리!")
                     .type(MessageType.GAME_END) // GAME_END 타입 사용
+                    .sessionId(sessionId) // sessionId 추가
                     .build();
 
             redisPublisher.publish(channelTopic, message);

@@ -452,4 +452,9 @@ public class GameServiceImpl implements GameService {
         // 게임 종료 이벤트 발행 (캐시 정리 등)
         eventPublisher.publishEvent(new GameEndEvent(roomId));
     }
+
+    @Override
+    public Long getCurrentSessionId(Long roomId) {
+        return gameMapper.findCurrentSessionId(roomId).orElse(null);
+    }
 }

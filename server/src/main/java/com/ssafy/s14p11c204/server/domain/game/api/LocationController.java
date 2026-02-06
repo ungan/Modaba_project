@@ -205,11 +205,15 @@ public class LocationController {
         
         log.info("Arrest request: Police={}, Thief={}, Distance={}", policeNickname, thiefNickname, distance);
         
+        // 현재 세션 ID 조회
+        Long sessionId = gameService.getCurrentSessionId(roomId);
+
         LocationMessageDto result = LocationMessageDto.builder()
                 .type(LocationMessageDto.MessageType.ARREST_RESULT)
                 .roomId(roomId)
                 .senderNickname(policeNickname)
                 .targetNickname(thiefNickname)
+                .sessionId(sessionId) // sessionId 추가
                 .build();
 
         if (distance != null && distance <= ARREST_DISTANCE_LIMIT) {

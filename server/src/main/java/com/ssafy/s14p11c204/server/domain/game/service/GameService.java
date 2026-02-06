@@ -32,4 +32,7 @@ public interface GameService {
 
     // 게임 종료 처리
     void endGame(Long roomId, String winnerTeam);
+
+    // 현재 세션 ID 조회 (추가됨)
+    Long getCurrentSessionId(Long roomId);
 }

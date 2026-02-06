@@ -44,4 +44,7 @@ public class LocationMessageDto {
     
     // 인원 변동 정보 (추가됨)
     private Integer aliveThiefCount;
+    
+    // 세션 정보 (추가됨)
+    private Long sessionId;
 }

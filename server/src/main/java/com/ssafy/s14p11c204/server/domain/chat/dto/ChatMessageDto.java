@@ -32,4 +32,7 @@ public class ChatMessageDto {
     // 4단계: 확장성을 위한 상태값 (추후 사용)
     @Builder.Default
     private String status = "NORMAL";
+
+    // 세션 정보 (추가됨)
+    private Long sessionId;
 }

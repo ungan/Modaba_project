@@ -97,12 +97,16 @@ public class GameResultServiceImpl implements GameResultService {
     private void sendGameEndNotification(Long roomId, String winnerTeam) {
         try {
             String finishMessageText = "POLICE".equals(winnerTeam) ? "경찰 팀 승리!" : "도둑 팀 승리!";
+            
+            // 현재 세션 ID 조회
+            Long sessionId = gameMapper.findCurrentSessionId(roomId).orElse(null);
 
             ChatMessageDto finishMessage = ChatMessageDto.builder()
                     .type(MessageType.GAME_END)
                     .roomId(roomId)
                     .senderNickname("SYSTEM")
                     .message(finishMessageText)
+                    .sessionId(sessionId) // sessionId 추가
                     .build();
 
             // 객체를 JSON 문자열로 직렬화
