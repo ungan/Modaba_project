@@ -14,6 +14,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -80,8 +82,17 @@ public class GameResultServiceImpl implements GameResultService {
         roomMapper.updateRoomStatus(roomId, "FINISHED");
         gameMapper.updateGameSession(roomId, avgMmr, winnerTeam);
 
-        // 5. 실시간 종료 알림 전송 (확보해둔 sessionId 사용)
-        sendGameEndNotification(roomId, winnerTeam, sessionId);
+        // 5. [수정] 트랜잭션이 완전히 커밋된 후 알림 전송 (Race Condition 방지)
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    sendGameEndNotification(roomId, winnerTeam, sessionId);
+                }
+            });
+        } else {
+            sendGameEndNotification(roomId, winnerTeam, sessionId);
+        }
 
         return GameResultDto.builder()
                 .roomId(roomId)

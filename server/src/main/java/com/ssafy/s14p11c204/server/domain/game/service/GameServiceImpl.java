@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.locationtech.jts.geom.Geometry;
 // import org.locationtech.jts.geom.Point; // 충돌 방지를 위해 제거
 import com.ssafy.s14p11c204.server.domain.game.event.GameEndEvent;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.stereotype.Service;
@@ -48,6 +49,9 @@ public class GameServiceImpl implements GameService {
     private final GeometryUtil geometryUtil;
     private final ApplicationEventPublisher eventPublisher;
     
+    @Value("${game.test-mode:false}")
+    private boolean isTestMode;
+    
     private static final int GAME_DURATION_MINUTES = 15; // 게임 제한 시간 (15분)
     private static final double UNLEASH_DISTANCE_LIMIT = 0.00005; // 탈옥 허용 거리 (약 5m)
 
@@ -74,17 +78,55 @@ public class GameServiceImpl implements GameService {
             cleanupOtherRooms(userId, roomId);
         }
 
-        // 4. 역할 배정 (Shuffle)
-        Collections.shuffle(participantIds);
-        
-        // 경찰 비율 30% (최소 1명 보장)
-        int policeCount = Math.max(1, (int) (totalCount * 0.3));
-        int thiefCount = totalCount - policeCount;
+        // 4. 역할 배정
+        int policeCount = 0;
+        int thiefCount = 0;
 
-        for (int i = 0; i < totalCount; i++) {
-            Long userId = participantIds.get(i);
-            PlayerRole role = (i < policeCount) ? PlayerRole.POLICE : PlayerRole.THIEF;
-            roomMapper.updateParticipantRole(roomId, userId, role);
+        if (isTestMode) {
+            log.info("Test mode active: assigning roles based on nickname keywords.");
+            List<GameStartResponseDto.ParticipantInfo> participantsWithNick = roomMapper.findParticipantsWithNickname(roomId);
+            
+            for (Long userId : participantIds) {
+                // 닉네임 찾기
+                String nickname = participantsWithNick.stream()
+                        .filter(p -> p.getUserId().equals(userId))
+                        .map(GameStartResponseDto.ParticipantInfo::getNickname)
+                        .findFirst()
+                        .orElse("");
+
+                PlayerRole role;
+                if (nickname.contains("경찰")) {
+                    role = PlayerRole.POLICE;
+                    policeCount++;
+                } else if (nickname.contains("도둑")) {
+                    role = PlayerRole.THIEF;
+                    thiefCount++;
+                } else {
+                    // 키워드 없으면 도둑을 기본값으로 하되, 경찰이 한 명도 없으면 마지막 유저를 경찰로
+                    if (policeCount == 0 && userId.equals(participantIds.get(participantIds.size() - 1))) {
+                        role = PlayerRole.POLICE;
+                        policeCount++;
+                    } else {
+                        role = PlayerRole.THIEF;
+                        thiefCount++;
+                    }
+                }
+                roomMapper.updateParticipantRole(roomId, userId, role);
+                log.info("Assigned role {} to user {} (Nickname: {})", role, userId, nickname);
+            }
+        } else {
+            // [기존 로직] 랜덤 배정 (Shuffle)
+            Collections.shuffle(participantIds);
+            
+            // 경찰 비율 30% (최소 1명 보장)
+            policeCount = Math.max(1, (int) (totalCount * 0.3));
+            thiefCount = totalCount - policeCount;
+
+            for (int i = 0; i < totalCount; i++) {
+                Long userId = participantIds.get(i);
+                PlayerRole role = (i < policeCount) ? PlayerRole.POLICE : PlayerRole.THIEF;
+                roomMapper.updateParticipantRole(roomId, userId, role);
+            }
         }
 
         // 5. 참가자 상태 변경 (IN_GAME)

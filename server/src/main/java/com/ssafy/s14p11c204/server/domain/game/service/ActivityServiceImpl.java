@@ -19,6 +19,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
@@ -62,13 +63,11 @@ public class ActivityServiceImpl implements ActivityService {
     public void finalizeActivity(Long sessionId, Long userId) {
         String key = REDIS_KEY_PREFIX + sessionId + ":" + userId;
         
-        // Redis 데이터를 Optional로 감싸서 처리
-        Optional.ofNullable(redisTemplate.opsForList().range(key, 0, -1))
-                .filter(list -> !list.isEmpty())
-                .ifPresentOrElse(
-                    rawData -> processAndSaveActivity(sessionId, userId, rawData, key),
-                    () -> log.warn("활동 데이터가 없어 저장을 스킵합니다. Session: {}, User: {}", sessionId, userId)
-                );
+        // Redis 데이터를 가져옴 (없으면 빈 리스트)
+        List<Object> rawData = redisTemplate.opsForList().range(key, 0, -1);
+        if (rawData == null) rawData = Collections.emptyList();
+        
+        processAndSaveActivity(sessionId, userId, rawData, key);
     }
 
     private void processAndSaveActivity(Long sessionId, Long userId, List<Object> rawData, String key) {
