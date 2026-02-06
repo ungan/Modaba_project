@@ -126,21 +126,25 @@ public class ActivityServiceImpl implements ActivityService {
         // 3. DB 저장
         try {
             String trajectoryJson = objectMapper.writeValueAsString(trajectory);
+            
+            // 데이터 크기 체크 로그
+            log.info("Activity data sizes - Trajectory: {} chars, AI Report: {} chars", 
+                    trajectoryJson.length(), 
+                    aiReportJson != null ? aiReportJson.length() : 0);
+
             ActivityRecord record = new ActivityRecord(
                 null, sessionId, userId, trajectoryJson, 
                 totalDistance, avgSpeed, maxSpeed, 
                 trajectory.size(), activityScore, aiReportJson, null
             );
 
-            log.info("활동량 저장 시도: Session={}, User={}, Distance={}m, Score={}, AI={}", 
-                    sessionId, userId, String.format("%.2f", totalDistance), activityScore,
-                    aiReportJson != null ? "Generated" : "Failed");
-            
             activityMapper.insertActivity(record);
-            redisTemplate.delete(key); // 저장 성공 시에만 삭제
+            redisTemplate.delete(key); 
             
-        } catch (JsonProcessingException e) {
-            log.error("Trajectory JSON 직렬화 실패", e);
+        } catch (Exception e) {
+            // DB 저장 실패가 전체 게임 종료 로직을 망치지 않도록 예외를 잡아서 로그만 남김
+            log.error("CRITICAL: Failed to save activity record to DB for session {}, user {}. Error: {}", 
+                    sessionId, userId, e.getMessage(), e);
         }
     }
 
