@@ -35,25 +35,24 @@ public class GameResultServiceImpl implements GameResultService {
     public GameResultDto processGameResult(Long roomId, String winnerTeam) {
         log.info("Processing game result for room {}. Winner: {}", roomId, winnerTeam);
 
+        // 0. 현재 세션 ID 미리 확보 (종료 처리 전에 가져와야 함)
+        Long sessionId = gameMapper.findCurrentSessionId(roomId).orElse(null);
+
         // 1. 참가자 정보 조회
         List<GameResultDto.PlayerResultDto> players = gameMapper.findGameParticipants(roomId);
 
         // 1-1. 활동량 데이터 정산 및 저장
-        gameMapper.findCurrentSessionId(roomId)
-                .ifPresent(sessionId -> {
-                    for (GameResultDto.PlayerResultDto player : players) {
-                        activityService.finalizeActivity(sessionId, player.getUserId());
-                    }
-                });
+        if (sessionId != null) {
+            for (GameResultDto.PlayerResultDto player : players) {
+                activityService.finalizeActivity(sessionId, player.getUserId());
+            }
+        }
 
         // 2. 평균 MMR 계산
         int totalMmr = players.stream().mapToInt(GameResultDto.PlayerResultDto::getOldMmr).sum();
         int avgMmr = players.isEmpty() ? 1000 : totalMmr / players.size();
 
         // 3. 각 플레이어별 MMR 변동 계산 및 업데이트
-        // 현재 세션 ID 조회 (MMR 히스토리에 저장하기 위해)
-        Long gameId = gameMapper.findCurrentSessionId(roomId).orElse(null);
-
         for (GameResultDto.PlayerResultDto player : players) {
             int changeValue = calculateMmrChange(player, winnerTeam, avgMmr);
             int newMmr = Math.max(0, player.getOldMmr() + changeValue);
@@ -63,11 +62,11 @@ public class GameResultServiceImpl implements GameResultService {
 
             gameMapper.updateUserMmr(player.getUserId(), newMmr);
 
-            // [주석 해제] MMR 히스토리 저장
-            if (gameId != null) {
+            // MMR 히스토리 저장
+            if (sessionId != null) {
                 MmrHistoryDto history = MmrHistoryDto.builder()
                         .userId(player.getUserId())
-                        .gameId(gameId) // gameId 설정
+                        .gameId(sessionId) // sessionId 사용
                         .changeValue(changeValue)
                         .finalMmr(newMmr)
                         .reason(player.isEscaped() ? "ESCAPE_PENALTY" : "GAME_RESULT")
@@ -77,12 +76,12 @@ public class GameResultServiceImpl implements GameResultService {
             }
         }
 
-        // 4. 방 상태 변경 및 세션 업데이트 (roomDao -> roomMapper)
+        // 4. 방 상태 변경 및 세션 업데이트
         roomMapper.updateRoomStatus(roomId, "FINISHED");
         gameMapper.updateGameSession(roomId, avgMmr, winnerTeam);
 
-        // 5. [중요] 실시간 종료 알림 전송 (직렬화 포함)
-        sendGameEndNotification(roomId, winnerTeam);
+        // 5. 실시간 종료 알림 전송 (확보해둔 sessionId 사용)
+        sendGameEndNotification(roomId, winnerTeam, sessionId);
 
         return GameResultDto.builder()
                 .roomId(roomId)
@@ -91,25 +90,29 @@ public class GameResultServiceImpl implements GameResultService {
                 .build();
     }
 
-    /**
-     * 앱 개발자의 '직렬화' 요청을 해결하기 위해 객체를 JSON String으로 변환하여 전송합니다.
-     */
-    private void sendGameEndNotification(Long roomId, String winnerTeam) {
+    private void sendGameEndNotification(Long roomId, String winnerTeam, Long sessionId) {
         try {
             String finishMessageText = "POLICE".equals(winnerTeam) ? "경찰 팀 승리!" : "도둑 팀 승리!";
-            
-            // 현재 세션 ID 조회
-            Long sessionId = gameMapper.findCurrentSessionId(roomId).orElse(null);
 
             ChatMessageDto finishMessage = ChatMessageDto.builder()
                     .type(MessageType.GAME_END)
                     .roomId(roomId)
                     .senderNickname("SYSTEM")
                     .message(finishMessageText)
-                    .sessionId(sessionId) // sessionId 추가
+                    .sessionId(sessionId) // 파라미터로 받은 sessionId 사용
                     .build();
 
             // 객체를 JSON 문자열로 직렬화
+            String jsonMessage = objectMapper.writeValueAsString(finishMessage);
+
+            // Redis 발행 (문자열 타입으로 전송)
+            redisPublisher.publish(channelTopic, jsonMessage);
+            log.info("게임 종료 직렬화 알림 발송 완료: {}", jsonMessage);
+
+        } catch (Exception e) {
+            log.error("종료 알림 직렬화 중 에러 발생: {}", e.getMessage());
+        }
+    }
             String jsonMessage = objectMapper.writeValueAsString(finishMessage);
 
             // Redis 발행 (문자열 타입으로 전송)
