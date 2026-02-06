@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>포팅 매뉴얼 - 프로젝트 modaba</title>
+    <style>
+        body { font-family: 'Pretendard', sans-serif; line-height: 1.6; color: #333; max-width: 800px; margin: 0 auto; padding: 40px; }
+        h1 { border-bottom: 2px solid #2c3e50; padding-bottom: 10px; color: #2c3e50; }
+        h2 { background: #f8f9fa; padding: 10px; border-left: 5px solid #007bff; margin-top: 30px; }
+        table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        code { background: #eee; padding: 2px 5px; border-radius: 3px; font-family: Consolas, monospace; }
+        .info-box { background: #e7f3ff; border: 1px solid #b3d7ff; padding: 15px; border-radius: 5px; margin: 10px 0; }
+        .warning-box { background: #fff3cd; border: 1px solid #ffeeba; padding: 15px; border-radius: 5px; margin: 10px 0; color: #856404; }
+    </style>
+</head>
+<body>
+
+    <h1>포팅 매뉴얼 (Porting Guide)</h1>
+
+    <section>
+        <h2>1. 개발 및 빌드 환경</h2>
+        <table>
+            <tr>
+                <th>구분</th>
+                <th>상세 내용</th>
+            </tr>
+            <tr>
+                <td>OS (Environment)</td>
+                <td>
+                    <b>Mobile:</b> Android 11 이상 단말기<br>
+                    <b>Server (Host):</b> Linux Ubuntu (호스트 네트워크 모드 사용)
+                </td>
+            </tr>
+            <tr>
+                <td>Build SDK</td>
+                <td>Gradle 8.5 / JDK 21 (Alpine 기반)</td>
+            </tr>
+            <tr>
+                <td>Runtime JRE</td>
+                <td>Eclipse Temurin 21 (JRE Alpine 기반)</td>
+            </tr>
+            <tr>
+                <td>Framework</td>
+                <td>Spring Boot 4.0.1, Android Studio</td>
+            </tr>
+            <tr>
+                <td>Database</td>
+                <td>PostGIS 17(Docker), Redis 7 (Docker)</td>
+            </tr>
+        </table>
+    </section>
+
+    <section>
+        <h2>2. 환경 변수 설정 (.env)</h2>
+        <div class="warning-box">
+            <strong>네트워크 주의사항:</strong> <code>network_mode: host</code> 설정으로 동작하므로, 호스트 OS의 5432(DB), 6379(Redis), 8080(Backend) 포트 점유 여부를 반드시 확인해야 합니다.
+        </div>
+        <div class="info-box">
+    <strong>.env 파일 구성 예시 (상세 값은 첨부된 exec/.env 파일 참조):</strong><br>
+    <pre><code># Server Config
+    SERVER_PORT=8080
+    TIMEZONE=Asia/Seoul<br>
+# Security (Secrets)
+    JWT_SECRET=[제출된_파일_참조]
+    NAVER_CLIENT_SECRET=[제출된_파일_참조]
+    GOOGLE_APPLICATION_PASSWORD=[제출된_파일_참조]<br>
+
+# PostgreSQL Config
+    POSTGRES DB명: [제출된_파일_참조]
+    POSTGRES 사용자: [제출된_파일_참조]
+    POSTGRES 비밀번호: [제출된_파일_참조]
+</code></pre>
+</div>
+    </section>
+
+    <section>
+        <h2>3. 빌드 및 배포 방법</h2>
+        <h3>Docker Multi-stage Build & Run</h3>
+        <p>
+            GitLab 프로젝트 루트(docker-compose.yml 위치)에서 아래 명령어를 실행하여 빌드 및 배포를 동시에 진행합니다.
+        </p>
+        <code>docker-compose up -d --build</code>
+        
+        <h3>상세 빌드 프로세스</h3>
+        <ul>
+            <li><b>Build Stage:</b> <code>gradle:8.5-jdk21-alpine</code> 환경에서 <code>clean bootJar</code> 수행</li>
+            <li><b>Runtime Stage:</b> <code>eclipse-temurin:21-jre-alpine</code> 환경으로 빌드된 <code>app.jar</code>만 복사하여 경량화된 컨테이너를 실행합니다.</li>
+        </ul>
+        <h3>모다바(Modaba) 애플리케이션 다운로드 링크</h3>
+        <p><a href="https://drive.google.com/drive/folders/1f2Zmj1ROOxNhCRwg7Kox3cmJI9LXALpJ?usp=sharing">링크</a></p>
+    </section>
+
+    <section>
+        <h2>4. DB 초기화 설정</h2>
+        <p>Docker 컨테이너 최초 실행 시 아래 스크립트가 순차적으로 실행되어 DB 스키마와 기초 데이터를 구성합니다.</p>
+        <ul>
+            <li><code>schema.sql</code> → <code>/docker-entrypoint-initdb.d/01-initSchema.sql</code></li> <br>
+            <li><code>data.sql</code> → <code>/docker-entrypoint-initdb.d/02-initData.sql</code></li>
+        </ul>
+
+    </section>
+
+    <section>
+        <h2>5. 외부 서비스 연동 정보</h2>
+        <ul>
+            <li><strong>OAuth 2.0:</strong> Kakao 및 Naver 로그인 (Callback URL 설정 필요)</li> <br>
+            <li><strong>CI/CD:</strong> Jenkins 파이프라인 연동 및 Mattermost 빌드 알림</li> <br>
+            <li><strong>DNS:</strong> CloudFlare를 통해 SSL/TLS 암호화</li> <br>
+            <li><strong>Reverse Proxy:</strong> Nginx Proxy Manager를 통한 호스트 포트 연결 및 라우팅</li> <br>
+        </ul>
+    </section>
+
+    <section>
+        <h2>6. 시연 시나리오</h2>
+        <p>시연 시작 (PPT 화면에서 방장 휴대폰 화면으로 전환)</p>
+        <p>방 탐색 장면 (화면 : 방장 휴대폰 화면)</p>    
+        <p>방에 들어간 후 게임 시작 대기 장면</p>
+        <p>게임 시작 후 맵 지정 장면</p>
+        <p>역할 지정 장면 (이거 보고 나면 CAM 화면으로 전환)</p>
+        <p>검거 시연 장면</p>    
+        <p>탈옥 시연 장면</p>
+        <p>어느 쪽이든 승리 시연(이거 보고나면 PPT 화면으로 전환)</p>
+    </section>
+
+</body>
+</html>
