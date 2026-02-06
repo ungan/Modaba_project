@@ -28,7 +28,7 @@
         ) VALUES (
             #{sessionId}, #{userId}, #{trajectory}::jsonb, 
             #{totalDistance}, #{avgSpeed}, #{maxSpeed}, 
-            #{activeTime}, #{score}, #{aiReport}
+            #{activeTime}, #{score}, #{aiReport}::jsonb
         )
     </insert>
 
