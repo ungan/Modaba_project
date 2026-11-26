@@ -1,0 +1,33 @@
+ok
+ room_participants |  80000
+ action_logs       | 100000
+ mmr_history       | 200000
+ chat_logs         | 500000
+(7 rows)
+
+
+Q2 user = 10 (참여 방 3개)
+
+=== develop_final (워밍업 1회 후 5회, ms) ===
+Q1 채팅 이력 (room 12345)                          median   13.552  min   13.496  max   14.126  rows    20  Index Scan,Seq Scan 
+Q2 유저 참여 방 (user 10)                           median    0.018  min    0.011  max    0.026  rows     3  Bitmap Heap Scan,Index Scan 
+Q2' 유저 참여 방 (user 777, 기존 측정과 동일)              median    0.011  min    0.010  max    0.027  rows     0  Bitmap Heap Scan,Index Scan 
+Q3 MMR 이력 (user 777)                           median    7.961  min    7.891  max    8.399  rows     4  Seq Scan 
+Q4 곧 시작할 방                                     median    0.823  min    0.796  max    0.972  rows   105  Bitmap Heap Scan,Index Scan 
+Q5 액션 로그 (session 321)                         median    4.419  min    3.723  max    4.865  rows    20  Seq Scan 
+Q6 친구 요청 (receiver 777, PENDING)               median    0.009  min    0.009  max    0.026  rows     0  Index Scan 
+M  방 검색 BEFORE (HEAD 매퍼, 상관 서브쿼리)              median  243.800  min  233.685  max  254.886  rows  1258  Bitmap Heap Scan,Index Scan,SubPlan 1,SubPlan 2,SubPlan 3 loops 5000/4372/1258
+M  방 검색 AFTER (로컬 매퍼, GROUP BY 집계)             median   50.856  min   49.039  max   77.611  rows  1258  Bitmap Heap Scan,HashAggregate,Index Scan,Seq Scan 
+
+=== develop_plus_mine (워밍업 1회 후 5회, ms) ===
+Q1 채팅 이력 (room 12345)                          median    0.044  min    0.040  max    0.080  rows    20  Index Scan 
+Q2 유저 참여 방 (user 10)                           median    0.015  min    0.013  max    0.033  rows     3  Bitmap Heap Scan,Index Scan 
+Q2' 유저 참여 방 (user 777, 기존 측정과 동일)              median    0.011  min    0.009  max    0.027  rows     0  Bitmap Heap Scan,Index Scan 
+Q3 MMR 이력 (user 777)                           median    0.016  min    0.009  max    0.030  rows     4  Index Scan 
+Q4 곧 시작할 방                                     median    0.879  min    0.826  max    0.991  rows   105  Bitmap Heap Scan,Index Scan 
+Q5 액션 로그 (session 321)                         median    4.198  min    3.995  max    4.514  rows    20  Seq Scan 
+Q6 친구 요청 (receiver 777, PENDING)               median    0.013  min    0.011  max    0.020  rows     0  Index Scan 
+M  방 검색 BEFORE (HEAD 매퍼, 상관 서브쿼리)              median  242.856  min  235.771  max  250.796  rows  1258  Bitmap Heap Scan,Index Scan,SubPlan 1,SubPlan 2,SubPlan 3 loops 5000/4372/1258
+M  방 검색 AFTER (로컬 매퍼, GROUP BY 집계)             median   51.162  min   49.642  max   55.694  rows  1258  Bitmap Heap Scan,HashAggregate,Index Scan,Seq Scan 
+
+[exited with code 0]

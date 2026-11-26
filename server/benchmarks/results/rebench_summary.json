@@ -1,0 +1,359 @@
+{
+ "develop_final": [
+  {
+   "label": "Q1 채팅 이력 (room 12345)",
+   "median": 13.552,
+   "min": 13.496,
+   "max": 14.126,
+   "runs": [
+    13.552,
+    13.503,
+    13.496,
+    13.871,
+    14.126
+   ],
+   "rows": 20,
+   "nodes": [
+    "Index Scan",
+    "Seq Scan"
+   ],
+   "subplan_loops": []
+  },
+  {
+   "label": "Q2 유저 참여 방 (user 10)",
+   "median": 0.018,
+   "min": 0.011,
+   "max": 0.026,
+   "runs": [
+    0.026,
+    0.018,
+    0.018,
+    0.013,
+    0.011
+   ],
+   "rows": 3,
+   "nodes": [
+    "Bitmap Heap Scan",
+    "Index Scan"
+   ],
+   "subplan_loops": []
+  },
+  {
+   "label": "Q2' 유저 참여 방 (user 777, 기존 측정과 동일)",
+   "median": 0.011,
+   "min": 0.01,
+   "max": 0.027,
+   "runs": [
+    0.011,
+    0.011,
+    0.027,
+    0.01,
+    0.013
+   ],
+   "rows": 0,
+   "nodes": [
+    "Bitmap Heap Scan",
+    "Index Scan"
+   ],
+   "subplan_loops": []
+  },
+  {
+   "label": "Q3 MMR 이력 (user 777)",
+   "median": 7.961,
+   "min": 7.891,
+   "max": 8.399,
+   "runs": [
+    8.038,
+    8.399,
+    7.961,
+    7.902,
+    7.891
+   ],
+   "rows": 4,
+   "nodes": [
+    "Seq Scan"
+   ],
+   "subplan_loops": []
+  },
+  {
+   "label": "Q4 곧 시작할 방",
+   "median": 0.823,
+   "min": 0.796,
+   "max": 0.972,
+   "runs": [
+    0.823,
+    0.796,
+    0.968,
+    0.972,
+    0.798
+   ],
+   "rows": 105,
+   "nodes": [
+    "Bitmap Heap Scan",
+    "Index Scan"
+   ],
+   "subplan_loops": []
+  },
+  {
+   "label": "Q5 액션 로그 (session 321)",
+   "median": 4.419,
+   "min": 3.723,
+   "max": 4.865,
+   "runs": [
+    4.419,
+    4.865,
+    3.723,
+    4.223,
+    4.595
+   ],
+   "rows": 20,
+   "nodes": [
+    "Seq Scan"
+   ],
+   "subplan_loops": []
+  },
+  {
+   "label": "Q6 친구 요청 (receiver 777, PENDING)",
+   "median": 0.009,
+   "min": 0.009,
+   "max": 0.026,
+   "runs": [
+    0.009,
+    0.009,
+    0.009,
+    0.009,
+    0.026
+   ],
+   "rows": 0,
+   "nodes": [
+    "Index Scan"
+   ],
+   "subplan_loops": []
+  },
+  {
+   "label": "M  방 검색 BEFORE (HEAD 매퍼, 상관 서브쿼리)",
+   "median": 243.8,
+   "min": 233.685,
+   "max": 254.886,
+   "runs": [
+    233.685,
+    245.341,
+    238.48,
+    243.8,
+    254.886
+   ],
+   "rows": 1258,
+   "nodes": [
+    "Bitmap Heap Scan",
+    "Index Scan",
+    "SubPlan 1",
+    "SubPlan 2",
+    "SubPlan 3"
+   ],
+   "subplan_loops": [
+    "5000",
+    "4372",
+    "1258"
+   ]
+  },
+  {
+   "label": "M  방 검색 AFTER (로컬 매퍼, GROUP BY 집계)",
+   "median": 50.856,
+   "min": 49.039,
+   "max": 77.611,
+   "runs": [
+    50.111,
+    49.039,
+    50.856,
+    56.997,
+    77.611
+   ],
+   "rows": 1258,
+   "nodes": [
+    "Bitmap Heap Scan",
+    "HashAggregate",
+    "Index Scan",
+    "Seq Scan"
+   ],
+   "subplan_loops": []
+  }
+ ],
+ "develop_plus_mine": [
+  {
+   "label": "Q1 채팅 이력 (room 12345)",
+   "median": 0.044,
+   "min": 0.04,
+   "max": 0.08,
+   "runs": [
+    0.049,
+    0.08,
+    0.04,
+    0.044,
+    0.041
+   ],
+   "rows": 20,
+   "nodes": [
+    "Index Scan"
+   ],
+   "subplan_loops": []
+  },
+  {
+   "label": "Q2 유저 참여 방 (user 10)",
+   "median": 0.015,
+   "min": 0.013,
+   "max": 0.033,
+   "runs": [
+    0.014,
+    0.015,
+    0.013,
+    0.033,
+    0.015
+   ],
+   "rows": 3,
+   "nodes": [
+    "Bitmap Heap Scan",
+    "Index Scan"
+   ],
+   "subplan_loops": []
+  },
+  {
+   "label": "Q2' 유저 참여 방 (user 777, 기존 측정과 동일)",
+   "median": 0.011,
+   "min": 0.009,
+   "max": 0.027,
+   "runs": [
+    0.011,
+    0.01,
+    0.027,
+    0.013,
+    0.009
+   ],
+   "rows": 0,
+   "nodes": [
+    "Bitmap Heap Scan",
+    "Index Scan"
+   ],
+   "subplan_loops": []
+  },
+  {
+   "label": "Q3 MMR 이력 (user 777)",
+   "median": 0.016,
+   "min": 0.009,
+   "max": 0.03,
+   "runs": [
+    0.03,
+    0.018,
+    0.012,
+    0.009,
+    0.016
+   ],
+   "rows": 4,
+   "nodes": [
+    "Index Scan"
+   ],
+   "subplan_loops": []
+  },
+  {
+   "label": "Q4 곧 시작할 방",
+   "median": 0.879,
+   "min": 0.826,
+   "max": 0.991,
+   "runs": [
+    0.92,
+    0.991,
+    0.879,
+    0.837,
+    0.826
+   ],
+   "rows": 105,
+   "nodes": [
+    "Bitmap Heap Scan",
+    "Index Scan"
+   ],
+   "subplan_loops": []
+  },
+  {
+   "label": "Q5 액션 로그 (session 321)",
+   "median": 4.198,
+   "min": 3.995,
+   "max": 4.514,
+   "runs": [
+    4.496,
+    4.198,
+    4.514,
+    3.995,
+    4.118
+   ],
+   "rows": 20,
+   "nodes": [
+    "Seq Scan"
+   ],
+   "subplan_loops": []
+  },
+  {
+   "label": "Q6 친구 요청 (receiver 777, PENDING)",
+   "median": 0.013,
+   "min": 0.011,
+   "max": 0.02,
+   "runs": [
+    0.02,
+    0.013,
+    0.011,
+    0.011,
+    0.015
+   ],
+   "rows": 0,
+   "nodes": [
+    "Index Scan"
+   ],
+   "subplan_loops": []
+  },
+  {
+   "label": "M  방 검색 BEFORE (HEAD 매퍼, 상관 서브쿼리)",
+   "median": 242.856,
+   "min": 235.771,
+   "max": 250.796,
+   "runs": [
+    244.601,
+    235.771,
+    250.796,
+    238.086,
+    242.856
+   ],
+   "rows": 1258,
+   "nodes": [
+    "Bitmap Heap Scan",
+    "Index Scan",
+    "SubPlan 1",
+    "SubPlan 2",
+    "SubPlan 3"
+   ],
+   "subplan_loops": [
+    "5000",
+    "4372",
+    "1258"
+   ]
+  },
+  {
+   "label": "M  방 검색 AFTER (로컬 매퍼, GROUP BY 집계)",
+   "median": 51.162,
+   "min": 49.642,
+   "max": 55.694,
+   "runs": [
+    55.694,
+    53.193,
+    51.162,
+    49.642,
+    49.758
+   ],
+   "rows": 1258,
+   "nodes": [
+    "Bitmap Heap Scan",
+    "HashAggregate",
+    "Index Scan",
+    "Seq Scan"
+   ],
+   "subplan_loops": []
+  }
+ ]
+}

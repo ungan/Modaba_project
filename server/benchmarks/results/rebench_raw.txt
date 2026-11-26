@@ -1,0 +1,551 @@
+version                                                        
+----------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 16.14 (Debian 16.14-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+(1 row)
+seed 10.0s
+     ?column?      | count  
+-------------------+--------
+ rooms             |  20000
+ friendships       |  50000
+ users             |  50000
+ room_participants |  80000
+ action_logs       | 100000
+ mmr_history       | 200000
+ chat_logs         | 500000
+(7 rows)
+
+
+Q2 user 10 rows 3
+
+########## [develop_final] Q1 채팅 이력 (room 12345)  runs=[13.552, 13.503, 13.496, 13.871, 14.126]
+1
+                                                                  QUERY PLAN                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=8743.23..8745.57 rows=20 width=57) (actual time=10.849..13.477 rows=20 loops=1)
+   Buffers: shared hit=5150
+   ->  Gather Merge  (cost=8743.23..8745.57 rows=20 width=57) (actual time=10.848..13.474 rows=20 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=5150
+         ->  Sort  (cost=7743.21..7743.23 rows=10 width=57) (actual time=8.259..8.261 rows=7 loops=3)
+               Sort Key: c.log_id DESC
+               Sort Method: quicksort  Memory: 26kB
+               Buffers: shared hit=5150
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               Worker 1:  Sort Method: quicksort  Memory: 25kB
+               ->  Nested Loop Left Join  (cost=0.29..7743.04 rows=10 width=57) (actual time=0.624..8.230 rows=8 loops=3)
+                     Buffers: shared hit=5136
+                     ->  Parallel Seq Scan on chat_logs c  (cost=0.00..7663.17 rows=10 width=48) (actual time=0.602..8.171 rows=8 loops=3)
+                           Filter: (room_id = 12345)
+                           Rows Removed by Filter: 166658
+                           Buffers: shared hit=5059
+                     ->  Index Scan using users_pkey on users u  (cost=0.29..7.99 rows=1 width=17) (actual time=0.006..0.006 rows=1 loops=25)
+                           Index Cond: (user_id = c.sender_id)
+                           Buffers: shared hit=77
+ Planning:
+   Buffers: shared hit=6
+ Planning Time: 0.225 ms
+ Execution Time: 13.552 ms
+(25 rows)
+
+
+
+########## [develop_final] Q2 유저 참여 방 (user 10)  runs=[0.026, 0.018, 0.018, 0.013, 0.011]
+1
+                                                            QUERY PLAN                                                             
+-----------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on room_participants  (cost=4.31..11.96 rows=2 width=4) (actual time=0.012..0.015 rows=3 loops=1)
+   Recheck Cond: (user_id = 10)
+   Heap Blocks: exact=3
+   Buffers: shared hit=5
+   ->  Bitmap Index Scan on idx_room_participants_user  (cost=0.00..4.31 rows=2 width=0) (actual time=0.008..0.008 rows=3 loops=1)
+         Index Cond: (user_id = 10)
+         Buffers: shared hit=2
+ Planning Time: 0.045 ms
+ Execution Time: 0.026 ms
+(9 rows)
+
+
+
+########## [develop_final] Q2' 유저 참여 방 (user 777, 기존 측정과 동일)  runs=[0.011, 0.011, 0.027, 0.01, 0.013]
+1
+                                                            QUERY PLAN                                                             
+-----------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on room_participants  (cost=4.31..11.96 rows=2 width=4) (actual time=0.004..0.004 rows=0 loops=1)
+   Recheck Cond: (user_id = 777)
+   Buffers: shared hit=2
+   ->  Bitmap Index Scan on idx_room_participants_user  (cost=0.00..4.31 rows=2 width=0) (actual time=0.004..0.004 rows=0 loops=1)
+         Index Cond: (user_id = 777)
+         Buffers: shared hit=2
+ Planning Time: 0.038 ms
+ Execution Time: 0.011 ms
+(8 rows)
+
+
+
+########## [develop_final] Q3 MMR 이력 (user 777)  runs=[8.038, 8.399, 7.961, 7.902, 7.891]
+1
+                                                             QUERY PLAN                                                             
+------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=4137.61..4137.84 rows=2 width=32) (actual time=5.815..8.028 rows=4 loops=1)
+   Buffers: shared hit=1703
+   ->  Gather Merge  (cost=4137.61..4137.84 rows=2 width=32) (actual time=5.814..8.026 rows=4 loops=1)
+         Workers Planned: 1
+         Workers Launched: 1
+         Buffers: shared hit=1703
+         ->  Sort  (cost=3137.60..3137.60 rows=2 width=32) (actual time=4.263..4.263 rows=2 loops=2)
+               Sort Key: created_at DESC
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=1703
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               ->  Parallel Seq Scan on mmr_history  (cost=0.00..3137.59 rows=2 width=32) (actual time=0.365..4.230 rows=2 loops=2)
+                     Filter: (user_id = 777)
+                     Rows Removed by Filter: 99998
+                     Buffers: shared hit=1667
+ Planning Time: 0.047 ms
+ Execution Time: 8.038 ms
+(17 rows)
+
+
+
+########## [develop_final] Q4 곧 시작할 방  runs=[0.823, 0.796, 0.968, 0.972, 0.798]
+1
+                                                           QUERY PLAN                                                           
+--------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on rooms  (cost=57.82..468.82 rows=128 width=13) (actual time=0.111..0.812 rows=105 loops=1)
+   Recheck Cond: (status = 'WAITING'::room_status)
+   Filter: ((appointment_time >= now()) AND (appointment_time <= (now() + '01:00:00'::interval)))
+   Rows Removed by Filter: 4895
+   Heap Blocks: exact=286
+   Buffers: shared hit=292
+   ->  Bitmap Index Scan on idx_rooms_status  (cost=0.00..57.79 rows=5000 width=0) (actual time=0.091..0.091 rows=5000 loops=1)
+         Index Cond: (status = 'WAITING'::room_status)
+         Buffers: shared hit=6
+ Planning Time: 0.059 ms
+ Execution Time: 0.823 ms
+(11 rows)
+
+
+
+########## [develop_final] Q5 액션 로그 (session 321)  runs=[4.419, 4.865, 3.723, 4.223, 4.595]
+1
+                                                      QUERY PLAN                                                       
+-----------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=2084.43..2084.48 rows=20 width=68) (actual time=4.409..4.411 rows=20 loops=1)
+   Buffers: shared hit=834
+   ->  Sort  (cost=2084.43..2084.48 rows=20 width=68) (actual time=4.409..4.410 rows=20 loops=1)
+         Sort Key: created_at DESC
+         Sort Method: quicksort  Memory: 26kB
+         Buffers: shared hit=834
+         ->  Seq Scan on action_logs  (cost=0.00..2084.00 rows=20 width=68) (actual time=0.020..4.403 rows=20 loops=1)
+               Filter: (session_id = 321)
+               Rows Removed by Filter: 99980
+               Buffers: shared hit=834
+ Planning Time: 0.027 ms
+ Execution Time: 4.419 ms
+(12 rows)
+
+
+
+########## [develop_final] Q6 친구 요청 (receiver 777, PENDING)  runs=[0.009, 0.009, 0.009, 0.009, 0.026]
+1
+                                                              QUERY PLAN                                                               
+---------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using idx_friendships_receiver on friendships  (cost=0.29..8.31 rows=1 width=36) (actual time=0.005..0.005 rows=0 loops=1)
+   Index Cond: (receiver_id = 777)
+   Filter: (status = 'PENDING'::friendship_status)
+   Rows Removed by Filter: 1
+   Buffers: shared hit=3
+ Planning Time: 0.024 ms
+ Execution Time: 0.009 ms
+(7 rows)
+
+
+
+########## [develop_final] M  방 검색 BEFORE (HEAD 매퍼, 상관 서브쿼리)  runs=[233.685, 245.341, 238.48, 243.8, 254.886]
+1
+                                                                               QUERY PLAN                                                                               
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=541482.96..541484.35 rows=556 width=112) (actual time=232.218..232.257 rows=1258 loops=1)
+   Sort Key: r.created_at DESC
+   Sort Method: quicksort  Memory: 234kB
+   Buffers: shared hit=194714
+   ->  Nested Loop Left Join  (cost=0.85..541457.61 rows=556 width=112) (actual time=152.181..231.873 rows=1258 loops=1)
+         Buffers: shared hit=194714
+         ->  Nested Loop Left Join  (cost=0.56..528375.84 rows=556 width=89) (actual time=152.154..225.898 rows=1258 loops=1)
+               Buffers: shared hit=182134
+               ->  Index Scan using idx_rooms_status on rooms r  (cost=0.29..528095.82 rows=556 width=63) (actual time=152.144..224.453 rows=1258 loops=1)
+                     Index Cond: (status = 'WAITING'::room_status)
+                     Filter: (((SubPlan 2) >= '900'::numeric) AND ((SubPlan 3) <= '1100'::numeric))
+                     Rows Removed by Filter: 3742
+                     Buffers: shared hit=178360
+                     SubPlan 2
+                       ->  Aggregate  (cost=52.68..52.69 rows=1 width=32) (actual time=0.008..0.008 rows=1 loops=5000)
+                             Buffers: shared hit=95000
+                             ->  Nested Loop  (cost=4.74..52.67 rows=4 width=4) (actual time=0.004..0.008 rows=4 loops=5000)
+                                   Buffers: shared hit=95000
+                                   ->  Bitmap Heap Scan on room_participants sub_rp  (cost=4.45..19.44 rows=4 width=8) (actual time=0.002..0.003 rows=4 loops=5000)
+                                         Recheck Cond: (room_id = r.room_id)
+                                         Heap Blocks: exact=20000
+                                         Buffers: shared hit=35000
+                                         ->  Bitmap Index Scan on room_participants_pkey  (cost=0.00..4.45 rows=4 width=0) (actual time=0.001..0.001 rows=4 loops=5000)
+                                               Index Cond: (room_id = r.room_id)
+                                               Buffers: shared hit=15000
+                                   ->  Index Scan using users_pkey on users sub_u  (cost=0.29..8.31 rows=1 width=12) (actual time=0.001..0.001 rows=1 loops=20000)
+                                         Index Cond: (user_id = sub_rp.user_id)
+                                         Buffers: shared hit=60000
+                     SubPlan 3
+                       ->  Aggregate  (cost=52.68..52.69 rows=1 width=32) (actual time=0.006..0.006 rows=1 loops=4372)
+                             Buffers: shared hit=83068
+                             ->  Nested Loop  (cost=4.74..52.67 rows=4 width=4) (actual time=0.003..0.006 rows=4 loops=4372)
+                                   Buffers: shared hit=83068
+                                   ->  Bitmap Heap Scan on room_participants sub_rp_1  (cost=4.45..19.44 rows=4 width=8) (actual time=0.001..0.002 rows=4 loops=4372)
+                                         Recheck Cond: (room_id = r.room_id)
+                                         Heap Blocks: exact=17488
+                                         Buffers: shared hit=30604
+                                         ->  Bitmap Index Scan on room_participants_pkey  (cost=0.00..4.45 rows=4 width=0) (actual time=0.001..0.001 rows=4 loops=4372)
+                                               Index Cond: (room_id = r.room_id)
+                                               Buffers: shared hit=13116
+                                   ->  Index Scan using users_pkey on users sub_u_1  (cost=0.29..8.31 rows=1 width=12) (actual time=0.001..0.001 rows=1 loops=17488)
+                                         Index Cond: (user_id = sub_rp_1.user_id)
+                                         Buffers: shared hit=52464
+               ->  Index Scan using regions_pkey on regions reg  (cost=0.28..0.50 rows=1 width=30) (actual time=0.001..0.001 rows=1 loops=1258)
+                     Index Cond: (region_id = r.region_id)
+                     Buffers: shared hit=3774
+         ->  Index Scan using users_pkey on users u  (cost=0.29..4.07 rows=1 width=17) (actual time=0.001..0.001 rows=1 loops=1258)
+               Index Cond: (user_id = r.host_id)
+               Buffers: shared hit=3774
+         SubPlan 1
+           ->  Aggregate  (cost=19.45..19.46 rows=1 width=8) (actual time=0.003..0.003 rows=1 loops=1258)
+                 Buffers: shared hit=8806
+                 ->  Bitmap Heap Scan on room_participants rp  (cost=4.45..19.44 rows=4 width=0) (actual time=0.001..0.002 rows=4 loops=1258)
+                       Recheck Cond: (room_id = r.room_id)
+                       Heap Blocks: exact=5032
+                       Buffers: shared hit=8806
+                       ->  Bitmap Index Scan on room_participants_pkey  (cost=0.00..4.45 rows=4 width=0) (actual time=0.001..0.001 rows=4 loops=1258)
+                             Index Cond: (room_id = r.room_id)
+                             Buffers: shared hit=3774
+ Planning:
+   Buffers: shared hit=33
+ Planning Time: 0.454 ms
+ JIT:
+   Functions: 46
+   Options: Inlining true, Optimization true, Expressions true, Deforming true
+   Timing: Generation 1.177 ms, Inlining 8.716 ms, Optimization 81.685 ms, Emission 61.618 ms, Total 153.196 ms
+ Execution Time: 233.685 ms
+(67 rows)
+
+
+
+########## [develop_final] M  방 검색 AFTER (로컬 매퍼, GROUP BY 집계)  runs=[50.111, 49.039, 50.856, 56.997, 77.611]
+1
+                                                                                QUERY PLAN                                                                                
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=4668.60..4668.67 rows=25 width=112) (actual time=49.489..49.528 rows=1258 loops=1)
+   Sort Key: r.created_at DESC
+   Sort Method: quicksort  Memory: 234kB
+   Buffers: shared hit=8968
+   ->  Nested Loop Left Join  (cost=4276.12..4668.02 rows=25 width=112) (actual time=45.317..49.049 rows=1258 loops=1)
+         Buffers: shared hit=8968
+         ->  Nested Loop Left Join  (cost=4275.83..4645.13 rows=25 width=97) (actual time=45.297..47.499 rows=1258 loops=1)
+               Buffers: shared hit=5194
+               ->  Hash Join  (cost=4275.55..4637.18 rows=25 width=71) (actual time=45.276..46.358 rows=1258 loops=1)
+                     Hash Cond: (r.room_id = agg.room_id)
+                     Buffers: shared hit=1420
+                     ->  Bitmap Heap Scan on rooms r  (cost=59.04..407.54 rows=5000 width=63) (actual time=0.128..0.631 rows=5000 loops=1)
+                           Recheck Cond: (status = 'WAITING'::room_status)
+                           Heap Blocks: exact=286
+                           Buffers: shared hit=292
+                           ->  Bitmap Index Scan on idx_rooms_status  (cost=0.00..57.79 rows=5000 width=0) (actual time=0.107..0.108 rows=5000 loops=1)
+                                 Index Cond: (status = 'WAITING'::room_status)
+                                 Buffers: shared hit=6
+                     ->  Hash  (cost=4215.26..4215.26 rows=100 width=12) (actual time=45.139..45.141 rows=5054 loops=1)
+                           Buckets: 8192 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 282kB
+                           Buffers: shared hit=1128
+                           ->  Subquery Scan on agg  (cost=3863.02..4215.26 rows=100 width=12) (actual time=39.825..44.448 rows=5054 loops=1)
+                                 Buffers: shared hit=1128
+                                 ->  HashAggregate  (cost=3863.02..4214.26 rows=100 width=44) (actual time=39.824..44.158 rows=5054 loops=1)
+                                       Group Key: rp.room_id
+                                       Filter: ((avg(sub_u.mmr) >= '900'::numeric) AND (avg(sub_u.mmr) <= '1100'::numeric))
+                                       Batches: 1  Memory Usage: 3857kB
+                                       Rows Removed by Filter: 14946
+                                       Buffers: shared hit=1128
+                                       ->  Hash Join  (cost=1743.00..3263.02 rows=80000 width=8) (actual time=11.155..27.385 rows=80000 loops=1)
+                                             Hash Cond: (rp.user_id = sub_u.user_id)
+                                             Buffers: shared hit=1128
+                                             ->  Seq Scan on room_participants rp  (cost=0.00..1310.00 rows=80000 width=12) (actual time=0.005..3.728 rows=80000 loops=1)
+                                                   Buffers: shared hit=510
+                                             ->  Hash  (cost=1118.00..1118.00 rows=50000 width=12) (actual time=10.745..10.745 rows=50000 loops=1)
+                                                   Buckets: 65536  Batches: 1  Memory Usage: 2856kB
+                                                   Buffers: shared hit=618
+                                                   ->  Seq Scan on users sub_u  (cost=0.00..1118.00 rows=50000 width=12) (actual time=0.004..4.314 rows=50000 loops=1)
+                                                         Buffers: shared hit=618
+               ->  Index Scan using regions_pkey on regions reg  (cost=0.28..0.32 rows=1 width=30) (actual time=0.001..0.001 rows=1 loops=1258)
+                     Index Cond: (region_id = r.region_id)
+                     Buffers: shared hit=3774
+         ->  Index Scan using users_pkey on users u  (cost=0.29..0.91 rows=1 width=17) (actual time=0.001..0.001 rows=1 loops=1258)
+               Index Cond: (user_id = r.host_id)
+               Buffers: shared hit=3774
+ Planning:
+   Buffers: shared hit=21
+ Planning Time: 0.404 ms
+ Execution Time: 50.111 ms
+(49 rows)
+
+
+
+########## [develop_plus_mine] Q1 채팅 이력 (room 12345)  runs=[0.049, 0.08, 0.04, 0.044, 0.041]
+1
+                                                                     QUERY PLAN                                                                      
+-----------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.71..243.72 rows=20 width=57) (actual time=0.011..0.035 rows=20 loops=1)
+   Buffers: shared hit=83
+   ->  Nested Loop Left Join  (cost=0.71..304.47 rows=25 width=57) (actual time=0.011..0.033 rows=20 loops=1)
+         Buffers: shared hit=83
+         ->  Index Scan using idx_chat_logs_room_log on chat_logs c  (cost=0.42..104.78 rows=25 width=48) (actual time=0.008..0.015 rows=20 loops=1)
+               Index Cond: (room_id = 12345)
+               Buffers: shared hit=23
+         ->  Index Scan using users_pkey on users u  (cost=0.29..7.99 rows=1 width=17) (actual time=0.001..0.001 rows=1 loops=20)
+               Index Cond: (user_id = c.sender_id)
+               Buffers: shared hit=60
+ Planning:
+   Buffers: shared hit=6
+ Planning Time: 0.084 ms
+ Execution Time: 0.049 ms
+(14 rows)
+
+
+
+########## [develop_plus_mine] Q2 유저 참여 방 (user 10)  runs=[0.014, 0.015, 0.013, 0.033, 0.015]
+1
+                                                            QUERY PLAN                                                             
+-----------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on room_participants  (cost=4.31..11.96 rows=2 width=4) (actual time=0.006..0.008 rows=3 loops=1)
+   Recheck Cond: (user_id = 10)
+   Heap Blocks: exact=3
+   Buffers: shared hit=5
+   ->  Bitmap Index Scan on idx_room_participants_user  (cost=0.00..4.31 rows=2 width=0) (actual time=0.004..0.004 rows=3 loops=1)
+         Index Cond: (user_id = 10)
+         Buffers: shared hit=2
+ Planning Time: 0.023 ms
+ Execution Time: 0.014 ms
+(9 rows)
+
+
+
+########## [develop_plus_mine] Q2' 유저 참여 방 (user 777, 기존 측정과 동일)  runs=[0.011, 0.01, 0.027, 0.013, 0.009]
+1
+                                                            QUERY PLAN                                                             
+-----------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on room_participants  (cost=4.31..11.96 rows=2 width=4) (actual time=0.005..0.005 rows=0 loops=1)
+   Recheck Cond: (user_id = 777)
+   Buffers: shared hit=2
+   ->  Bitmap Index Scan on idx_room_participants_user  (cost=0.00..4.31 rows=2 width=0) (actual time=0.004..0.004 rows=0 loops=1)
+         Index Cond: (user_id = 777)
+         Buffers: shared hit=2
+ Planning Time: 0.022 ms
+ Execution Time: 0.011 ms
+(8 rows)
+
+
+
+########## [develop_plus_mine] Q3 MMR 이력 (user 777)  runs=[0.03, 0.018, 0.012, 0.009, 0.016]
+1
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..20.05 rows=4 width=32) (actual time=0.015..0.020 rows=4 loops=1)
+   Buffers: shared hit=7
+   ->  Index Scan using idx_mmr_history_user_created on mmr_history  (cost=0.42..20.05 rows=4 width=32) (actual time=0.014..0.019 rows=4 loops=1)
+         Index Cond: (user_id = 777)
+         Buffers: shared hit=7
+ Planning Time: 0.065 ms
+ Execution Time: 0.030 ms
+(7 rows)
+
+
+
+########## [develop_plus_mine] Q4 곧 시작할 방  runs=[0.92, 0.991, 0.879, 0.837, 0.826]
+1
+                                                           QUERY PLAN                                                           
+--------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on rooms  (cost=57.82..468.82 rows=128 width=13) (actual time=0.120..0.909 rows=105 loops=1)
+   Recheck Cond: (status = 'WAITING'::room_status)
+   Filter: ((appointment_time >= now()) AND (appointment_time <= (now() + '01:00:00'::interval)))
+   Rows Removed by Filter: 4895
+   Heap Blocks: exact=286
+   Buffers: shared hit=292
+   ->  Bitmap Index Scan on idx_rooms_status  (cost=0.00..57.79 rows=5000 width=0) (actual time=0.094..0.094 rows=5000 loops=1)
+         Index Cond: (status = 'WAITING'::room_status)
+         Buffers: shared hit=6
+ Planning Time: 0.054 ms
+ Execution Time: 0.920 ms
+(11 rows)
+
+
+
+########## [develop_plus_mine] Q5 액션 로그 (session 321)  runs=[4.496, 4.198, 4.514, 3.995, 4.118]
+1
+                                                      QUERY PLAN                                                       
+-----------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=2084.43..2084.48 rows=20 width=68) (actual time=4.481..4.484 rows=20 loops=1)
+   Buffers: shared hit=834
+   ->  Sort  (cost=2084.43..2084.48 rows=20 width=68) (actual time=4.481..4.482 rows=20 loops=1)
+         Sort Key: created_at DESC
+         Sort Method: quicksort  Memory: 26kB
+         Buffers: shared hit=834
+         ->  Seq Scan on action_logs  (cost=0.00..2084.00 rows=20 width=68) (actual time=0.017..4.472 rows=20 loops=1)
+               Filter: (session_id = 321)
+               Rows Removed by Filter: 99980
+               Buffers: shared hit=834
+ Planning Time: 0.053 ms
+ Execution Time: 4.496 ms
+(12 rows)
+
+
+
+########## [develop_plus_mine] Q6 친구 요청 (receiver 777, PENDING)  runs=[0.02, 0.013, 0.011, 0.011, 0.015]
+1
+                                                              QUERY PLAN                                                               
+---------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using idx_friendships_receiver on friendships  (cost=0.29..8.31 rows=1 width=36) (actual time=0.010..0.010 rows=0 loops=1)
+   Index Cond: (receiver_id = 777)
+   Filter: (status = 'PENDING'::friendship_status)
+   Rows Removed by Filter: 1
+   Buffers: shared hit=3
+ Planning Time: 0.049 ms
+ Execution Time: 0.020 ms
+(7 rows)
+
+
+
+########## [develop_plus_mine] M  방 검색 BEFORE (HEAD 매퍼, 상관 서브쿼리)  runs=[244.601, 235.771, 250.796, 238.086, 242.856]
+1
+                                                                               QUERY PLAN                                                                               
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=541482.96..541484.35 rows=556 width=112) (actual time=243.141..243.179 rows=1258 loops=1)
+   Sort Key: r.created_at DESC
+   Sort Method: quicksort  Memory: 234kB
+   Buffers: shared hit=194714
+   ->  Nested Loop Left Join  (cost=0.85..541457.61 rows=556 width=112) (actual time=160.506..242.768 rows=1258 loops=1)
+         Buffers: shared hit=194714
+         ->  Nested Loop Left Join  (cost=0.56..528375.84 rows=556 width=89) (actual time=160.478..236.619 rows=1258 loops=1)
+               Buffers: shared hit=182134
+               ->  Index Scan using idx_rooms_status on rooms r  (cost=0.29..528095.82 rows=556 width=63) (actual time=160.467..235.078 rows=1258 loops=1)
+                     Index Cond: (status = 'WAITING'::room_status)
+                     Filter: (((SubPlan 2) >= '900'::numeric) AND ((SubPlan 3) <= '1100'::numeric))
+                     Rows Removed by Filter: 3742
+                     Buffers: shared hit=178360
+                     SubPlan 2
+                       ->  Aggregate  (cost=52.68..52.69 rows=1 width=32) (actual time=0.008..0.008 rows=1 loops=5000)
+                             Buffers: shared hit=95000
+                             ->  Nested Loop  (cost=4.74..52.67 rows=4 width=4) (actual time=0.004..0.008 rows=4 loops=5000)
+                                   Buffers: shared hit=95000
+                                   ->  Bitmap Heap Scan on room_participants sub_rp  (cost=4.45..19.44 rows=4 width=8) (actual time=0.002..0.003 rows=4 loops=5000)
+                                         Recheck Cond: (room_id = r.room_id)
+                                         Heap Blocks: exact=20000
+                                         Buffers: shared hit=35000
+                                         ->  Bitmap Index Scan on room_participants_pkey  (cost=0.00..4.45 rows=4 width=0) (actual time=0.001..0.001 rows=4 loops=5000)
+                                               Index Cond: (room_id = r.room_id)
+                                               Buffers: shared hit=15000
+                                   ->  Index Scan using users_pkey on users sub_u  (cost=0.29..8.31 rows=1 width=12) (actual time=0.001..0.001 rows=1 loops=20000)
+                                         Index Cond: (user_id = sub_rp.user_id)
+                                         Buffers: shared hit=60000
+                     SubPlan 3
+                       ->  Aggregate  (cost=52.68..52.69 rows=1 width=32) (actual time=0.007..0.007 rows=1 loops=4372)
+                             Buffers: shared hit=83068
+                             ->  Nested Loop  (cost=4.74..52.67 rows=4 width=4) (actual time=0.003..0.006 rows=4 loops=4372)
+                                   Buffers: shared hit=83068
+                                   ->  Bitmap Heap Scan on room_participants sub_rp_1  (cost=4.45..19.44 rows=4 width=8) (actual time=0.002..0.002 rows=4 loops=4372)
+                                         Recheck Cond: (room_id = r.room_id)
+                                         Heap Blocks: exact=17488
+                                         Buffers: shared hit=30604
+                                         ->  Bitmap Index Scan on room_participants_pkey  (cost=0.00..4.45 rows=4 width=0) (actual time=0.001..0.001 rows=4 loops=4372)
+                                               Index Cond: (room_id = r.room_id)
+                                               Buffers: shared hit=13116
+                                   ->  Index Scan using users_pkey on users sub_u_1  (cost=0.29..8.31 rows=1 width=12) (actual time=0.001..0.001 rows=1 loops=17488)
+                                         Index Cond: (user_id = sub_rp_1.user_id)
+                                         Buffers: shared hit=52464
+               ->  Index Scan using regions_pkey on regions reg  (cost=0.28..0.50 rows=1 width=30) (actual time=0.001..0.001 rows=1 loops=1258)
+                     Index Cond: (region_id = r.region_id)
+                     Buffers: shared hit=3774
+         ->  Index Scan using users_pkey on users u  (cost=0.29..4.07 rows=1 width=17) (actual time=0.001..0.001 rows=1 loops=1258)
+               Index Cond: (user_id = r.host_id)
+               Buffers: shared hit=3774
+         SubPlan 1
+           ->  Aggregate  (cost=19.45..19.46 rows=1 width=8) (actual time=0.003..0.003 rows=1 loops=1258)
+                 Buffers: shared hit=8806
+                 ->  Bitmap Heap Scan on room_participants rp  (cost=4.45..19.44 rows=4 width=0) (actual time=0.002..0.002 rows=4 loops=1258)
+                       Recheck Cond: (room_id = r.room_id)
+                       Heap Blocks: exact=5032
+                       Buffers: shared hit=8806
+                       ->  Bitmap Index Scan on room_participants_pkey  (cost=0.00..4.45 rows=4 width=0) (actual time=0.001..0.001 rows=4 loops=1258)
+                             Index Cond: (room_id = r.room_id)
+                             Buffers: shared hit=3774
+ Planning:
+   Buffers: shared hit=33
+ Planning Time: 0.568 ms
+ JIT:
+   Functions: 46
+   Options: Inlining true, Optimization true, Expressions true, Deforming true
+   Timing: Generation 1.137 ms, Inlining 10.380 ms, Optimization 86.495 ms, Emission 63.464 ms, Total 161.476 ms
+ Execution Time: 244.601 ms
+(67 rows)
+
+
+
+########## [develop_plus_mine] M  방 검색 AFTER (로컬 매퍼, GROUP BY 집계)  runs=[55.694, 53.193, 51.162, 49.642, 49.758]
+1
+                                                                                QUERY PLAN                                                                                
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=4666.50..4666.57 rows=25 width=112) (actual time=54.861..54.914 rows=1258 loops=1)
+   Sort Key: r.created_at DESC
+   Sort Method: quicksort  Memory: 234kB
+   Buffers: shared hit=8968
+   ->  Nested Loop Left Join  (cost=4274.02..4665.92 rows=25 width=112) (actual time=50.597..54.407 rows=1258 loops=1)
+         Buffers: shared hit=8968
+         ->  Nested Loop Left Join  (cost=4273.73..4643.03 rows=25 width=97) (actual time=50.577..52.805 rows=1258 loops=1)
+               Buffers: shared hit=5194
+               ->  Hash Join  (cost=4273.45..4635.08 rows=25 width=71) (actual time=50.552..51.692 rows=1258 loops=1)
+                     Hash Cond: (r.room_id = agg.room_id)
+                     Buffers: shared hit=1420
+                     ->  Bitmap Heap Scan on rooms r  (cost=59.04..407.54 rows=5000 width=63) (actual time=0.109..0.645 rows=5000 loops=1)
+                           Recheck Cond: (status = 'WAITING'::room_status)
+                           Heap Blocks: exact=286
+                           Buffers: shared hit=292
+                           ->  Bitmap Index Scan on idx_rooms_status  (cost=0.00..57.79 rows=5000 width=0) (actual time=0.087..0.089 rows=5000 loops=1)
+                                 Index Cond: (status = 'WAITING'::room_status)
+                                 Buffers: shared hit=6
+                     ->  Hash  (cost=4213.16..4213.16 rows=100 width=12) (actual time=50.431..50.434 rows=5054 loops=1)
+                           Buckets: 8192 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 282kB
+                           Buffers: shared hit=1128
+                           ->  Subquery Scan on agg  (cost=3863.02..4213.16 rows=100 width=12) (actual time=44.278..49.736 rows=5054 loops=1)
+                                 Buffers: shared hit=1128
+                                 ->  HashAggregate  (cost=3863.02..4212.16 rows=100 width=44) (actual time=44.277..49.449 rows=5054 loops=1)
+                                       Group Key: rp.room_id
+                                       Filter: ((avg(sub_u.mmr) >= '900'::numeric) AND (avg(sub_u.mmr) <= '1100'::numeric))
+                                       Batches: 1  Memory Usage: 3857kB
+                                       Rows Removed by Filter: 14946
+                                       Buffers: shared hit=1128
+                                       ->  Hash Join  (cost=1743.00..3263.02 rows=80000 width=8) (actual time=11.691..30.718 rows=80000 loops=1)
+                                             Hash Cond: (rp.user_id = sub_u.user_id)
+                                             Buffers: shared hit=1128
+                                             ->  Seq Scan on room_participants rp  (cost=0.00..1310.00 rows=80000 width=12) (actual time=0.005..3.881 rows=80000 loops=1)
+                                                   Buffers: shared hit=510
+                                             ->  Hash  (cost=1118.00..1118.00 rows=50000 width=12) (actual time=11.330..11.331 rows=50000 loops=1)
+                                                   Buckets: 65536  Batches: 1  Memory Usage: 2856kB
+                                                   Buffers: shared hit=618
+                                                   ->  Seq Scan on users sub_u  (cost=0.00..1118.00 rows=50000 width=12) (actual time=0.004..4.638 rows=50000 loops=1)
+                                                         Buffers: shared hit=618
+               ->  Index Scan using regions_pkey on regions reg  (cost=0.28..0.32 rows=1 width=30) (actual time=0.001..0.001 rows=1 loops=1258)
+                     Index Cond: (region_id = r.region_id)
+                     Buffers: shared hit=3774
+         ->  Index Scan using users_pkey on users u  (cost=0.29..0.91 rows=1 width=17) (actual time=0.001..0.001 rows=1 loops=1258)
+               Index Cond: (user_id = r.host_id)
+               Buffers: shared hit=3774
+ Planning:
+   Buffers: shared hit=21
+ Planning Time: 0.491 ms
+ Execution Time: 55.694 ms
+(49 rows)
+
+

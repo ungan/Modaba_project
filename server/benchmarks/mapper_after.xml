@@ -1,0 +1,29 @@
+    <select id="findRoomsByMmr" resultType="com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto">
+        SELECT
+            r.room_id as roomId,
+            r.title,
+            r.type as roomType,
+            r.max_user as maxUser,
+            r.status,
+            r.appointment_time as appointmentTime,
+            r.place_name as placeName,
+            r.region_id as regionId,
+            CONCAT(reg.city, ' ', reg.district, ' ', reg.neighborhood) as regionName,
+            r.host_id as hostId,
+            u.nickname as hostNickname,
+            agg.cnt as currentUserCount
+        FROM rooms r
+        LEFT JOIN regions reg ON r.region_id = reg.region_id
+        LEFT JOIN users u ON r.host_id = u.user_id
+        JOIN (
+            SELECT rp.room_id,
+                   AVG(sub_u.mmr) AS avg_mmr,
+                   COUNT(*)       AS cnt
+            FROM room_participants rp
+            JOIN users sub_u ON rp.user_id = sub_u.user_id
+            GROUP BY rp.room_id
+        ) agg ON agg.room_id = r.room_id
+        WHERE r.status = 'WAITING'
+          AND agg.avg_mmr BETWEEN #{minMmr} AND #{maxMmr}
+        ORDER BY r.created_at DESC
+    </select>
