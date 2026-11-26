@@ -207,6 +207,9 @@
         UPDATE Rooms SET status = #{status}::room_status WHERE room_id = #{roomId}
     </update>
 
+    <!-- 개선(2026-11, 프로젝트 이후): 대기 방마다 평균 MMR·인원 수를 상관 서브쿼리로 다시 계산하던 것을
+         방별 집계 한 번(GROUP BY)으로 바꿔 조인한다. PostgreSQL은 (서브쿼리) BETWEEN a AND b를
+         >=, <= 두 조건으로 펼쳐 같은 서브쿼리를 두 번 실행했다. 참가자가 없는 방은 전후 모두 제외된다. -->
     <select id="findRoomsByMmr" resultType="com.ssafy.s14p11c204.server.domain.game.dto.RoomResponseDto">
         SELECT
             r.room_id as roomId,
@@ -220,19 +223,20 @@
             CONCAT(reg.city, ' ', reg.district, ' ', reg.neighborhood) as regionName,
             r.host_id as hostId,
             u.nickname as hostNickname,
-            (
-                SELECT COUNT(*) FROM Room_Participants rp WHERE rp.room_id = r.room_id
-            ) as currentUserCount
+            agg.cnt as currentUserCount
         FROM Rooms r
         LEFT JOIN Regions reg ON r.region_id = reg.region_id
         LEFT JOIN Users u ON r.host_id = u.user_id
+        JOIN (
+            SELECT rp.room_id,
+                   AVG(sub_u.mmr) AS avg_mmr,
+                   COUNT(*)       AS cnt
+            FROM Room_Participants rp
+            JOIN Users sub_u ON rp.user_id = sub_u.user_id
+            GROUP BY rp.room_id
+        ) agg ON agg.room_id = r.room_id
         WHERE r.status = 'WAITING'
-        AND (
-            SELECT AVG(sub_u.mmr)
-            FROM Room_Participants sub_rp
-            JOIN Users sub_u ON sub_rp.user_id = sub_u.user_id
-            WHERE sub_rp.room_id = r.room_id
-        ) BETWEEN #{minMmr} AND #{maxMmr}
+          AND agg.avg_mmr BETWEEN #{minMmr} AND #{maxMmr}
         ORDER BY r.created_at DESC
     </select>
 

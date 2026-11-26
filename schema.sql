@@ -324,6 +324,12 @@ CREATE INDEX IF NOT EXISTS idx_room_participants_user ON room_participants(user_
 CREATE INDEX IF NOT EXISTS idx_regions_city_district ON regions(city, district);
 
 CREATE INDEX idx_rooms_boundary ON rooms USING GIST (boundary);
+
+-- 추가(2026-11, 프로젝트 이후): 기존 인덱스에 없던 조회 경로
+-- 채팅 이력: findMessagesByRoomId (WHERE room_id ORDER BY log_id DESC)
+CREATE INDEX IF NOT EXISTS idx_chat_logs_room_log ON chat_logs (room_id, log_id DESC);
+-- MMR 이력: findMmrHistoryByUserId (WHERE user_id ORDER BY created_at DESC)
+CREATE INDEX IF NOT EXISTS idx_mmr_history_user_created ON mmr_history (user_id, created_at DESC);
 -- ========================================================
 -- END OF SCHEMA
 -- ========================================================
